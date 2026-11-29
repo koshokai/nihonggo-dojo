@@ -3,6 +3,14 @@
    数据：本站 JLPT 词表（中文释义）+ JMdict 常用词（dict.json，英文释义，CC BY-SA 4.0）+ 本站全部例句。 */
 
 let JMDICT = null, jmLoading = null, dictQuery = '', dictDir = null;
+// 扩展词典（dict-more/，tools/build_dict_more.py）：常用词典里查不到时，按查询的第一个字下载一小份。只查「完全一致」「开头一致」
+const DICT_MORE = {};   // 文件名 → 词条（已加载）；加载中是 Promise
+const dictMoreKey = s => { const c = toHira(s.slice(0, 1)); return /[぀-ゟ]/.test(c) ? 'k' + c.charCodeAt(0).toString(16).padStart(4, '0') : 'h' + (s.codePointAt(0) % 128); };
+function dictMoreLoad(keys) {
+  return Promise.all(keys.map(k => DICT_MORE[k] && !DICT_MORE[k].then ? DICT_MORE[k] : (DICT_MORE[k] = DICT_MORE[k] || fetch(`${(window.DOJO_APP && DOJO_APP.remote) || ''}dict-more/${k}.json`).then(r => r.ok ? r.json() : [])
+    .then(d => (DICT_MORE[k] = d.map(([k2, r, s2, p2]) => ({ k: k2, r, rh: r.map(toHira), s: s2, p: p2, zh: '', more: 1 })))).catch(() => (DICT_MORE[k] = [])))));
+}
+const dictMoreKeys = (q, hq) => [...new Set([q, hq].filter(x => x && /[぀-ヿ㐀-鿿々]/.test(x.slice(0, 1))).map(dictMoreKey))];
 function loadJmdict() {
   if (JMDICT) return Promise.resolve(JMDICT);
   if (!jmLoading) {
@@ -87,6 +95,11 @@ function searchAll(raw) {
       if (s === 9 && latin && e.s.some(g => g.some(x => enRe.test(x)))) s = 4;
       if (s < 9 && !seen.has((e.k[0] || e.r[0]) + '|' + e.rh[0])) jm.push([s, e]);
     }
+    // 扩展词典（已经下载的那几份）：只要「完全一致」「开头一致」
+    for (const k of dictMoreKeys(q, hq)) {
+      const more = DICT_MORE[k]; if (!Array.isArray(more)) continue;
+      for (const e of more) { const sc = score(e.k, e.rh); const id = (e.k[0] || e.r[0]) + '|' + e.rh[0]; if (sc <= 1 && !seen.has(id)) { seen.add(id); jm.push([sc + 0.5, e]); } }
+    }
     jm.sort((a, b) => a[0] - b[0] || (a[1].k[0] || a[1].r[0]).length - (b[1].k[0] || b[1].r[0]).length);
   }
   // 中文查例句：译文里含有这个中文的句子
@@ -132,6 +145,11 @@ function viewDict(_, host = main) {
     res.innerHTML = '';
     if (!q) { status.textContent = '收录：JLPT 词表（中文释义）、JMdict 常用词（英文释义）和本站全部例句。'; return; }
     const r = searchAll(q);
+    // 常用词典里结果很少：下载扩展词典里对应的那一份，再查一次
+    if (JMDICT && r.vocab.length + r.jm.length < 3) {
+      const keys = dictMoreKeys(q, r.hq).filter(k => !Array.isArray(DICT_MORE[k]));
+      if (keys.length) dictMoreLoad(keys).then(() => { if (p.isConnected && input.value.trim() === q) run(); });
+    }
     const longText = q.length >= 6 && (hasKana(q) || hasCJK(q)) && !r.vocab.length && !r.jm.length;
     const total = r.vocab.length + r.jm.length;
     status.textContent = total ? `找到 ${total} 个结果${!JMDICT ? '（扩展词典加载中……）' : ''}` : (JMDICT ? '没有找到这个词。' : '扩展词典加载中……');
@@ -143,7 +161,7 @@ function viewDict(_, host = main) {
     const DIRS = { 'ja-zh': ['日→中', 'ja', 'zh-CN', 'ja/zh'], 'zh-ja': ['中→日', 'zh-CN', 'ja', 'zh/ja'], 'en-ja': ['英→日', 'en', 'ja', 'en/ja'] };
     const [, sl, tl, dl] = DIRS[dir];
     const tr = h(`<section class="panel trans">
-      <div class="row between"><b>翻译</b>${hasKana(q) ? speakBtn(toHira(q)) : r.vocab[0] ? speakBtn(r.vocab[0].r) : r.jm[0] ? speakBtn(r.jm[0].r[0]) : ''}</div>
+      <div class="row between"><b>翻译</b>${hasKana(q) ? speakBtn(toHira(q)) : r.vocab[0] ? speakBtn(r.vocab[0].r) : r.jm[0] && (!r.jm[0].more || jmHasAudio(r.jm[0].k[0] || r.jm[0].r[0], r.jm[0].r[0])) ? speakBtn(r.jm[0].r[0]) : ''}</div>
       <div class="seg" role="group" aria-label="翻译方向">${Object.entries(DIRS).map(([k, [lab]]) => `<button type="button" data-dir="${k}" class="${k === dir ? 'on' : ''}" aria-pressed="${k === dir}">${lab}${k === auto ? '<span class="small muted">（自动）</span>' : ''}</button>`).join('')}</div>
       <div class="row">
         <a class="btn pri" href="https://translate.google.com/?sl=${sl}&tl=${tl}&text=${enc}&op=translate" target="_blank" rel="noopener">Google 翻译</a>
@@ -218,11 +236,13 @@ function vocabCard(v) {
 }
 const markStem = w => w.length > 1 && /[るうくすつぬむぶぐい]$/.test(w) ? w.slice(0, -1) : w;
 
+// 扩展词典的词条大多还没有录音：有录音的才显示朗读按钮
+const jmHasAudio = (w, r) => !!((typeof DICT_JA !== 'undefined' && DICT_JA && (DICT_JA[`${w}|${r}`] || DICT_JA[r])) || AUDIO_IDX[r] || AUDIO_IDX[w] || HUMAN_JA[r]);
 function jmCard(e) {
   const w = e.k[0] || e.r[0];
   const sents = sentencesWith(w, 3);
   return h(`<section class="panel dict-card">
-    <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(w, e.r[0])}</span><span class="dict-r" lang="ja">${esc(e.r.join('・'))}</span>${speakBtn(`${w}|${e.r[0]}`)}</div>${e.p ? `<span class="tag">${esc(e.p)}</span>` : ''}</div>
+    <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(w, e.r[0])}</span><span class="dict-r" lang="ja">${esc(e.r.join('・'))}</span>${!e.more || jmHasAudio(w, e.r[0]) ? speakBtn(`${w}|${e.r[0]}`) : ''}</div>${e.p ? `<span class="tag">${esc(e.p)}</span>` : ''}</div>
     ${e.zh ? `<div class="dict-zh"><b>${esc(e.zh)}</b></div>` : ''}
     <ol class="dict-senses ${e.zh ? 'small muted' : ''}" lang="en">${e.s.map(g => `<li>${esc(g.join('; '))}</li>`).join('')}</ol>
     ${e.k.length > 1 ? `<div class="small muted">其他写法：<span lang="ja">${esc(e.k.slice(1).join('、'))}</span></div>` : ''}
@@ -232,7 +252,7 @@ function jmCard(e) {
 }
 
 /* ---------- 每一页顶部的查词框 ---------- */
-// 输入时下拉显示前几个结果，点一个直接弹出释义卡；回车打开词典页看全部结果和翻译。
+// 输入时下拉显示前几个结果；点一个、或者回车，都打开词典页看完整释义、例句和翻译。
 function initGlobalSearch() {
   const form = document.querySelector('.gsearch'); if (!form) return;
   const input = form.querySelector('input'), drop = form.querySelector('.gs-drop');
@@ -244,6 +264,11 @@ function initGlobalSearch() {
     if (!q) { hide(); return; }
     if (typeof langSearch === 'function' && langSearch(q, drop)) return;
     const r = searchAll(q);
+    // 结果很少：下载扩展词典里对应的那一份，再显示一次
+    if (JMDICT && r.vocab.length + r.jm.length < 3) {
+      const keys = dictMoreKeys(q, r.hq).filter(k => !Array.isArray(DICT_MORE[k]));
+      if (keys.length) dictMoreLoad(keys).then(() => { if (input.value.trim() === q && document.activeElement === input) show(); });
+    }
     items = [...r.vocab.slice(0, 6), ...r.jm.slice(0, Math.max(0, 6 - r.vocab.length))];
     drop.innerHTML = items.map((x, i) => {
       const t = toHit(x);
@@ -262,8 +287,9 @@ function initGlobalSearch() {
     const b = e.target.closest('button'); if (!b) return;
     e.stopPropagation();
     if (b.dataset.all !== undefined) return goDict();
-    const x = items[+b.dataset.i]; hide(); input.blur();
-    showSheet(toHit(x).w, toHit(x), null);
+    // 点一个词：打开词典页（完整释义、例句、整句翻译都在那里）
+    const x = items[+b.dataset.i]; input.value = ''; hide(); input.blur();
+    openDict(toHit(x).w);
   });
   document.addEventListener('click', e => { if (!form.contains(e.target)) hide(); });
   addEventListener('hashchange', () => { hide(); document.body.classList.toggle('on-dict', location.hash === '#dict'); });

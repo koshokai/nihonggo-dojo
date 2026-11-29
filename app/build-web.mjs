@@ -1,5 +1,5 @@
 // 把网站文件复制到 app/www，给 Capacitor 打包进 iPhone App。
-// 录音（audio/，约 600 MB）和搜索引擎用的静态页（w/、g/）不打包：录音从网站在线加载（index.html 里的 AUD），
+// 录音（audio/，约 600 MB）、扩展词典（dict-more/，约 29 MB）和搜索引擎用的静态页（w/、g/）不打包：录音从网站在线加载（index.html 里的 AUD），
 // 其余网页、脚本、单词和课程数据、照片都放进 App，打开就能用。
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 const OUT = new URL('www/', import.meta.url).pathname;
 const SITE = 'https://koshokai.github.io/nihonggo-dojo/';
-const SKIP = new Set(['audio', 'w', 'g', 'e', 'ej', 'z', 'd', 'seo.css', 'tools', 'docs', 'tests', 'app', 'node_modules', 'supabase', 'admin.html', 'admin.js', 'promo.html', 'promo.js', 'sw.js',
+const SKIP = new Set(['audio', 'dict-more', 'w', 'g', 'e', 'ej', 'z', 'd', 'seo.css', 'tools', 'docs', 'tests', 'app', 'node_modules', 'supabase', 'admin.html', 'admin.js', 'promo.html', 'promo.js', 'sw.js',
   'sitemap.xml', 'robots.txt', 'README.md', 'share-qr.png']);
 
 rmSync(OUT, { recursive: true, force: true });

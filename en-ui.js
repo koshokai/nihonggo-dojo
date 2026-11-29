@@ -528,6 +528,8 @@ const EN_UI = {
   '都市めぐり': 'Cities', 'グルメ・屋台': 'Food & street stalls', '今どきの中国': 'China today', '人と暮らし': 'People & life', '漢詩・成語': 'Poems & idioms',
   // 点词卡片、通勤听力等（点开以后才出现的按钮）
   '查看详情 →': 'Details →', '报错': 'Report', '释义': 'Meaning', '关闭': 'Close', '结束': 'End', '終了': 'End', '✕ 结束': '✕ End', '✕ 終了': '✕ End',
+  // 词典的词性标签
+  '名词': 'noun', 'な形容词': 'na-adjective', 'サ变动词': 'suru verb', 'カ变动词': 'kuru verb', '副词': 'adverb', '代词': 'pronoun', '接续词': 'conjunction', '感叹词': 'interjection', '量词': 'counter', '助词': 'particle', '前缀': 'prefix', '后缀': 'suffix', '惯用语': 'expression',
   // 声调说明（拼音页）
   '「あー」と高いまま': 'Stay high, like a long “ah”', '「えっ？」と聞き返す感じ': 'Rising, like asking “huh?”', '会話では低いままが基本': 'In speech it usually just stays low', '「あっ！」と気づく感じ': 'Falling sharply, like “oh!” when you notice something',
 };
