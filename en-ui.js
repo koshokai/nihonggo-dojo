@@ -530,6 +530,29 @@ const EN_UI = {
   '查看详情 →': 'Details →', '报错': 'Report', '释义': 'Meaning', '关闭': 'Close', '结束': 'End', '終了': 'End', '✕ 结束': '✕ End', '✕ 終了': '✕ End',
   // 词典的词性标签
   '名词': 'noun', 'な形容词': 'na-adjective', 'サ变动词': 'suru verb', 'カ变动词': 'kuru verb', '副词': 'adverb', '代词': 'pronoun', '接续词': 'conjunction', '感叹词': 'interjection', '量词': 'counter', '助词': 'particle', '前缀': 'prefix', '后缀': 'suffix', '惯用语': 'expression',
+  // 词典页
+  '翻译': 'Translate',
+  '（自动）': ' (auto)',
+  '翻译方向': 'Translation direction',
+  'Google 翻译': 'Google Translate',
+  'DeepL 翻译': 'DeepL',
+  '整句翻译会在新标签页打开 Google 或 DeepL。方向不对的话点上面切换。下面是本站词典里的结果。': 'Full-sentence translation opens Google or DeepL in a new tab. Switch the direction above if needed. Dictionary results are below.',
+  '英文释义来自 JMdict': 'Definitions from JMdict',
+  '中文释义为本站编写，英文释义来自 JMdict': 'Definitions from JMdict',
+  '中文释义为机器翻译（仅供参考），英文释义来自 JMdict': 'Definitions from JMdict',
+  '看中文翻译 ↗': 'Translate ↗',
+  '加入单词卡': 'Add to flashcards',
+  '已在单词卡里': 'In your flashcards',
+  '已加入，今天就会复习': 'Added — you’ll review it today',
+  '正在学习': 'Learning',
+  '其他写法：': 'Other spellings: ',
+  '没有找到这个词。': 'No results.',
+  '句子里的词': 'Words in this sentence',
+  '点一个词查看意思和例句。': 'Tap a word to see its meaning and examples.',
+  '扩展词典加载中……': 'Loading the full dictionary…',
+  '扩展词典加载失败，只能查 JLPT 词表。请检查网络后刷新。': 'Could not load the full dictionary; only the JLPT lists are searchable. Check your connection and reload.',
+  // 通勤听力的阶段
+  '回想': 'Recall', '例句': 'Example', '使用说明': 'How it works', '收起说明': 'Hide',
   // 声调说明（拼音页）
   '「あー」と高いまま': 'Stay high, like a long “ah”', '「えっ？」と聞き返す感じ': 'Rising, like asking “huh?”', '会話では低いままが基本': 'In speech it usually just stays low', '「あっ！」と気づく感じ': 'Falling sharply, like “oh!” when you notice something',
 };
@@ -645,6 +668,11 @@ const EN_UI_PAT = [
   ['第 {n} 关（头目关），未解锁', 'Stage {n} (boss), locked'],
   ['{n} 画 · 点击重播笔顺', '{n} strokes · tap to replay'],
   ['{lv} 模拟考', '{lv} mock exam'],
+  ['找到 {n} 个结果', '{n} results'],
+  ['找到 {n} 个结果（扩展词典加载中……）', '{n} results (loading the full dictionary…)'],
+  ['译文中有「{q}」的例句', 'Example sentences whose translation contains “{q}”'],
+  ['「{w}」已加入单词卡', '“{w}” added to your flashcards'],
+
   ['{lv} 模擬試験', '{lv} mock exam'],
 ];
 

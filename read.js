@@ -76,7 +76,7 @@ function showSheet(text, hit, a, reading) {
       ${hit && hit.v && hit.v.q ? `<button class="btn soft" type="button" data-add ${inDeck ? 'disabled' : ''}>${inDeck ? '已在单词卡' : '+ 单词卡'}</button>` : ''}
       <button class="btn" type="button" data-more>查看详情 →</button>
       ${typeof favBtn === 'function' ? favBtn('w', hit ? hit.w : text, hit ? `${hit.r || ''} ${hit.zh || (hit.en || [])[0] || ''}`.trim() : '', 'ja') : ''}
-      ${cloudOn() ? '<button class="btn ghost" type="button" data-report>报错</button>' : ''}
+      ${cloudOn() ? `<button class="btn ghost ws-report" type="button" data-report title="${tj('报错', '誤りを報告', 'Report a mistake')}" aria-label="${tj('报错', '誤りを報告', 'Report a mistake')}">⚑</button>` : ''}
     </div>
   </div>`);
   document.body.append(sh);
@@ -226,7 +226,7 @@ function readArticle(a) {
       <label class="switch"><input type="checkbox" data-loop${S.readLoop ? ' checked' : ''}> 🔁 循环播放</label>
       <label class="switch"><input type="checkbox" data-shadowmode> 🎙 跟读模式</label>
     </div>
-    <p class="small muted">点一句话：朗读并显示中文。打开「循环播放」后，全文读完会从头再读；点一句话会反复读这一句，再点一次停止。</p>
+    <p class="small muted" data-tip="read">点一句话：朗读并显示中文。打开「循环播放」后，全文读完会从头再读；点一句话会反复读这一句，再点一次停止。</p>
     <div class="ra-text">${a.p.map(para => `<p>${para.map(([jp, kana, zh, toks, f]) => `<span class="ra-s" data-i="${idx++}" tabindex="0" role="button"><span class="ra-jp furi" lang="ja">${tokHTML(toks, keyset, f)}</span><span class="ra-kana" lang="ja">${esc(kana)}</span><span class="ra-zh">${esc(zh)}</span></span>`).join('')}</p>`).join('')}</div>
     <div class="row between"><h3>生词</h3><button type="button" class="btn small" data-addall>全部加入单词卡</button></div>
     <div class="ra-words">${a.w.map(([w, r, zh]) => { const v = vocabOf(w); return `<div class="ra-word"><span lang="ja" class="rw-w furi">${jrWord(w, r)}</span><span lang="ja" class="rw-r">${esc(r)}</span>${speakBtn(r)}<span class="rw-m">${esc(zh)}</span>${v && v.q ? `<button type="button" class="chip-btn" data-add="${esc(v.id)}">${S.srs[v.id] ? '已在单词卡' : '+ 单词卡'}</button>` : ''}</div>`; }).join('')}</div>

@@ -8,7 +8,7 @@ const DICT_MORE = {};   // 文件名 → 词条（已加载）；加载中是 Pr
 const dictMoreKey = s => { const c = toHira(s.slice(0, 1)); return /[぀-ゟ]/.test(c) ? 'k' + c.charCodeAt(0).toString(16).padStart(4, '0') : 'h' + (s.codePointAt(0) % 128); };
 function dictMoreLoad(keys) {
   return Promise.all(keys.map(k => DICT_MORE[k] && !DICT_MORE[k].then ? DICT_MORE[k] : (DICT_MORE[k] = DICT_MORE[k] || fetch(`${(window.DOJO_APP && DOJO_APP.remote) || ''}dict-more/${k}.json`).then(r => r.ok ? r.json() : [])
-    .then(d => (DICT_MORE[k] = d.map(([k2, r, s2, p2]) => ({ k: k2, r, rh: r.map(toHira), s: s2, p: p2, zh: '', more: 1 })))).catch(() => (DICT_MORE[k] = [])))));
+    .then(d => (DICT_MORE[k] = d.map(([k2, r, s2, p2, zh, mt]) => ({ k: k2, r, rh: r.map(toHira), s: s2, p: p2, zh: (typeof uiEn === 'function' && uiEn()) ? '' : (zh || ''), mt: !!mt, more: 1 })))).catch(() => (DICT_MORE[k] = [])))));
 }
 const dictMoreKeys = (q, hq) => [...new Set([q, hq].filter(x => x && /[぀-ヿ㐀-鿿々]/.test(x.slice(0, 1))).map(dictMoreKey))];
 function loadJmdict() {
@@ -16,7 +16,7 @@ function loadJmdict() {
   if (!jmLoading) {
     if (typeof dictJaIdx === 'function') dictJaIdx();   // 词典词条的录音目录一起下载（app.js）
     jmLoading = fetch('dict.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(d => { JMDICT = d.map(([k, r, s, p, zh]) => ({ k, r, rh: r.map(toHira), s, p, zh: zh || '' })); return JMDICT; })   // zh：本站编写的中文释义
+      .then(d => { const EN = typeof uiEn === 'function' && uiEn(); JMDICT = d.map(([k, r, s, p, zh]) => ({ k, r, rh: r.map(toHira), s, p, zh: EN ? '' : (zh || '') })); return JMDICT; })   // zh：本站编写的中文释义
       .catch(e => { jmLoading = null; throw e; });
   }
   return jmLoading;
@@ -156,9 +156,11 @@ function viewDict(_, host = main) {
     // 翻译链接：自动判断方向，也可以手动切换
     const enc = encodeURIComponent(q);
     const isJa = hasKana(q) || r.vocab.some(v => v.w === q || v.alt.includes(q)) || r.jm.some(e => e.k.includes(q) || e.r.includes(q));
-    const auto = isJa ? 'ja-zh' : isLatin(q) ? 'en-ja' : 'zh-ja';
+    const EN = typeof uiEn === 'function' && uiEn();
+    const auto = EN ? (isJa || !isLatin(q) ? 'ja-en' : 'en-ja') : isJa ? 'ja-zh' : isLatin(q) ? 'en-ja' : 'zh-ja';
     const dir = dictDir || auto;
-    const DIRS = { 'ja-zh': ['日→中', 'ja', 'zh-CN', 'ja/zh'], 'zh-ja': ['中→日', 'zh-CN', 'ja', 'zh/ja'], 'en-ja': ['英→日', 'en', 'ja', 'en/ja'] };
+    const DIRS = EN ? { 'ja-en': ['JA → EN', 'ja', 'en', 'ja/en'], 'en-ja': ['EN → JA', 'en', 'ja', 'en/ja'] }
+      : { 'ja-zh': ['日→中', 'ja', 'zh-CN', 'ja/zh'], 'zh-ja': ['中→日', 'zh-CN', 'ja', 'zh/ja'], 'en-ja': ['英→日', 'en', 'ja', 'en/ja'] };
     const [, sl, tl, dl] = DIRS[dir];
     const tr = h(`<section class="panel trans">
       <div class="row between"><b>翻译</b>${hasKana(q) ? speakBtn(toHira(q)) : r.vocab[0] ? speakBtn(r.vocab[0].r) : r.jm[0] && (!r.jm[0].more || jmHasAudio(r.jm[0].k[0] || r.jm[0].r[0], r.jm[0].r[0])) ? speakBtn(r.jm[0].r[0]) : ''}</div>
@@ -167,7 +169,7 @@ function viewDict(_, host = main) {
         <a class="btn pri" href="https://translate.google.com/?sl=${sl}&tl=${tl}&text=${enc}&op=translate" target="_blank" rel="noopener">Google 翻译</a>
         <a class="btn" href="https://www.deepl.com/translator#${dl}/${enc}" target="_blank" rel="noopener">DeepL 翻译</a>
       </div>
-      <p class="small muted">整句翻译会在新标签页打开 Google 或 DeepL。方向不对的话点上面切换。下面是本站词典里的结果。</p>
+      <p class="small muted" data-tip="dict">整句翻译会在新标签页打开 Google 或 DeepL。方向不对的话点上面切换。下面是本站词典里的结果。</p>
     </section>`);
     tr.querySelectorAll('[data-dir]').forEach(b => { b.onclick = () => { dictDir = b.dataset.dir === auto ? null : b.dataset.dir; run(); }; });
     res.append(tr);
@@ -221,11 +223,11 @@ function openDict(q) {
 
 function vocabCard(v) {
   const sents = exList(v.w).length ? exList(v.w).map(([jp, kana, zh, furi]) => ({ jp, kana, zh, furi })) : sentencesWith(v.w, 4);
-  const inDeck = !!S.srs[v.id];
+  const inDeck = !!S.srs[v.id], EN = typeof uiEn === 'function' && uiEn();   // 英语母语：释义用英语
   const c = h(`<section class="panel dict-card">
     <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(v.w, v.r)}</span><span class="dict-r" lang="ja">${esc(v.r)}</span>${speakBtn(v.r)}</div><span class="tag learn">${v.L}</span></div>
-    <div class="dict-m">${esc(v.m)}</div>
-    ${v.en ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}
+    <div class="dict-m">${esc(EN && v.en ? v.en : v.m)}</div>
+    ${v.en && !EN ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}
     ${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}
     ${sents.length ? `<div class="ex-box">${sents.slice(0, 5).map(x => sentenceHTML(x, markStem(v.w))).join('')}</div>` : ''}
     <div class="row"><button class="btn ${inDeck ? '' : 'soft'}" type="button" data-add ${inDeck || !v.q ? 'disabled' : ''}>${inDeck ? '已在单词卡里' : '加入单词卡'}</button></div>
@@ -247,7 +249,7 @@ function jmCard(e) {
     <ol class="dict-senses ${e.zh ? 'small muted' : ''}" lang="en">${e.s.map(g => `<li>${esc(g.join('; '))}</li>`).join('')}</ol>
     ${e.k.length > 1 ? `<div class="small muted">其他写法：<span lang="ja">${esc(e.k.slice(1).join('、'))}</span></div>` : ''}
     ${sents.length ? `<div class="ex-box">${sents.map(x => sentenceHTML(x, w)).join('')}</div>` : ''}
-    <div class="row between small"><span class="muted">${e.zh ? '中文释义为本站编写，英文释义来自 JMdict' : '英文释义来自 JMdict'}</span><a href="https://translate.google.com/?sl=ja&tl=zh-CN&text=${encodeURIComponent(w)}&op=translate" target="_blank" rel="noopener">看中文翻译 ↗</a></div>
+    <div class="row between small"><span class="muted">${e.zh ? (e.mt ? '中文释义为机器翻译（仅供参考），英文释义来自 JMdict' : '中文释义为本站编写，英文释义来自 JMdict') : '英文释义来自 JMdict'}</span><a href="https://translate.google.com/?sl=ja&tl=${typeof uiEn === 'function' && uiEn() ? 'en' : 'zh-CN'}&text=${encodeURIComponent(w)}&op=translate" target="_blank" rel="noopener">看中文翻译 ↗</a></div>
   </section>`);
 }
 

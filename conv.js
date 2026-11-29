@@ -72,7 +72,7 @@ function viewCommute() {
   const seg = (k, items) => `<div class="seg">${items.map(([v, t]) => `<button type="button" data-${k}="${v}" class="${String(o[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   meanIdx(meanLang());   // 释义录音目录先下载
   const p = h(`<section class="panel commute"><h2>🎧 ${T2('通勤听力', '通勤リスニング')}</h2>
-    <p class="muted">${T2('戴上耳机按开始：单词 → 停顿让你回想 → 意思 → 例句，自动一个接一个播放，不用看屏幕。', 'イヤホンをつけてスタート。単語 → 思い出す間 → 意味 → 例文の順に自動で流れます。画面を見なくてOK。')}</p>
+    <p class="muted" data-tip="commute">${T2('戴上耳机按开始：单词 → 停顿让你回想 → 意思 → 例句，自动一个接一个播放，不用看屏幕。', 'イヤホンをつけてスタート。単語 → 思い出す間 → 意味 → 例文の順に自動で流れます。画面を見なくてOK。')}</p>
     <div class="row between"><span>${T2('内容', '内容')}</span>${seg('src', [['due', T2('今天要复习', '今日の復習')], ['new', T2('新单词', '新しい単語')], ...(isZh() || isEn() ? [] : [['wrong', T2('错题', '間違えた単語')]]), ['fav', T2('收藏', 'お気に入り')], ['all', isZh() ? zhLevel() : isEn() ? enLevel() : S.level]])}</div>
     <div class="row between"><span>${T2('数量', '数')}</span>${seg('n', [[10, '10'], [20, '20'], [50, '50']])}</div>
     <div class="row between"><span>${T2('回想时间', '思い出す時間')}</span>${seg('gap', [[1, T2('1 秒', '1 秒')], [2, T2('2 秒', '2 秒')], [4, T2('4 秒', '4 秒')]])}</div>
@@ -97,7 +97,8 @@ function commutePlay(items, o) {
   let i = 0, paused = false, stop = false;
   main.innerHTML = '';
   const box = h(`<section class="panel commute-play"><div class="row between"><span class="small muted" data-pos></span><button class="btn ghost" type="button" data-x>✕ ${T2('结束', '終了')}</button></div>
-    <div class="cm-word" data-w></div><div class="cm-sub" data-s></div><div class="cm-m" data-m></div><div class="cm-ex small" data-e></div>
+    <div class="cm-steps" data-steps>${[T2('单词', '単語'), T2('回想', '思い出す'), T2('意思', '意味'), T2('例句', '例文')].map((t, k) => `<span data-st="${k}">${t}</span>`).join('<i>›</i>')}</div>
+    <div class="cm-card"><div class="cm-word" data-w></div><div class="cm-sub" data-s></div><div class="cm-think" data-think></div><div class="cm-m" data-m></div><div class="cm-ex small" data-e></div></div>
     <div class="bar"><i data-bar style="width:0"></i></div>
     <div class="row cm-ctl"><button class="btn" type="button" data-prev>⏮</button><button class="btn pri big" type="button" data-pp>⏸</button><button class="btn" type="button" data-next>⏭</button></div></section>`);
   main.append(box);
@@ -112,6 +113,9 @@ function commutePlay(items, o) {
   const jump = () => { gen++; if (!paused) loop(); };
   const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
   if (ms) { try { ms.setActionHandler('nexttrack', () => $('[data-next]').click()); ms.setActionHandler('previoustrack', () => $('[data-prev]').click()); ms.setActionHandler('pause', () => { if (!paused) $('[data-pp]').click(); }); ms.setActionHandler('play', () => { if (paused) $('[data-pp]').click(); }); } catch (e) { /* 忽略 */ } }
+  const step = k => box.querySelectorAll('[data-st]').forEach(e => e.classList.toggle('on', +e.dataset.st === k));
+  // 回想时间：显示倒数的小圆点
+  const think = async ms => { const el = $('[data-think]'), n = Math.max(1, Math.round(ms / 1000)); for (let j = n; j > 0; j--) { el.textContent = '●'.repeat(j) + '○'.repeat(n - j); await waitMs(1000); } el.textContent = ''; };
   async function loop() {
     const my = ++gen;
     while (!stop && !paused && my === gen && i < items.length) {
@@ -120,13 +124,13 @@ function commutePlay(items, o) {
       $('[data-w]').textContent = x.w; $('[data-w]').lang = zh ? 'zh-CN' : en ? 'en' : 'ja'; $('[data-s]').textContent = x.sub !== x.w ? x.sub : '';
       $('[data-m]').textContent = ''; $('[data-e]').textContent = '';
       if (ms && window.MediaMetadata) ms.metadata = new MediaMetadata({ title: x.w, artist: `${BRAND} · ${T2('通勤听力', '通勤リスニング')}` });
-      await sayW(x.say); if (my !== gen || stop || paused) return;
-      await waitMs(o.gap * 1000); if (my !== gen || stop || paused) return;
-      $('[data-m]').textContent = x.m;
+      step(0); await sayW(x.say); if (my !== gen || stop || paused) return;
+      step(1); await think(o.gap * 1000); if (my !== gen || stop || paused) return;
+      step(2); $('[data-m]').textContent = x.m;
       await sayM(x.m); if (my !== gen || stop || paused) return;
       if (o.ex && x.ex) {
         $('[data-e]').innerHTML = `<div lang="${zh ? 'zh-CN' : en ? 'en' : 'ja'}">${esc(x.ex)}</div><div class="muted">${esc(x.exm || '')}</div>`;
-        await waitMs(400);
+        step(3); await waitMs(400);
         await (zh || en ? sayW(x.ex) : sayJa(x.exsay || x.ex)); if (my !== gen || stop || paused) return;
       }
       await waitMs(900);
@@ -309,7 +313,7 @@ function viewFav() {
     <p class="muted">${T2('在单词卡片、例句、语法、读物旁边点 ☆ 就能收藏到这里。', '単語カード・例文・文法・読み物の ☆ をタップすると、ここに集まります。')}</p>
     <div class="row zh-cats"><button type="button" class="chip-btn ${favFilter ? '' : 'on'}" data-ff="">${T2('全部', 'すべて')} ${all.length}</button>${Object.entries(name).map(([k, n]) => `<button type="button" class="chip-btn ${favFilter === k ? 'on' : ''}" data-ff="${k}">${n} ${all.filter(f => f.k === k).length}</button>`).join('')}</div>
     ${list.length ? `<div class="fav-list">${list.map(f => `<div class="fav-item"><div><b lang="${zh ? 'zh-CN' : en ? 'en' : 'ja'}" class="${zh || en ? '' : 'furi'}">${zh || en ? esc(f.t) : f.f ? furiHTML(f.t, f.f) : f.k === 'w' && f.s && /^[ぁ-ゟァ-ヿー]+/.test(f.s) ? jrWord(f.t, f.s.split(/\s/)[0]) : jr(f.t)}</b>${f.s ? `<div class="small muted">${esc(f.s)}</div>` : ''}</div>
-      <span class="tag">${name[f.k] || ''}</span>${f.k !== 'g' ? (zh ? sayBtn(f.t, 'zh-CN') : en ? sayBtn(f.t, 'en-US') : speakBtn(favSay(f))) : ''}${favBtn(f.k, f.t, f.s, f.l)}</div>`).join('')}</div>` : `<p class="small muted">${T2('还没有收藏。在单词卡、例句、今日一句旁边点 ☆ 就会出现在这里。', 'まだありません。単語カード・例文・今日のひとことの ☆ をタップすると、ここに集まります。')}</p><div class="row"><a class="btn pri" href="#${en ? 'en/words' : zh ? 'zh/words' : 'vocab'}">${T2('去单词表看看', '単語帳を開く')}</a></div>`}
+      <span class="tag">${name[f.k] || ''}</span>${f.k !== 'g' ? (zh ? sayBtn(f.t, 'zh-CN') : en ? sayBtn(f.t, 'en-US') : speakBtn(favSay(f))) : ''}${favBtn(f.k, f.t, f.s, f.l)}</div>`).join('')}</div>` : `<div class="empty-neko">${neko('happy', 'mini')}<p class="small muted">${T2('还没有收藏。在单词卡、例句、今日一句旁边点 ☆ 就会出现在这里。', 'まだありません。単語カード・例文・今日のひとことの ☆ をタップすると、ここに集まります。')}</p><div class="row"><a class="btn pri" href="#${en ? 'en/words' : zh ? 'zh/words' : 'vocab'}">${T2('去单词表看看', '単語帳を開く')}</a></div>`}
     <div class="row" ${all.length ? '' : 'hidden'}><button class="btn pri" type="button" data-cards ${all.some(f => f.k === 'w') ? '' : 'disabled'}>${T2('收藏的单词做成卡片', '単語をカードで復習')}</button><button class="btn" type="button" data-commute ${all.some(f => f.k === 'w') ? '' : 'disabled'}>🎧 ${T2('通勤听', '通勤リスニングで聞く')}</button><button class="btn ghost" type="button" data-export ${all.length ? '' : 'disabled'}>${T2('导出 Anki', 'Anki に書き出す')}</button></div></section>`);
   p.querySelectorAll('[data-ff]').forEach(b => { b.onclick = () => { favFilter = b.dataset.ff; render(); }; });
   p.querySelector('[data-cards]').onclick = async () => {
@@ -355,7 +359,7 @@ function viewOffline() {
   const lvs = zh ? ZH_LEVELS.map(x => x[0]) : en ? EN_LV : LEVELS, done = (S.offline = S.offline || {});
   const p = h(`<section class="panel"><h2>⬇ ${T2('离线录音', 'オフライン音声')}</h2>
     <p class="muted">${T2('把一个级别的单词和例句录音下载到这台设备，地铁里、没网的时候也能听。', 'レベルごとに単語と例文の音声をこの端末に保存します。電波のない場所でも聞けます。')}</p>
-    ${app ? `<p class="small">${T2('App 版的离线下载正在准备中，目前请在浏览器版使用。', 'アプリ版は準備中です。現在はブラウザ版でご利用ください。')}</p>` : ''}
+    ${app ? `<p class="small">${T2('App 版的离线下载正在准备中，目前请在浏览器版使用。', 'アプリ版は準備中です。現在はブラウザ版でご利用ください。')}</p></div>` : ''}
     <div class="off-list">${lvs.map(L => `<div class="off-row"><b>${L}</b><span class="small muted" data-st="${L}">${done[L] ? T2(`已下载 ${done[L]} 个`, `${done[L]} 件 保存済み`) : ''}</span><button class="btn ${done[L] ? 'ghost' : 'pri'}" type="button" data-dl="${L}" ${app ? 'disabled' : ''}>${done[L] ? T2('更新', '更新') : T2('下载', 'ダウンロード')}</button></div>`).join('')}</div>
     <div class="bar off-bar" hidden><i data-pbar style="width:0"></i></div><p class="small" data-pmsg></p>
     <div class="row"><span class="small muted" data-usage></span><button class="btn ghost" type="button" data-clear>${T2('删除全部离线录音', 'オフライン音声をすべて削除')}</button></div></section>`);

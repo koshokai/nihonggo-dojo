@@ -133,7 +133,7 @@ function courseLesson(t, l) {
       <label class="small"><input type="checkbox" data-zh checked> ${tz('中文', 'English')}</label>
       <button class="btn ghost small" type="button" data-copyall>复制全文</button>
     </div>
-    <p class="small muted">点日语原文或 🔊 听这一句，点有下划线的词看释义和词典；「为什么这样说」里有讲解。</p>
+    <p class="small muted" data-tip="course">点日语原文或 🔊 听这一句，点有下划线的词看释义和词典；「为什么这样说」里有讲解。</p>
     <div class="cl-lines">${l.lines.map((x, i) => {
       const w = who[x.k] || {};
       return `<div class="cl-line" data-i="${i}">

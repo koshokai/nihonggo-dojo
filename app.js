@@ -994,7 +994,7 @@ function quizSummary(host, r, { title, again, extraHTML = '' }) {
     [30, 'think', [['别气馁，错题就是最好的老师。', '落ち込まないで。間違いこそ最高の先生だよ。', 'Don\'t worry. Mistakes are the best teachers.'], ['今天状态一般？没关系，明天再战！', '今日は調子いまいち？大丈夫、また明日！', 'Off day? No problem. Try again tomorrow!']]],
     [0, 'sad', [['嗯……我们从头再来一遍？我陪你。', 'うーん……もう一回いっしょにやろうか？', 'Hmm… shall we try again together?'], ['没关系，谁都有这样的时候。', '大丈夫、誰にでもこういう日はあるよ。', 'It\'s okay. Everyone has days like this.']]]].find(([min]) => pct >= min);
   const moodLine = MOOD[2][Math.floor(Math.random() * MOOD[2].length)];
-  if (pct === 100 && typeof fxFireworks === 'function' && !fxCalm()) fxFireworks(1800);
+  if (pct >= 80 && typeof fxFireworks === 'function' && !fxCalm()) fxFireworks(pct === 100 ? 1800 : 900);   // 满分大烟花，80 分以上小烟花
   const box = h(`<section class="panel">
     <div class="welcome-hi quiz-mood">${neko(MOOD[1], 'big')}<div class="bubble"><b>${tje(moodLine[0], moodLine[1], moodLine[2] || moodLine[0])}</b></div></div>
     <div class="result"><div class="seal pop ${pct >= 60 ? '' : 'fail'}">${S.track === 'en' ? (pct >= 90 ? 'A' : pct >= 60 ? 'B' : 'C') : pct >= 90 ? '優' : pct >= 60 ? '良' : '可'}</div>
@@ -1382,7 +1382,7 @@ function viewHome() {
     typeof nightTask === 'function' ? nightTask() : null,   // 傍晚以后：睡前复习（conv.js）
     S.level === 'N5' ? { ic: 'あ', t: '假名热身', d: '10 道假名识读题', go: () => go('kana') } : null
   ].filter(Boolean);
-  const tp = h(`<section class="panel"><div class="row between"><h2>${usePlan ? tj('今日任务 · 我的方案', '今日のタスク・マイプラン') : '今日任务'}</h2>${usePlan ? `<a class="small" href="#plan">${tj('调整方案', 'プランを調整')}</a>` : `<span class="small muted">目标级别 ${S.level}</span>`}</div>${typeof planHead === 'function' ? planHead() : ''}<div class="tasks"></div></section>`);
+  const tp = h(`<section class="panel today-tasks"><div class="row between"><h2>${usePlan ? tj('今日任务 · 我的方案', '今日のタスク・マイプラン') : '今日任务'}</h2>${usePlan ? `<a class="small" href="#plan">${tj('调整方案', 'プランを調整')}</a>` : `<span class="small muted">目标级别 ${S.level}</span>`}</div>${typeof planHead === 'function' ? planHead() : ''}<div class="tasks"></div></section>`);
   tasks.forEach(t => {
     const el = h(`<div class="task ${t.done ? 'done' : ''}"><span class="task-ic" lang="ja">${t.done ? '✓' : t.ic}</span><div class="task-t"><b>${esc(t.t)}</b><div class="small muted">${esc(t.d)}</div></div>${t.done ? '' : '<button class="btn pri" type="button">开始</button>'}</div>`);
     const b = el.querySelector('button'); if (b) b.onclick = t.go;
@@ -1772,8 +1772,10 @@ function viewExam() {
   }
   const p = h(`<section class="panel">
     <div class="row between"><h2>模拟考 · ${L}</h2>${levelSeg(L)}</div>
+    <div data-tip="exam">
     <p>按 JLPT 试卷的题型和顺序出题：文字・语汇（汉字读法、表记、文脉、近义替换、用法）→ 语法（语法形式、★排序题）→ 读解。约 30 题，限时 ${EXAM_MIN[L]} 分钟，考试中不显示对错，交卷后统一批改。正确率 60% 以上盖「合格」章。</p>
     <p class="small muted">题目为本站原创，按 JLPT 官方题型编写（真题有版权，不能直接收录），难度略高于考试，干扰项专门挑容易混淆的。</p>
+    </div>
     <p class="small">听力部分单独练：<a href="#listen">听力 →</a></p>
     <div class="row"><button class="btn pri" type="button" data-start>开始考试</button></div>
     ${(typeof JLPT !== 'undefined' && JLPT[L] && JLPT[L].length) ? `<h3>题型专项练习</h3><div class="pick-row">${pickSelect('题型', 'data-drill-t', Object.keys(JTYPE).filter(t => JLPT[L].some(x => x[0] === t)).map(t => [t, JTYPE[t][0]]), '')}<button class="btn" type="button" data-drill>开始练习</button></div>` : ''}
@@ -2191,3 +2193,22 @@ function exMemberReload() {
   Promise.all(EX_MEMBER_LV.map(exFetch)).then(ds => { for (const d of ds) Object.assign(EXAMPLES, d); });
 }
 if (hasTTS) speechSynthesis.onvoiceschanged = () => { if ((location.hash || '').slice(1) === 'me') render(); };
+
+// 页面里的长说明（加了 data-tip="名字" 的段落）：每种说明第一次看到时展开，之后收成一个「ⓘ 使用说明」小按钮，点开再看
+function tipFold(el) {
+  if (el.dataset.tipDone) return;
+  el.dataset.tipDone = '1';
+  const k = el.dataset.tip;
+  S.tips = S.tips || {};
+  const first = !S.tips[k];
+  if (first) { S.tips[k] = 1; save(); }
+  el.hidden = !first;
+  el.classList.add('tip-body');
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'tip-btn';
+  const label = () => { btn.textContent = el.hidden ? `ⓘ ${tje('使用说明', '使い方', 'How it works')}` : `✕ ${tje('收起说明', '説明を閉じる', 'Hide')}`; btn.setAttribute('aria-expanded', String(!el.hidden)); };
+  btn.onclick = () => { el.hidden = !el.hidden; label(); };
+  label();
+  el.before(btn);
+}
+new MutationObserver(() => document.querySelectorAll('[data-tip]:not([data-tip-done])').forEach(tipFold)).observe(document.documentElement, { childList: true, subtree: true });

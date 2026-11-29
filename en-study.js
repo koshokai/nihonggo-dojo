@@ -187,7 +187,7 @@ function enArticle(id) {
       ${a.ph ? `<figure class="en-fig">${enArtImg(a)}<figcaption class="ph-credit small muted">Photo: ${esc(a.ph[1])} · ${esc(a.ph[2])} · <a href="${esc(a.ph[3])}" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>` : ''}
       <h2 lang="en" class="en-title">${esc(a.title)}</h2>${enTr(a.title_zh, a.title_ja, 'muted')}
       <div class="row"><button class="btn pri" type="button" data-all>▶ ${'Listen to all'}</button><button class="btn" type="button" data-tr>${showTr ? 'Hide translation' : 'Show translation'}</button><label class="switch"><input type="checkbox" data-loop${S.readLoop ? ' checked' : ''}> 🔁 ${'Loop'}</label></div>
-      <p class="small muted">${'Tap a sentence to hear it and see its translation.'} ${enNat('打开「Loop」后，全文读完会从头再读；点一句话会反复读这一句，再点一次停止。', '「Loop」をオンにすると、全文を最後まで読んだら最初から繰り返します。1文をタップするとその文を繰り返し、もう一度タップで止まります。')}</p>
+      <p class="small muted" data-tip="enread">${'Tap a sentence to hear it and see its translation.'} ${enNat('打开「Loop」后，全文读完会从头再读；点一句话会反复读这一句，再点一次停止。', '「Loop」をオンにすると、全文を最後まで読んだら最初から繰り返します。1文をタップするとその文を繰り返し、もう一度タップで止まります。')}</p>
       <div class="en-art ${showTr ? '' : 'no-tr'}">${a.p.map(par => `<div class="en-par">${par.map(([e, z, j]) => `<div class="en-s" data-s="${k++}"><span lang="en">${enTap(e)}</span><div class="en-s-tr">${enTr(z, j)}</div></div>`).join('')}</div>`).join('')}</div>
       <h3>${'Key words'}</h3>
       <div class="en-words">${a.w.map(([w, z, j]) => `<div class="en-wd"><span lang="en"><b>${esc(w)}</b></span> ${sayBtn(w, 'en-US')}<span class="small">${esc(enNat(z, j))}${S.enBoth ? ` <span class="muted">${esc(enOther(z, j))}</span>` : ''}</span></div>`).join('')}</div>

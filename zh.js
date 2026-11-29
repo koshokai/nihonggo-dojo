@@ -798,7 +798,7 @@ function zhArticle(id) {
       <h2 ${ZHL}>${esc(a.title)}</h2><div class="zh-py muted">${esc(a.title_py)}</div><p class="muted">${esc(a.title_ja)}</p>
       <div data-tg></div>
       <div class="row"><button class="btn pri" type="button" data-all>${SPEAK_SVG}<span>全文を聞く</span></button><label class="switch"><input type="checkbox" data-loop${S.readLoop ? ' checked' : ''}> 🔁 くり返し再生</label></div>
-      <p class="small muted">「くり返し再生」をオンにすると、全文を最後まで読んだら最初から繰り返します。文の横のスピーカーを押すと、その文をくり返します（もう一度押すと止まります）。</p>
+      <p class="small muted" data-tip="zhread">「くり返し再生」をオンにすると、全文を最後まで読んだら最初から繰り返します。文の横のスピーカーを押すと、その文をくり返します（もう一度押すと止まります）。</p>
       <div class="zh-text">${a.p.map(para => `<div class="zh-para">${para.map(([zh, ja, toks], k) => `<div class="zh-sent"><div class="zh-line" ${ZHL}>${zhRuby(toks)}<button class="speak" type="button" data-lsay="${esc(zh)}" data-lang="zh-CN" aria-label="${tj('朗读', '読み上げ')}">${SPEAK_SVG}</button>${shadowBtn(zh, '', ja, 'zh')}${favBtn('s', zh, ja, 'zh')}</div><div class="zh-tr small muted">${esc(ja)}</div></div>`).join('')}</div>`).join('')}</div>
       <h3>単語</h3>
       <div class="zh-list">${a.w.map(([w, py, ja]) => `<div class="zh-row-w"><b ${ZHL}>${esc(w)}</b><span class="zh-py">${esc(py)}</span><span class="zh-ja">${esc(ja)}</span>${zhSayBtn(w)}</div>`).join('')}</div>
