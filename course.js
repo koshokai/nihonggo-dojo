@@ -81,7 +81,7 @@ function courseJP(x) {
     const s = pos, e = pos + t[0].length; pos = e;
     const f = notes.filter(([a, n]) => a >= s && a + n <= e).map(([a, n, r]) => `${a - s}.${n}${r}`).join(',');
     const inner = furiHTML(t[0], f);
-    return t.length > 1 ? `<span class="wd" data-f="${esc(t.slice(1).concat(t[0]).join('|'))}">${inner}</span>` : inner;
+    return t.length > 1 && /[぀-ヿ㐀-鿿]/.test(t[0]) ? `<span class="wd" data-f="${esc(t.slice(1).concat(t[0]).join('|'))}">${inner}</span>` : inner;
   }).join('');
 }
 

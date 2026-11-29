@@ -799,7 +799,7 @@ function zhArticle(id) {
       <div data-tg></div>
       <div class="row"><button class="btn pri" type="button" data-all>${SPEAK_SVG}<span>全文を聞く</span></button><label class="switch"><input type="checkbox" data-loop${S.readLoop ? ' checked' : ''}> 🔁 くり返し再生</label></div>
       <p class="small muted">「くり返し再生」をオンにすると、全文を最後まで読んだら最初から繰り返します。文の横のスピーカーを押すと、その文をくり返します（もう一度押すと止まります）。</p>
-      <div class="zh-text">${a.p.map(para => `<div class="zh-para">${para.map(([zh, ja, toks], k) => `<div class="zh-sent"><div class="zh-line" ${ZHL}>${zhRuby(toks)}<button class="speak" type="button" data-lsay="${esc(zh)}" data-lang="zh-CN" aria-label="読み上げ">${SPEAK_SVG}</button>${shadowBtn(zh, '', ja, 'zh')}${favBtn('s', zh, ja, 'zh')}</div><div class="zh-tr small muted">${esc(ja)}</div></div>`).join('')}</div>`).join('')}</div>
+      <div class="zh-text">${a.p.map(para => `<div class="zh-para">${para.map(([zh, ja, toks], k) => `<div class="zh-sent"><div class="zh-line" ${ZHL}>${zhRuby(toks)}<button class="speak" type="button" data-lsay="${esc(zh)}" data-lang="zh-CN" aria-label="${tj('朗读', '読み上げ')}">${SPEAK_SVG}</button>${shadowBtn(zh, '', ja, 'zh')}${favBtn('s', zh, ja, 'zh')}</div><div class="zh-tr small muted">${esc(ja)}</div></div>`).join('')}</div>`).join('')}</div>
       <h3>単語</h3>
       <div class="zh-list">${a.w.map(([w, py, ja]) => `<div class="zh-row-w"><b ${ZHL}>${esc(w)}</b><span class="zh-py">${esc(py)}</span><span class="zh-ja">${esc(ja)}</span>${zhSayBtn(w)}</div>`).join('')}</div>
       ${a.note_ja ? `<h3>文化メモ</h3><p class="zh-memo">${esc(a.note_ja)}</p>` : ''}
@@ -877,7 +877,7 @@ function zhLesson(tid, lid) {
       ${l.relation ? `<p class="small muted">${esc(l.relation)}</p>` : ''}
       <div data-tg></div>
       <div class="zh-text">${l.lines.map(x => `<div class="zh-sent zh-talk ${who[x.k] && who[x.k] === l.who[0] ? 'a' : 'b'}"><span class="zh-who-n small" ${ZHL}>${esc((who[x.k] || {}).name || x.k)}</span>
-        <div class="zh-line" ${ZHL}>${zhRuby(x.toks)}<button class="speak" type="button" data-lsay="${esc(x.zh)}" data-lang="zh-CN" aria-label="読み上げ">${SPEAK_SVG}</button>${shadowBtn(x.zh, x.py, x.ja, 'zh')}${favBtn('s', x.zh, x.ja, 'zh')}</div>
+        <div class="zh-line" ${ZHL}>${zhRuby(x.toks)}<button class="speak" type="button" data-lsay="${esc(x.zh)}" data-lang="zh-CN" aria-label="${tj('朗读', '読み上げ')}">${SPEAK_SVG}</button>${shadowBtn(x.zh, x.py, x.ja, 'zh')}${favBtn('s', x.zh, x.ja, 'zh')}</div>
         <div class="zh-tr small muted">${esc(x.ja)}</div>${x.note ? `<details class="zh-note-d"><summary class="small">解説</summary><p class="small">${esc(x.note)}</p></details>` : ''}</div>`).join('')}</div>
       ${(l.words || []).length ? `<h3>単語</h3><div class="zh-wlist">${l.words.map(([w, py, ja, use]) => `<div class="zh-wl"><div class="row"><b ${ZHL}>${esc(w)}</b><span class="zh-py">${esc(py)}</span>${zhSayBtn(w)}</div><div>${esc(ja)}</div>${use ? `<div class="small muted">${esc(use)}</div>` : ''}</div>`).join('')}</div>` : ''}
       ${(l.patterns || []).length ? `<h3>文型</h3>${l.patterns.map(pt => `<div class="zh-pat"><div><b ${ZHL}>${esc(pt.p)}</b>${pt.m ? `　<span>${esc(pt.m)}</span>` : ''}</div>${pt.how ? `<div class="small zh-py" ${ZHL}>${esc(pt.how)}</div>` : ''}<p class="small">${esc(pt.ja || pt.explain || '')}</p>${(pt.eg || []).map(([zh, py, ja]) => `<div class="small zh-ex"><div class="row"><span ${ZHL}>${zhTap(zh)}</span>${zhSayBtn(zh)}</div><div class="zh-py muted">${esc(py)}</div><div class="muted">${esc(ja)}</div></div>`).join('')}</div>`).join('')}` : ''}

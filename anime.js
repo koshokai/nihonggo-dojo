@@ -161,7 +161,7 @@ function animeDaily(id) {
       <h2>${esc(m.title)} <span class="small muted furi" lang="ja">${jr(m.title_ja)}</span></h2>
       <p class="muted">${esc(m.intro)}</p>
       <div class="an-lines">${m.lines.map((l, i) => `<section class="an-line">
-        <div class="an-q"><span class="an-quote furi jtap" lang="ja">「${jaTapHTML(l.jp, l.furi)}」</span>${l.a ? `<button class="speak" type="button" data-ap="${i}" aria-label="朗读">${SPEAK_SVG}</button>` : speakBtn(l.kana || l.jp)}</div>
+        <div class="an-q"><span class="an-quote furi jtap" lang="ja">「${jaTapHTML(l.jp, l.furi)}」</span>${l.a ? `<button class="speak" type="button" data-ap="${i}" aria-label="${tj('朗读', '読み上げ')}">${SPEAK_SVG}</button>` : speakBtn(l.kana || l.jp)}</div>
         <div class="an-zh">${esc(l.zh)}</div>
         <div class="small muted">—— ${esc(l.who || '')}</div>
         ${l.note ? `<p class="an-note small">${jrNote(l.note)}</p>` : ''}

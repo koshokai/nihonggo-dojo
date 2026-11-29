@@ -4,7 +4,7 @@ const KV = {};
 const kvLoad = k => KV[k] ? Promise.resolve(KV[k]) : fetch(`lang/kv/${k.codePointAt(0).toString(16).padStart(5, '0')}.json`).then(r => r.ok ? r.json() : null).then(d => (KV[k] = d));
 // 一笔一笔画出来：pathLength=1 + 虚线偏移动画，按顺序延迟
 function strokeSVG(paths, speed = 0.5) {
-  return `<svg class="kv-svg" viewBox="0 0 109 109" role="img" aria-label="笔顺动画"><g class="kv-bg">${paths.map(d => `<path d="${d}"/>`).join('')}</g>
+  return `<svg class="kv-svg" viewBox="0 0 109 109" role="img" aria-label="${typeof tj === 'function' ? tj('笔顺动画', '書き順アニメーション', 'Stroke order animation') : '笔顺动画'}"><g class="kv-bg">${paths.map(d => `<path d="${d}"/>`).join('')}</g>
     <g class="kv-fg">${paths.map((d, i) => `<path d="${d}" pathLength="1" style="animation-delay:${(i * speed).toFixed(2)}s;animation-duration:${(speed * .9).toFixed(2)}s"/>`).join('')}</g></svg>`;
 }
 // 把汉字大字换成笔顺动画，点一下重播
@@ -12,7 +12,7 @@ function strokeInto(el, k) {
   kvLoad(k).then(d => {
     if (!d || !d.s.length || !el.isConnected) return;
     el.innerHTML = strokeSVG(d.s);
-    el.title = `${d.s.length} 画 · 点击重播笔顺`;
+    el.title = typeof tj === 'function' ? tj(`${d.s.length} 画 · 点击重播笔顺`, `${d.s.length} 画 · タップで書き順を再生`, `${d.s.length} strokes · tap to replay`) : `${d.s.length} 画 · 点击重播笔顺`;
     el.classList.add('kv-on');
     el.onclick = () => { const svg = el.querySelector('svg'); if (svg) svg.replaceWith(h(strokeSVG(d.s))); };
   }).catch(() => {});

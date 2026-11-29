@@ -56,15 +56,63 @@ const LANG_IDX_READY = {};   // 已经加载好的录音目录（同步可用）
 const langIdxUrls = code => [code === 'zh' || code === 'en' ? `${AUD2}index-dict-${code}.json` : null, `${audIdxBase(code)}index-${code}.json`,
   code === 'zh' ? `${AUD_EN}index-zh2.json` : null, code === 'zh' ? `${AUD_EN}index-zh-syl.json` : null, code === 'zh' ? `${AUD_EN}index-zh-human2.json` : null,
   `${audIdxBase(code)}index-${code}-human.json`];
+// 英语的两个大目录（文件名 = 前缀 + sha1(文字)[:16]）先下载「编号表」（index-xx.c.json，tools/compact_index.py 生成，约为原来的 1/5）。
+// 编号表里查不到的句子（编号表还没更新的新内容）：langIdxRetry 再下载完整目录，所以不会缺录音
+const LANG_COMPACT = { en: [0, 1] };   // langIdxUrls 里哪几个用编号表
+const LANG_FULL = {};                  // 已经换成完整目录的
+// SHA-1（同步，查目录用）：输入 UTF-8 文字，返回 40 位十六进制
+function sha1hex(str) {
+  const b = typeof TextEncoder === 'function' ? new TextEncoder().encode(str) : Uint8Array.from(unescape(encodeURIComponent(str)), c => c.charCodeAt(0));
+  const n = ((b.length + 8 >> 6) + 1) * 16, w = new Int32Array(n);
+  for (let i = 0; i < b.length; i++) w[i >> 2] |= b[i] << (24 - (i & 3) * 8);
+  w[b.length >> 2] |= 0x80 << (24 - (b.length & 3) * 8); w[n - 1] = b.length * 8;
+  let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0; const x = new Int32Array(80);
+  for (let o = 0; o < n; o += 16) {
+    for (let i = 0; i < 80; i++) x[i] = i < 16 ? w[o + i] : ((t => t << 1 | t >>> 31)(x[i - 3] ^ x[i - 8] ^ x[i - 14] ^ x[i - 16]));
+    let a = h0, bb = h1, c = h2, d = h3, e = h4;
+    for (let i = 0; i < 80; i++) {
+      const f = i < 20 ? (bb & c | ~bb & d) + 0x5A827999 : i < 40 ? (bb ^ c ^ d) + 0x6ED9EBA1 : i < 60 ? (bb & c | bb & d | c & d) - 0x70E44324 : (bb ^ c ^ d) - 0x359D3E2A;
+      const t = (a << 5 | a >>> 27) + f + e + x[i] | 0; e = d; d = c; c = bb << 30 | bb >>> 2; bb = a; a = t;
+    }
+    h0 = h0 + a | 0; h1 = h1 + bb | 0; h2 = h2 + c | 0; h3 = h3 + d | 0; h4 = h4 + e | 0;
+  }
+  return [h0, h1, h2, h3, h4].map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+// 编号表 → 查得到就返回文件名
+const compactPart = d => { const set = new Set(); for (let i = 0; i < (d.h || '').length; i += 8) set.add(d.h.substr(i, 8)); return { __c: { p: d.p || '', set, x: d.x || {} } }; };
+// 几个目录合起来（后面的优先）：普通目录直接查，编号表算 sha1 查
+function langIdxView(parts) {
+  const look = k => {
+    if (typeof k !== 'string') return undefined;
+    let h = null;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const q = parts[i]; if (!q) continue;
+      if (q.__c) { if (Object.prototype.hasOwnProperty.call(q.__c.x, k)) return q.__c.x[k]; h = h || sha1hex(k); if (q.__c.set.has(h.slice(0, 8))) return q.__c.p + h.slice(0, 16) + '.mp3'; }
+      else if (Object.prototype.hasOwnProperty.call(q, k)) return q[k];
+    }
+    return undefined;
+  };
+  return typeof Proxy === 'function' ? new Proxy({}, { get: (_, k) => look(k), has: (_, k) => look(k) !== undefined }) : Object.assign({}, ...parts.filter(q => !q.__c));
+}
+const LANG_PARTS = {};
 const langAudioIdx = code => LANG_AUDIO[code] || (LANG_AUDIO[code] = (() => {
-  const urls = langIdxUrls(code), parts = urls.map(() => ({}));
-  const merge = () => (LANG_IDX_READY[code] = Object.assign({}, ...parts));
-  return Promise.all(urls.map((u, i) => u && jsonOr(u, d => { parts[i] = d; merge(); }).then(d => { parts[i] = d; }))).then(() => { LANG_IDX_DONE[code] = true; return merge(); });
+  const urls = langIdxUrls(code), parts = LANG_PARTS[code] = urls.map(() => ({}));
+  const merge = () => (LANG_IDX_READY[code] = langIdxView(parts));
+  const comp = i => !LANG_FULL[code] && (LANG_COMPACT[code] || []).includes(i) && typeof Proxy === 'function';
+  const take = i => d => { parts[i] = d && d.v && 'h' in d ? compactPart(d) : (d || {}); };
+  return Promise.all(urls.map((u, i) => {
+    if (!u) return null;
+    const url = comp(i) ? u.replace(/\.json$/, '.c.json') : u;
+    // 编号表没取到（例如还没生成）：改用完整目录
+    return jsonOr(url, d => { take(i)(d); merge(); }).then(d => (comp(i) && !(d && d.v) ? jsonOr(u) : d)).then(d => { take(i)(d); });
+  })).then(() => { LANG_IDX_DONE[code] = true; return merge(); });
 })());
 // 几个目录都下载完了没有（LANG_IDX_READY 在第一个小目录到了就有，主目录可能还在下载：查不到时要先等它）
 const LANG_IDX_DONE = {};
 // 有目录没取到时：重新取一次（以前失败的这次打开期间就一直没声音）
+// 用的是编号表、这句查不到：换成完整目录再查一次（编号表比完整目录旧的时候）
 const langIdxRetry = code => {
+  if (LANG_COMPACT[code] && !LANG_FULL[code] && LANG_IDX_DONE[code]) { LANG_FULL[code] = true; delete LANG_AUDIO[code]; return langAudioIdx(code); }
   if (!langIdxUrls(code).some(u => u && IDX_FAILED.has(u))) return null;
   delete LANG_AUDIO[code];
   return langAudioIdx(code);
@@ -622,6 +670,8 @@ function buildNav(tr, view) {
     : tr === 'zh'
     ? [['home', '今日', '#zh'], ['study', '学ぶ', '#zh/study'], ['ri', '読む・聴く', '#zh/ri'], ['exam', '試験', '#zh/exam'], ['me', 'マイページ', '#me']]
     : [['home', '今天', tr === 'ja' ? '#home' : `#${tr}`], ['study', '学习', base + 'study'], ['ri', '阅读听力', base + 'ri'], ['exam', '考试', base + 'exam'], ['me', '我的', '#me']];
+  // 英语界面：「Read & Listen」在底部导航放不下一行，导航里用短的「Read·Listen」（页面标题不变）
+  if (tr !== 'en' && typeof uiEn === 'function' && uiEn()) items.forEach(x => { if (x[0] === 'ri') x[1] = 'Read·Listen'; });
   nav.innerHTML = items.map(([k, label, href]) => `<a href="${href}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICON[tr === 'en' ? { study: 'words', ri: 'study' }[k] || k : k]}</svg><span>${label}</span></a>`).join('');
 }
 // 查词框在韩语、英语模式下搜这门语言的单词和句子

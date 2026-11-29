@@ -43,7 +43,7 @@ function viewDictation(tr = 'ja') {
   main.append(box);
   const o = ((S.dictOpt = S.dictOpt || {})[tr] = Object.assign({ src: 'ex', lv: tr === 'ja' ? '' : LV_NAMES[tr][0] }, (S.dictOpt || {})[tr]));
   // 日语：录音目录（AUDIO_IDX）刚打开 App 时还在加载，等它好了再挑有录音的句子（不然会误显示「录音还在生成中」）
-  (tr === 'ja' && typeof JA_IDX !== 'undefined' ? JA_IDX : Promise.resolve()).then(() => dictPool(tr)).then(all => {
+  (tr === 'ja' && typeof jaIdxNeed === 'function' ? jaIdxNeed() : Promise.resolve()).then(() => dictPool(tr)).then(all => {
     if (!box.isConnected) return;
     const srcs = Object.keys(DICT_SRC).filter(k => all.some(x => x.src === k));
     if (srcs.length && !srcs.includes(o.src)) o.src = srcs[0];   // 还没有录音的来源先跳过

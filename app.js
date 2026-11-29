@@ -351,7 +351,9 @@ let JA_IDX_OK = false;
 // 目录用 lang.js 的 jsonOr 加载：网络不好时重试，存在本机，下次打开马上可用（以前失败一次，这次打开期间这些词都没声音）
 const JA_MAIN = ['words', 'daily', 'examples'].map(n => `${AUD}index-${n}.json`);
 const jaIdxLoad = () => Promise.all(JA_MAIN.map(u => jsonOr(u, d => Object.assign(AUDIO_IDX, d)).then(d => Object.assign(AUDIO_IDX, d)))).then(() => { JA_IDX_OK = true; });
-let JA_IDX = jaIdxLoad();
+// 日语录音目录（压缩后约 300 KB）：学日语的用户一打开就下载；学中文、英语的用户用到日语发音时才下载
+let JA_IDX = (S.track || 'ja') === 'ja' ? jaIdxLoad() : null;
+const jaIdxNeed = () => JA_IDX || (JA_IDX = jaIdxLoad());
 // 词典里 JLPT 以外的词（JMdict）：录音在 nihonggo-dojo-audio2 的 ja-d/（index-dict-ja.json，约 1.3 MB），第一次用到时才下载
 let DICT_JA = null, DICT_JA_P = null;
 const dictJaIdx = () => DICT_JA_P || (DICT_JA_P = jsonOr(`${AUD2}index-dict-ja.json`, d => { DICT_JA = d; }).then(d => (DICT_JA = d)));
@@ -408,7 +410,7 @@ function speak(text, opts = {}, pre) {
     curAudio = a;
     let done = false;
     const go = () => { if (done || seq !== speakSeq || curAudio !== a) return; done = true; curAudio = null; speak(pair || text, opts, a); };
-    Promise.all([JA_IDX, dictJaIdx()]).then(go); setTimeout(go, 10000);
+    Promise.all([jaIdxNeed(), dictJaIdx()]).then(go); setTimeout(go, 10000);
     return;
   }
   // 查不到、而且有目录这次没取到（网络不好）：重新取一次再放
@@ -1036,6 +1038,7 @@ const needScripts = files => Promise.all(files.map(loadScript));
 const scriptsReady = files => files.every(f => LAZY_JS[f] && LAZY_JS[f].done);
 function render() {
   levelAudio();
+  if ((S.track || 'ja') === 'ja') jaIdxNeed();   // 换成学日语时补上日语录音目录
   const [v, ...rest] = (location.hash || '#home').slice(1).split('/');
   const arg = rest.join('/');
   // 不带 # 打开（例如从主屏幕图标启动）时，回到上次在学的语言

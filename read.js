@@ -48,6 +48,7 @@ function tokHTML(toks, keyset, furi) {
     if (t.length === 1) return inner;
     const forms = t.slice(1).concat(t[0]);
     const hit = lookupWord(forms, keyset);
+    if (!hit && !/[぀-ヿ㐀-鿿]/.test(t[0])) return inner;   // 邮箱、网址里的英文片段（wang、sakuratech）：词典里没有，不让点
     const cls = hit ? (hit.key ? 'wd key' : 'wd u') : 'wd';
     return `<span class="${cls}" data-f="${esc(forms.join('|'))}">${inner}</span>`;
   }).join('');
@@ -392,7 +393,7 @@ function jaTapHTML(jp, furi, a = -1, b = -1) {
     const sub = jp.slice(s, e);
     const fu = notes.filter(([x, n]) => x >= s && x + n <= e).map(([x, n, r]) => `${x - s}.${n}${r}`).join(',');
     const inner = furiHTML(sub, fu, a >= 0 ? Math.max(0, a - s) : -1, a >= 0 && b > s && a < e ? Math.min(e, b) - s : -1);
-    return f ? `<span class="wd u" data-f="${esc(f.join('|'))}" data-s="${esc(sub)}">${inner}</span>` : inner;
+    return f && /[぀-ヿ㐀-鿿]/.test(sub) ? `<span class="wd u" data-f="${esc(f.join('|'))}" data-s="${esc(sub)}">${inner}</span>` : inner;
   }).join('');
 }
 document.addEventListener('click', e => {

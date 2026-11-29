@@ -511,6 +511,25 @@ const EN_UI = {
   "比如：明年去上海，自己点菜、问路": "e.g. Order food and ask for directions myself on a trip to Shanghai next year",
   "レベル診断": "Placement test",
   "意味を選んでください（わからなければ勘でOK）": "Choose the meaning (guess if you’re not sure)",
+  // ── 输入框提示、下拉选项、按钮说明（读屏、鼠标悬停）──
+  '搜单词、读音或意思': 'Search words, readings or meanings', '搜索单词': 'Search words', '筛选': 'Filter', '没学过': 'Not learned yet', '学习中': 'Learning',
+  '假名种类': 'Kana type', '两种混合': 'Both mixed', '看假名选读音': 'See kana → pick the reading', '看读音选假名': 'See reading → pick the kana',
+  '各种题型混合': 'All question types', '笔顺动画': 'Stroke order animation', '朗读': 'Read aloud', '読み上げ': 'Read aloud',
+  '学习的语言': 'Language you are learning', 'JLPT 级别': 'JLPT level', '級': 'Level', '表示': 'Display',
+  '输入朋友的 6 位伙伴码': 'Enter your friend’s 6-character buddy code', '今天已完成': 'Done today', '今天还没完成': 'Not done today', '更多': 'More',
+  '也可以把备份文本粘贴到这里，然后点「导入文本」': 'Or paste your backup text here, then tap “Import text”', '备份文本': 'Backup text',
+  '这句有错误？告诉我们': 'Spotted a mistake in this line? Tell us', '报告这句有错误': 'Report a mistake in this line',
+  '上一章': 'Previous chapter', '下一章': 'Next chapter',
+  '日语 / 假名 / 罗马字 / 中文': 'Japanese / kana / romaji / English', '中国語・ピンイン・日本語で探す': 'Search Chinese / pinyin / English', '中国語・ピンイン・日本語・英語': 'Chinese / pinyin / English', '辞書を検索': 'Search the dictionary',
+  // JLPT 的题型（模拟考「按题型练习」）
+  '漢字読み': 'Kanji reading', '表記': 'Orthography', '文脈規定': 'Contextually defined expressions', '言い換え類義': 'Paraphrases', '用法': 'Usage',
+  '文法形式の判断': 'Grammar form', '文の組み立て': 'Sentence composition', '文章の文法': 'Text grammar', '内容理解（短文）': 'Comprehension (short)', '内容理解（中文）': 'Comprehension (mid-size)', '情報検索': 'Information retrieval', '語彙': 'Vocabulary', '文法': 'Grammar', '読解': 'Reading', '聴解': 'Listening',
+  // 中文读物的话题
+  '都市めぐり': 'Cities', 'グルメ・屋台': 'Food & street stalls', '今どきの中国': 'China today', '人と暮らし': 'People & life', '漢詩・成語': 'Poems & idioms',
+  // 点词卡片、通勤听力等（点开以后才出现的按钮）
+  '查看详情 →': 'Details →', '报错': 'Report', '释义': 'Meaning', '关闭': 'Close', '结束': 'End', '終了': 'End', '✕ 结束': '✕ End', '✕ 終了': '✕ End',
+  // 声调说明（拼音页）
+  '「あー」と高いまま': 'Stay high, like a long “ah”', '「えっ？」と聞き返す感じ': 'Rising, like asking “huh?”', '会話では低いままが基本': 'In speech it usually just stays low', '「あっ！」と気づく感じ': 'Falling sharply, like “oh!” when you notice something',
 };
 
 const EN_UI_PAT = [
@@ -618,6 +637,13 @@ const EN_UI_PAT = [
   ["メール · {x}", "Email · {x}"],
   ["WeChat · {x}", "WeChat · {x}"],
   ["{t}（{lv}）", "{t} ({lv})"],
+  ['现在有 {n} 人正在学习 (包括你)', '{n} people studying now (including you)'],
+  ['Me ({n} 条新提醒)', 'Me ({n} new)'],
+  ['第 {n} 关，未解锁', 'Stage {n}, locked'],
+  ['第 {n} 关（头目关），未解锁', 'Stage {n} (boss), locked'],
+  ['{n} 画 · 点击重播笔顺', '{n} strokes · tap to replay'],
+  ['{lv} 模拟考', '{lv} mock exam'],
+  ['{lv} 模擬試験', '{lv} mock exam'],
 ];
 
 // 日语内容区域里夹着中文说明的固定文字（例如语法句型的标题）：整段对上才换

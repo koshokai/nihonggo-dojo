@@ -12,6 +12,19 @@ const waitMs = ms => new Promise(r => setTimeout(r, ms));
 function sayJa(text) { return new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; speak(text, { onend: fin }); setTimeout(fin, 1500 + text.length * 350); }); }
 // 母语的意思：没有录音，不用手机朗读，停一会儿让人看屏幕上的意思
 function sayTTS(text) { return waitMs(Math.min(3500, 900 + text.length * 120)); }
+// 通勤听力的「意思」：用母语录音（音频仓库的 index-mean-<语言>.json，tools/gen_meaning_audio.py 生成）。没有录音就静静等一会儿（不提示）
+// 朗读用的释义：只读第一个意思，去掉〔副〕、括号里的注释和 ～ …（生成录音时用的是同一个整理方法：tools/meaning_<语言>.json）
+const meanSay = t => { const s = String(t || '').split(/[；;]/)[0].replace(/〔[^〕]*〕|（[^）]*）|\([^)]*\)|【[^】]*】/g, '').replace(/[～〜~…]+/g, '').replace(/\s+/g, ' ').trim(); return s || String(t || '').trim(); };
+const MEAN_IDX = {};
+const meanIdx = l => MEAN_IDX[l] || (MEAN_IDX[l] = jsonOr(`${AUD_EN}index-mean-${l}.json`).catch(() => ({})));
+// 释义是哪种语言（= 用户的母语）
+const meanLang = () => S.track === 'zh' ? (uiEn() ? 'en' : 'ja') : S.track === 'en' ? (enJa() ? 'ja' : 'zh') : (uiEn() ? 'en' : 'zh');
+async function sayMean(text) {
+  const idx = (await Promise.race([meanIdx(meanLang()), waitMs(6000)]).catch(() => null)) || {};
+  const f = idx[meanSay(text)];
+  if (!f) return sayTTS(text);
+  return new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; const el = langPlayer(); el.src = audUrl(f); el.onended = fin; el.onerror = fin; el.play().catch(fin); setTimeout(fin, 2500 + text.length * 300); });
+}
 // 中文、英语：有录音（MeloTTS / Kokoro）用录音（没有就跳过，不用手机朗读）
 // 录音目录还没好时先等一下（最多 8 秒）；公开目录里没有、是会员的话再到会员录音里找
 async function sayZh(text, code = 'zh', tts = 'zh-CN') {
@@ -57,6 +70,7 @@ function viewCommute() {
   const tr0 = S.track || 'ja', hasDue = Object.keys(S.srs).some(id => (tr0 === 'ja' ? !/^(zh|en)\|/.test(id) : id.startsWith(tr0 + '|')) && S.srs[id].due <= Date.now());
   if (o.src === 'due' && !hasDue && !o.userSet) o.src = 'new';
   const seg = (k, items) => `<div class="seg">${items.map(([v, t]) => `<button type="button" data-${k}="${v}" class="${String(o[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  meanIdx(meanLang());   // 释义录音目录先下载
   const p = h(`<section class="panel commute"><h2>🎧 ${T2('通勤听力', '通勤リスニング')}</h2>
     <p class="muted">${T2('戴上耳机按开始：单词 → 停顿让你回想 → 意思 → 例句，自动一个接一个播放，不用看屏幕。', 'イヤホンをつけてスタート。単語 → 思い出す間 → 意味 → 例文の順に自動で流れます。画面を見なくてOK。')}</p>
     <div class="row between"><span>${T2('内容', '内容')}</span>${seg('src', [['due', T2('今天要复习', '今日の復習')], ['new', T2('新单词', '新しい単語')], ...(isZh() || isEn() ? [] : [['wrong', T2('错题', '間違えた単語')]]), ['fav', T2('收藏', 'お気に入り')], ['all', isZh() ? zhLevel() : isEn() ? enLevel() : S.level]])}</div>
@@ -79,7 +93,7 @@ function viewCommute() {
 function commutePlay(items, o) {
   const J = uiJa(), zh = isZh(), en = isEn();
   const sayW = t => en ? sayZh(t, 'en', 'en-US') : zh ? sayZh(t) : sayJa(t);   // 学习语言
-  const sayM = t => sayTTS(t, zh || (en && enJa()) ? 'ja-JP' : 'zh-CN');           // 意思（母语）
+  const sayM = t => sayMean(t);                                                   // 意思（母语录音）
   let i = 0, paused = false, stop = false;
   main.innerHTML = '';
   const box = h(`<section class="panel commute-play"><div class="row between"><span class="small muted" data-pos></span><button class="btn ghost" type="button" data-x>✕ ${T2('结束', '終了')}</button></div>
