@@ -60,6 +60,8 @@ const langIdxUrls = code => [code === 'zh' || code === 'en' ? `${AUD2}index-dict
 // 编号表里查不到的句子（编号表还没更新的新内容）：langIdxRetry 再下载完整目录，所以不会缺录音
 const LANG_COMPACT = { en: [0, 1] };   // langIdxUrls 里哪几个用编号表
 const LANG_FULL = {};                  // 已经换成完整目录的
+// 中文的词典目录（HSK 以外的词，约 150 KB）：平时用不到，先不下载；查不到的句子才连它一起下载（langIdxRetry）
+const LANG_LAZY = { zh: [0] };
 // SHA-1（同步，查目录用）：输入 UTF-8 文字，返回 40 位十六进制
 function sha1hex(str) {
   const b = typeof TextEncoder === 'function' ? new TextEncoder().encode(str) : Uint8Array.from(unescape(encodeURIComponent(str)), c => c.charCodeAt(0));
@@ -101,7 +103,7 @@ const langAudioIdx = code => LANG_AUDIO[code] || (LANG_AUDIO[code] = (() => {
   const comp = i => !LANG_FULL[code] && (LANG_COMPACT[code] || []).includes(i) && typeof Proxy === 'function';
   const take = i => d => { parts[i] = d && d.v && 'h' in d ? compactPart(d) : (d || {}); };
   return Promise.all(urls.map((u, i) => {
-    if (!u) return null;
+    if (!u || (!LANG_FULL[code] && (LANG_LAZY[code] || []).includes(i))) return null;
     const url = comp(i) ? u.replace(/\.json$/, '.c.json') : u;
     // 编号表没取到（例如还没生成）：改用完整目录
     return jsonOr(url, d => { take(i)(d); merge(); }).then(d => (comp(i) && !(d && d.v) ? jsonOr(u) : d)).then(d => { take(i)(d); });
@@ -112,7 +114,7 @@ const LANG_IDX_DONE = {};
 // 有目录没取到时：重新取一次（以前失败的这次打开期间就一直没声音）
 // 用的是编号表、这句查不到：换成完整目录再查一次（编号表比完整目录旧的时候）
 const langIdxRetry = code => {
-  if (LANG_COMPACT[code] && !LANG_FULL[code] && LANG_IDX_DONE[code]) { LANG_FULL[code] = true; delete LANG_AUDIO[code]; return langAudioIdx(code); }
+  if ((LANG_COMPACT[code] || LANG_LAZY[code]) && !LANG_FULL[code] && LANG_IDX_DONE[code]) { LANG_FULL[code] = true; delete LANG_AUDIO[code]; return langAudioIdx(code); }
   if (!langIdxUrls(code).some(u => u && IDX_FAILED.has(u))) return null;
   delete LANG_AUDIO[code];
   return langAudioIdx(code);
@@ -707,8 +709,21 @@ function homeHi(title, text, tx, streakN, extra) {
 // 首页最上面一组：问候 → 今日阅读 → 今日一句，挨得近一点（组内间距见 .home-head），下面紧接着今日任务（三种语言同一结构）
 function homeHead(hi, ...items) {
   const el = h('<div class="home-head"></div>');
-  el.append(hi, ...items.filter(Boolean));
+  el.append(hi, ...[homeWelcomeBack(), ...items].filter(Boolean));
   return el;
+}
+// 隔了两天以上没学、今天还没开始：小猫出来说「欢迎回来」（今天学了以后自然消失）
+function homeWelcomeBack() {
+  try {
+    if (S.days[dkey(new Date())] > 0) return null;
+    const last = Object.keys(S.days || {}).filter(k => S.days[k] > 0).sort().pop();
+    if (!last) return null;
+    const gap = Math.round((new Date(dkey(new Date())) - new Date(last)) / 864e5);
+    if (gap < 2) return null;
+    const msg = gap >= 14 ? tje('好久不见！不用补，从今天的一个小任务开始就好。', '久しぶり！ 取り戻さなくて大丈夫。今日の小さなタスクから始めよう。', 'Long time no see! No need to catch up, just start with one small task today.')
+      : tje(`${gap} 天没见啦，欢迎回来！先做一个小任务热热身吧。`, `${gap} 日ぶりだね、おかえり！ まずは小さなタスクでウォーミングアップ。`, `Welcome back after ${gap} days! Warm up with one small task.`);
+    return h(`<section class="welcome-back">${neko('happy', 'mini')}<div class="bubble">${esc(msg)}</div></section>`);
+  } catch (e) { return null; }
 }
 // 今日一句的说明（用法、例句）：收起来，点开才显示
 const dailyMore = (html, label = tj('用法和例句', '解説')) => html ? `<details class="daily-more"><summary>${esc(label)}</summary><div class="daily-more-b">${html}</div></details>` : '';

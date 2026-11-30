@@ -551,6 +551,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopP
 
 // 招财猫吉祥物
 // 吉祥物（mascot.js）：学中文时是熊猫，其他时候是小猫
+// 单词的语法信息（标签、变形、自他对、汉字拆解、音调说明、罗马字）在 wordinfo.js
 function neko(mood = 'happy', cls = '') { return mascotSVG(S.track === 'zh' ? 'panda' : 'cat', mood, cls); }
 function bounceNeko() { document.querySelectorAll('.neko').forEach(n => { n.classList.remove('jump'); void n.getBoundingClientRect(); n.classList.add('jump'); }); }
 
@@ -720,7 +721,7 @@ function startCards(host, ids, title, onExit) {
         <span class="corner tag ${c ? 'learn' : ''}">${c ? tj('复习', '復習') : tj('新词', '新規')} · ${v.L}</span>
         <span class="corner-r">${speakBtn(v.r, tj('朗读单词', '単語を読み上げ'))}</span>
         <div class="word" lang="ja">${esc(v.w)}</div>
-        <div data-ans hidden><div class="reading" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}</div><div class="meaning">${esc(v.m)}</div></div>
+        <div data-ans hidden><div class="reading" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}${romaHTML(v.r)}</div><div class="meaning">${esc(v.m)}</div>${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r), 1)}</div>
         <div class="hint" data-hint>${tj('先想一想读音和意思，再点卡片看答案（空格键）', '読み方と意味を思い浮かべてから、カードをタップして答えを確認（スペースキー）')}</div>
       </div>
       <div class="ex-box" data-exbox hidden>${exList(v.w).length ? `<div class="eyebrow">${tj('例句', '例文')}</div>${exHTML(v.w)}` : ''}</div>
@@ -1514,7 +1515,7 @@ function viewKana() {
 }
 
 /* 单词 */
-let vocabFilter = 'all', vocabSearch = '';
+let vocabFilter = 'all', vocabSearch = '', vocabPos = 'all';
 // 导出到 Anki：制表符分隔的文本，Anki「文件 → 导入」直接认（正面：单词；背面：读音、中文、例句；标签：级别）
 function exportAnki() {
   const cards = allVocab().filter(v => S.srs[v.id]);
@@ -1564,7 +1565,7 @@ function viewVocab() {
 
   const tbl = h(`<section class="panel">
     <div class="row"><input type="search" id="v-search" placeholder="搜单词、读音或意思" value="${esc(vocabSearch)}" aria-label="搜索单词">
-      <select id="v-filter" aria-label="筛选"><option value="all">全部</option><option value="new">没学过</option><option value="learn">学习中</option><option value="done">已掌握</option></select></div>
+      <select id="v-filter" aria-label="筛选"><option value="all">全部</option><option value="new">没学过</option><option value="learn">学习中</option><option value="done">已掌握</option></select><select id="v-pos" aria-label="${tje('按词性筛选', '品詞で絞り込む', 'Filter by word type')}">${POS_FILTERS.map(([k, zh, ja, en]) => `<option value="${k}">${tje(zh, ja, en)}</option>`).join('')}</select></div>
     <p class="small muted">点一个单词展开例句，每句都能朗读。<span data-count></span></p>
     <div class="list-wrap"><table class="list vlist"><thead><tr><th>单词</th><th class="col-r">读音</th><th>意思</th><th class="col-st">状态</th><th></th></tr></thead><tbody></tbody></table></div>
     <button class="btn" type="button" data-more hidden>显示更多</button>
@@ -1575,13 +1576,13 @@ function viewVocab() {
     const q = vocabSearch.trim(), ql = q.toLowerCase();
     const all = list.filter(v => !q || v.w.includes(q) || v.r.includes(q) || v.m.includes(q) || v.en.toLowerCase().includes(ql)).filter(v => {
       const st = mastered(v) ? 'done' : learned(v) ? 'learn' : 'new'; return vocabFilter === 'all' || vocabFilter === st;
-    });
+    }).filter(v => posMatch(v, vocabPos));
     const rows = all.slice(0, shown);
-    tbl.querySelector('[data-count]').textContent = '';
+    tbl.querySelector('[data-count]').textContent = q || vocabFilter !== 'all' || vocabPos !== 'all' ? tje(`共 ${all.length} 个。`, `${all.length} 語。`, ` ${all.length} words.`) : '';
     tbl.querySelector('[data-more]').hidden = all.length <= shown;
     tbl.querySelector('tbody').innerHTML = rows.map(v => {
       const st = mastered(v) ? '<span class="tag done">已掌握</span>' : learned(v) ? '<span class="tag learn">学习中</span>' : '<span class="tag">新</span>';
-      return `<tr class="vrow" data-id="${esc(v.id)}" tabindex="0" aria-expanded="false"><td class="w furi" lang="ja">${jrWord(v.w, v.r)}</td><td class="r col-r" lang="ja">${esc(v.r)}</td><td class="m">${esc(v.m)}</td><td class="col-st">${st}</td><td>${speakBtn(v.r)}</td></tr>`;
+      return `<tr class="vrow" data-id="${esc(v.id)}" tabindex="0" aria-expanded="false"><td class="w furi" lang="ja">${jrWord(v.w, v.r)}</td><td class="r col-r" lang="ja">${esc(v.r)}${romaHTML(v.r)}</td><td class="m">${esc(v.m)}</td><td class="col-st">${st}</td><td>${speakBtn(v.r)}</td></tr>`;
     }).join('') || '<tr><td colspan="5" class="muted">没有符合条件的单词</td></tr>';
   };
   const toggle = tr => {
@@ -1591,13 +1592,15 @@ function viewVocab() {
     tr.setAttribute('aria-expanded', 'true');
     const v = ITEMS[tr.dataset.id];
     const extra = `${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}${v.en ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}`;
-    tr.insertAdjacentHTML('afterend', `<tr class="vex"><td colspan="5"><div class="ex-box">${extra}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? '' : exHTML(v.w) || '<span class="muted small">这个词的例句还在补充中。</span>'}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? `<p class="muted small">${vipTag('inl')} ${tj('这个级别的例句和配音是会员内容。', 'このレベルの例文と音声はメンバー向けです。')} <a href="#vip">${tj('了解会员', 'メンバーについて')} ›</a></p>` : ''}</div></td></tr>`);
+    tr.insertAdjacentHTML('afterend', `<tr class="vex"><td colspan="5">${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r))}<div class="ex-box">${extra}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? '' : exHTML(v.w) || '<span class="muted small">这个词的例句还在补充中。</span>'}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? `<p class="muted small">${vipTag('inl')} ${tj('这个级别的例句和配音是会员内容。', 'このレベルの例文と音声はメンバー向けです。')} <a href="#vip">${tj('了解会员', 'メンバーについて')} ›</a></p>` : ''}</div></td></tr>`);
   };
   tbl.querySelector('tbody').addEventListener('click', e => { const tr = e.target.closest('tr.vrow'); if (tr) toggle(tr); });
   tbl.querySelector('tbody').addEventListener('keydown', e => { const tr = e.target.closest('tr.vrow'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
   tbl.querySelector('#v-filter').value = vocabFilter;
   tbl.querySelector('#v-search').oninput = e => { vocabSearch = e.target.value; shown = 50; fill(); };
   tbl.querySelector('#v-filter').onchange = e => { vocabFilter = e.target.value; shown = 50; fill(); };
+  tbl.querySelector('#v-pos').value = vocabPos;
+  tbl.querySelector('#v-pos').onchange = e => { vocabPos = e.target.value; shown = 50; fill(); };
   fill();
   main.append(top, tbl);
 }
@@ -1845,6 +1848,7 @@ function viewMe(sec) {
     <div class="row between"><span>日本語訳</span><div class="seg">${opt(onOff, (S.zhShow || {}).ja === false ? 0 : 1, 'data-zja')}</div></div>` : ''}
     ${S.track === 'en' ? `<div class="row between"><span>${tj('显示翻译（阅读、课程）', '訳を表示（読み物・コース）')}</span><div class="seg">${opt(onOff, S.enRT === false ? 0 : 1, 'data-ert')}</div></div>` : ''}
     ${(S.track || 'ja') === 'ja' ? `<div class="row between"><span>假名注音<span class="small muted">（读音标在汉字上方）</span></span><div class="seg">${opt([['all', '全部'], ['smart', '只标没学过的字'], ['none', '不标']], S.furiMode || 'all', 'data-furi')}</div></div>` : ''}
+    ${(S.track || 'ja') === 'ja' ? `<div class="row between"><span>${tj('罗马字', 'ローマ字', 'Romaji')}<span class="small muted">${tj('（在读音下面显示 kaimasu 这样的拼写）', '（読み方の下に kaimasu のように表示）', ' (show spellings like kaimasu under readings)')}</span></span><div class="seg">${opt(onOff, S.romaji ? 1 : 0, 'data-roma')}</div></div>` : ''}
     <div class="row between"><span>${tj('樱花飘落', '桜の花びら')}</span><div class="seg">${opt(onOff, S.petals ? 1 : 0, 'data-petals')}</div></div>
     <div class="row between"><span>${tj('答题震动', '解答時のバイブ')}<span class="small muted">${tj('（安卓手机）', '（Android）')}</span></span><div class="seg">${opt(onOff, S.haptic === false ? 0 : 1, 'data-haptic')}</div></div>
     <p class="small muted">${tj('经验怎么来：测验答对 10（假名 5），单词卡每张 5，模拟考每题 10，合格再加 50，每 5 连对额外 5。', '経験値（XP）のもらい方：クイズ正解で 10、単語カード 1 枚で 5、模擬試験は 1 問 10（合格でさらに 50）、5 問連続正解ごとにボーナス 5。')}</p>
@@ -1864,6 +1868,7 @@ function viewMe(sec) {
   p.querySelectorAll('[data-ert]').forEach(b => { b.onclick = () => { S.enRT = b.dataset.ert === '1'; save(); render(); }; });
   p.querySelectorAll('[data-new]').forEach(b => { b.onclick = () => { S.newPerDay = +b.dataset.new; save(); render(); }; });
   p.querySelectorAll('[data-haptic]').forEach(b => { b.onclick = () => { S.haptic = b.dataset.haptic === '1'; save(); if (S.haptic) buzz(20); render(); }; });
+  p.querySelectorAll('[data-roma]').forEach(b => { b.onclick = () => { S.romaji = b.dataset.roma === '1'; save(); render(); }; });
   p.querySelectorAll('[data-petals]').forEach(b => { b.onclick = () => { S.petals = b.dataset.petals === '1'; save(); startPetals(); render(); }; });
   p.querySelectorAll('[data-fs]').forEach(b => { b.onclick = () => { S.fontSize = b.dataset.fs; save(); applyFontSize(); render(); }; });
   p.querySelectorAll('[data-furi]').forEach(b => { b.onclick = () => { S.furiMode = b.dataset.furi; save(); toast(S.furiMode === 'smart' ? '比目标级别简单的汉字和学过的汉字不再标读音' : '已更改'); render(); }; });

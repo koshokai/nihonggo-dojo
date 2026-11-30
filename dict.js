@@ -225,7 +225,8 @@ function vocabCard(v) {
   const sents = exList(v.w).length ? exList(v.w).map(([jp, kana, zh, furi]) => ({ jp, kana, zh, furi })) : sentencesWith(v.w, 4);
   const inDeck = !!S.srs[v.id], EN = typeof uiEn === 'function' && uiEn();   // 英语母语：释义用英语
   const c = h(`<section class="panel dict-card">
-    <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(v.w, v.r)}</span><span class="dict-r" lang="ja">${esc(v.r)}</span>${speakBtn(v.r)}</div><span class="tag learn">${v.L}</span></div>
+    <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(v.w, v.r)}</span><span class="dict-r" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}${romaHTML(v.r)}</span>${speakBtn(v.r)}</div><span class="tag learn">${v.L}</span></div>
+    ${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r))}
     <div class="dict-m">${esc(EN && v.en ? v.en : v.m)}</div>
     ${v.en && !EN ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}
     ${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}
@@ -244,12 +245,13 @@ function jmCard(e) {
   const w = e.k[0] || e.r[0];
   const sents = sentencesWith(w, 3);
   return h(`<section class="panel dict-card">
-    <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(w, e.r[0])}</span><span class="dict-r" lang="ja">${esc(e.r.join('・'))}</span>${!e.more || jmHasAudio(w, e.r[0]) ? speakBtn(`${w}|${e.r[0]}`) : ''}</div>${e.p ? `<span class="tag">${esc(e.p)}</span>` : ''}</div>
+    <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(w, e.r[0])}</span><span class="dict-r" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(w, e.r[0]) : esc(e.r[0])}${e.r.length > 1 ? esc('・' + e.r.slice(1).join('・')) : ''}${romaHTML(e.r[0])}</span>${!e.more || jmHasAudio(w, e.r[0]) ? speakBtn(`${w}|${e.r[0]}`) : ''}</div>${jmPos(e.p) ? `<span class="tag">${esc(jmPos(e.p))}</span>` : ''}</div>
+    ${wordInfoHTML(w, e.r[0], jmCode(e.p))}
     ${e.zh ? `<div class="dict-zh"><b>${esc(e.zh)}</b></div>` : ''}
     <ol class="dict-senses ${e.zh ? 'small muted' : ''}" lang="en">${e.s.map(g => `<li>${esc(g.join('; '))}</li>`).join('')}</ol>
     ${e.k.length > 1 ? `<div class="small muted">其他写法：<span lang="ja">${esc(e.k.slice(1).join('、'))}</span></div>` : ''}
     ${sents.length ? `<div class="ex-box">${sents.map(x => sentenceHTML(x, w)).join('')}</div>` : ''}
-    <div class="row between small"><span class="muted">${e.zh ? (e.mt ? '中文释义为机器翻译（仅供参考），英文释义来自 JMdict' : '中文释义为本站编写，英文释义来自 JMdict') : '英文释义来自 JMdict'}</span><a href="https://translate.google.com/?sl=ja&tl=${typeof uiEn === 'function' && uiEn() ? 'en' : 'zh-CN'}&text=${encodeURIComponent(w)}&op=translate" target="_blank" rel="noopener">看中文翻译 ↗</a></div>
+    <div class="row between small"><span class="muted">${e.zh ? (e.mt ? '中文释义为机器翻译（仅供参考），英文释义来自 JMdict' : '中文释义为本站编写，英文释义来自 JMdict') : '英文释义来自 JMdict'}${e.zh && e.mt && typeof cloudOn === 'function' && cloudOn() ? ` · <button class="link-btn" type="button" data-report-kind="word" data-report="${esc(`${w}（${e.r[0]}）`)}" data-report-zh="${esc(e.zh)}">${tj('释义有误？', '意味が違う？')}</button>` : ''}</span><a href="https://translate.google.com/?sl=ja&tl=${typeof uiEn === 'function' && uiEn() ? 'en' : 'zh-CN'}&text=${encodeURIComponent(w)}&op=translate" target="_blank" rel="noopener">看中文翻译 ↗</a></div>
   </section>`);
 }
 

@@ -668,7 +668,7 @@ const EN_UI_PAT = [
   ['第 {n} 关（头目关），未解锁', 'Stage {n} (boss), locked'],
   ['{n} 画 · 点击重播笔顺', '{n} strokes · tap to replay'],
   ['{lv} 模拟考', '{lv} mock exam'],
-  ['找到 {n} 个结果', '{n} results'],
+  ['找到 {n} 个结果', o => `${o.n} result${o.n === '1' ? '' : 's'}`],
   ['找到 {n} 个结果（扩展词典加载中……）', '{n} results (loading the full dictionary…)'],
   ['译文中有「{q}」的例句', 'Example sentences whose translation contains “{q}”'],
   ['「{w}」已加入单词卡', '“{w}” added to your flashcards'],

@@ -69,7 +69,8 @@ function showSheet(text, hit, a, reading) {
   const inDeck = hit && hit.v && S.srs[hit.v.id];
   const sh = h(`<div class="word-sheet" role="dialog" aria-label="释义">
     <button class="ws-x" type="button" aria-label="关闭">×</button>
-    <div class="row"><span class="ws-w furi" lang="ja">${hit ? jrWord(hit.w, hit.r) : esc(text)}</span>${hit && hit.r !== hit.w ? `<span class="ws-r" lang="ja">${esc(hit.r)}</span>` : !hit && reading && reading !== text ? `<span class="ws-r" lang="ja">${esc(reading)}</span>` : ''}${speakBtn(say)}${hit && hit.v ? `<span class="tag lv">${hit.v.L}</span>` : ''}</div>
+    <div class="row"><span class="ws-w furi" lang="ja">${hit ? jrWord(hit.w, hit.r) : esc(text)}</span>${hit ? `<span class="ws-r" lang="ja">${hit.r !== hit.w || (typeof ACCENT !== 'undefined' && ACCENT && ACCENT[`${hit.w}|${hit.r}`] != null) ? (typeof pitchHTML === 'function' ? pitchHTML(hit.w, hit.r) : esc(hit.r)) : ''}${romaHTML(hit.r)}</span>` : reading && reading !== text ? `<span class="ws-r" lang="ja">${esc(reading)}${romaHTML(reading)}</span>` : ''}${speakBtn(say)}${hit && hit.v ? `<span class="tag lv">${hit.v.L}</span>` : ''}</div>
+    ${hit ? wordInfoHTML(hit.w, hit.r, hit.v ? verbCode(hit.v.w, hit.v.r) : hit.jm ? jmCode(hit.jm.p) : '', 1) : ''}
     ${meaning || '<div class="ws-m ws-empty"></div>'}
     ${ex ? `<div class="small"><span lang="ja" class="furi">${furiHTML(ex[0], ex[3])}</span><br><span class="muted">${esc(ex[2])}</span></div>` : ''}
     <div class="row">

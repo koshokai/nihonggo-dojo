@@ -210,7 +210,7 @@ function feedbackSheet(kind = 'idea', context = '') {
 const reportBtn = (text, zh) => cloudOn() ? `<button class="report-btn" type="button" data-report="${esc(text)}" data-report-zh="${esc(zh || '')}" aria-label="${tj('报告这句有错误', 'この文の誤りを報告')}" title="${tj('这句有错误？告诉我们', 'この文に誤りがありますか？お知らせください')}">⚑</button>` : '';
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-report]');
-  if (r) { e.preventDefault(); e.stopPropagation(); feedbackSheet('content', `${tj('这句有问题：', 'この文に問題があります：')}${r.dataset.report}${r.dataset.reportZh ? tj('（', '（') + r.dataset.reportZh + tj('）', '）') : ''}\n${tj('哪里不对：', 'どこが違うか：')}`); }
+  if (r) { e.preventDefault(); e.stopPropagation(); feedbackSheet('content', `${r.dataset.reportKind === 'word' ? tj('这个词的释义有问题：', 'この語の意味に問題があります：') : tj('这句有问题：', 'この文に問題があります：')}${r.dataset.report}${r.dataset.reportZh ? tj('（', '（') + r.dataset.reportZh + tj('）', '）') : ''}\n${tj('哪里不对：', 'どこが違うか：')}`); }
 }, true);
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-feedback-link]');
