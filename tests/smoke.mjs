@@ -19,7 +19,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 const MOCK = await readFile(join(ROOT, 'tests/mock-supabase.js'), 'utf8');
 
 const PAGES = ['week', 'en', 'en/words/A1', 'en/words/C1', 'en/ri', 'en/grammar/A2', 'en/read/B1', 'en/read/r-B1-03', 'en/listen/A1', 'en/exam', 'en/exam/B2', 'zh/exam', 'zh/exam/HSK4', 'en/path/A1', 'en/course', 'en/course/food/food-01', 'en/biz', 'en/biz/vocab', 'en/placement', 'en/abc', 'en/dict', 'en/dictation', 'en/trans', 'zh/dictation', 'zh/trans', 'zh/week', 'en/week', 'me/features', 'calendar', 'commute', 'fav', 'offline', 'me/exam', 'me/weak', 'path', 'path/N4', 'zh', 'zh/grammar', 'zh/grammar/zg-041', 'zh/placement', 'zh/path', 'zh/ri', 'zh/listen', 'zh/pinyin', 'zh/words', 'zh/words/HSK4', 'zh/read', 'zh/read/zh-r01', 'zh/course', 'zh/biz', 'zh/biz/vocab', 'zh/dict', 'zh/study', 'home', 'duel', 'buddy', 'me/settings', 'me/inbox', 'me/device', 'me/account', 'conj', 'course', 'course/campus', 'course/campus/campus-01', 'course/biz', 'course/biz/biz-09', 'biz/s/s-b3', 'read/tp-c06', 'study', 'ri', 'game', 'kana', 'vocab', 'kanji', 'grammar', 'read', 'listen', 'exam', 'biz', 'anime', 'trans', 'conj', 'dictation', 'dict', 'me', 'plan', 'about',
-  'ko'];   // 韩语板块已删除：旧链接回首页
+  'ko', 'conj/group', 'conj/jita', 'conj/pitch'];   // 韩语板块已删除：旧链接回首页
 
 const fails = [];
 const browser = await chromium.launch();
@@ -96,6 +96,16 @@ await flow('中文首页声调练习 → ホームへ', async () => {
   await page.click('main a.btn[href="#zh"]', { timeout: 5000 });
   await page.waitForSelector('.home-head', { timeout: 5000 });
   await page.evaluate(() => { S.track = 'ja'; save(); });
+});
+await flow('自他动词练习', async () => {
+  await page.goto(BASE + '#home'); await page.goto(BASE + '#conj/jita');
+  await page.click('.opt', { timeout: 8000 });
+  await page.waitForSelector('.feedback', { timeout: 5000 });
+});
+await flow('词典的单词信息、标签说明', async () => {
+  await page.goto(BASE + '#home'); await page.goto(BASE + '#dict'); await page.fill('#dict-q', '開ける', { timeout: 8000 }); await page.press('#dict-q', 'Enter');
+  await page.waitForSelector('.dict-card .wconj', { timeout: 8000 });
+  await page.click('.dict-card [data-wtip]', { timeout: 5000 }); await page.waitForSelector('.info-box', { timeout: 5000 });
 });
 await flow('日语变形练习', async () => {
   await page.goto(BASE + '#home'); await page.goto(BASE + '#conj');

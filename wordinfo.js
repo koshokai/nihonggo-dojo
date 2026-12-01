@@ -268,26 +268,35 @@ function conjHTML(w, r, code, full) {
       : lockAll ? `<button type="button" class="wconj-lock" data-wi-vip="conj">${typeof vipTag === 'function' ? vipTag('inl') : '🔒'} ${tj(`全部变形（${lockAll.length} 种）和变形录音`, `すべての活用（${lockAll.length}）と音声`, `All ${lockAll.length} forms with audio`)}</button>` : '');
 }
 // 变形的录音：主站 ja/index-conj.json（变形练习那一批）+ 词典录音仓库的 index-conj2.json（其余形式）。页面上出现变形时才加载，有录音的形式才加朗读按钮
-let CONJ_AUDIO_P = null, CONJ2 = null;   // CONJ2：词典录音仓库里有录音的形式（文件名前 8 位的集合；文件名 = sha1(读音) 前 16 位）
+// index-conj2.c.json（词典录音仓库）：h = 公开的（N5、N4 的词），m = 会员的（私有存储 member-audio/ja/conj/，会员播放时要临时地址）。
+// 两个都是文件名前 8 位连在一起；文件名 = sha1(读音) 前 16 位
+let CONJ_AUDIO_P = null, CONJ2 = null, CONJ2M = null;
+const hashSet = s => { const o = new Set(); for (let i = 0; i < (s || '').length; i += 8) o.add(s.slice(i, i + 8)); return o; };
 const conjAudioIdx = () => CONJ_AUDIO_P || (CONJ_AUDIO_P = Promise.all([
   typeof audioIdx === 'function' ? audioIdx('conj').catch(() => {}) : null,
-  fetch(`${AUD2}index-conj2.c.json`).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.h) { CONJ2 = new Set(); for (let i = 0; i < d.h.length; i += 8) CONJ2.add(d.h.slice(i, i + 8)); } }).catch(() => {})]));
+  fetch(`${AUD2}index-conj2.c.json`).then(r => (r.ok ? r.json() : null)).then(d => { if (d) { CONJ2 = hashSet(d.h); CONJ2M = hashSet(d.m); } }).catch(() => {})]));
+// 'pub'：公开录音（已记进 AUDIO_IDX）；'mem'：会员录音（要先取临时地址）；''：没有
 function conjAudioFile(r) {
-  if (AUDIO_IDX[r] || (typeof HUMAN_JA !== 'undefined' && HUMAN_JA[r])) return true;
-  if (!CONJ2 || typeof sha1hex !== 'function') return false;
-  const h = sha1hex(r); if (!CONJ2.has(h.slice(0, 8))) return false;
-  AUDIO_IDX[r] = 'ja-c/' + h.slice(0, 16) + '.mp3';   // 记进录音目录，speak() 按读音就能找到
-  return true;
+  if (AUDIO_IDX[r] || (typeof HUMAN_JA !== 'undefined' && HUMAN_JA[r])) return 'pub';
+  if (!CONJ2 || typeof sha1hex !== 'function') return '';
+  const h = sha1hex(r);
+  if (CONJ2.has(h.slice(0, 8))) { AUDIO_IDX[r] = 'ja-c/' + h.slice(0, 16) + '.mp3'; return 'pub'; }   // 记进录音目录，speak() 按读音就能找到
+  return CONJ2M && CONJ2M.has(h.slice(0, 8)) && wiMember() ? 'mem' : '';
 }
 function conjAudioPass() {
   const els = document.querySelectorAll('[data-cr]:not([data-ca])'); if (!els.length) return;
-  conjAudioIdx().then(() => document.querySelectorAll('[data-cr]:not([data-ca])').forEach(el => {
-    el.dataset.ca = '1';
-    if (conjAudioFile(el.dataset.cr)) el.insertAdjacentHTML('beforeend', speakBtn(el.dataset.cr, tj('朗读', '読み上げ', 'Play')));
-  }));
+  conjAudioIdx().then(async () => {
+    const list = [...document.querySelectorAll('[data-cr]:not([data-ca])')], mem = {};
+    list.forEach(el => { el.dataset.ca = '1'; const k = conjAudioFile(el.dataset.cr); el.dataset.ck = k; if (k === 'mem') mem[el.dataset.cr] = `ja/conj/${sha1hex(el.dataset.cr).slice(0, 16)}.mp3`; });
+    if (Object.keys(mem).length && typeof memberSign === 'function') {   // 会员：一次要到这一页全部的临时地址，点的时候马上能放（iPhone 要求点击当下开始播放）
+      const u = await memberSign(Object.values(mem)).catch(() => ({}));
+      for (const [r, p] of Object.entries(mem)) if (u[p]) AUDIO_IDX[r] = u[p]; else delete mem[r];
+    }
+    list.forEach(el => { if (el.dataset.ck === 'pub' || (el.dataset.ck === 'mem' && mem[el.dataset.cr])) el.insertAdjacentHTML('beforeend', speakBtn(el.dataset.cr, tj('朗读', '読み上げ', 'Play'))); });
+  });
 }
 let conjPassT = 0;
-new MutationObserver(() => { if (!conjPassT) conjPassT = setTimeout(() => { conjPassT = 0; conjAudioPass(); }, 60); }).observe(document.documentElement, { childList: true, subtree: true });
+if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (!conjPassT) conjPassT = setTimeout(() => { conjPassT = 0; conjAudioPass(); }, 60); }).observe(document.documentElement, { childList: true, subtree: true });   // 只在网页里（tools/conj_forms.js 用 Node 读这个文件）
 // 自他动词对（tools/jita_pairs.txt 手工整理 + 按构词规律从 JMdict 找）：開ける（他）↔ 開く（自）
 function jitaHTML(w, r) {
   const P = typeof JITA !== 'undefined' && JITA[`${w}|${r}`]; if (!P) return '';
@@ -372,7 +381,7 @@ function wqQuestions(kind) {
   const pick = (arr, n) => { const a = sample(arr.filter(v => cur.has((v.v || v).id)), n), b = sample(arr.filter(v => !cur.has((v.v || v).id)), n); return [...a, ...b].slice(0, n); };   // 先出当前级别的
   const head = (t, v) => `<div class="eyebrow">${t}</div><div class="q-big" lang="ja">${esc(v.w)}</div><div class="muted"><span lang="ja">${esc(v.r)}</span> · ${esc(v.m)}</div>`;
   if (kind === 'group') {
-    const G = { 1: tje('一类（五段）', '五段（1グループ）', 'Group 1 (godan)'), 2: tje('二类（一段）', '一段（2グループ）', 'Group 2 (ichidan)'), 3: tje('三类（する・来る）', 'サ変・カ変（3グループ）', 'Group 3 (する / 来る)') };
+    const G = { 1: tje('一类（五段）', '五段（1グループ）', 'Group 1 (godan)'), 2: tje('二类（一段）', '一段（2グループ）', 'Group 2 (ichidan)'), 3: tje('三类（する・来る）', 'サ変・カ変（3グループ）', 'Group 3 (suru / kuru)') };
     const verbs = pool.map(v => ({ v, c: wcType(verbCode(v.w, v.r)) })).filter(x => /^[12ks]/.test(x.c) && conjForms(x.v.w, x.v.r, x.c));
     const ru = verbs.filter(x => x.v.r.endsWith('る')), other = verbs.filter(x => !x.v.r.endsWith('る'));   // 「る」结尾的最容易分错，多出一些
     return shuffle([...pick(ru, 7), ...pick(other, 3)]).map(({ v, c }) => {

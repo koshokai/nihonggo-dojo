@@ -732,6 +732,12 @@ const EN_UI_FORCE = {
     'どこから始めて、いまどこまで来たか、いつ次のレベルに進むか': 'Where you started, how far you have come, and when to move up a level',
     '← 場面別会話': '← Conversations by situation', '文型': 'Patterns', '場面のポイント': 'Key points for this situation', '◎ こう言えば伝わる': '◎ Say it this way', '△ 気をつけたいこと': '△ Watch out for', '♡ 相手の気持ち': "♡ How the other person feels",
     '站内其他内容': 'Elsewhere on the site', 'すべての結果を見る →': 'See all results →',
+    // 功能地图、学习页（新手信息）
+    '单词信息': 'Word info', '查词典时，动词的类别、自他、形容词类型、常用变形、音调都标出来了。标签点一下有说明。': 'In the dictionary every word shows its verb group, transitivity, adjective type, common forms and pitch. Tap a tag for an explanation.',
+    '汉字卡': 'Kanji cards', '词典卡片里点单词中的汉字：笔顺动画、音读训读、中文意思、用到这个字的单词，还能写一写。': 'Tap a kanji in a dictionary card for stroke order, on and kun readings, meaning, words that use it — and write it yourself.',
+    '动词分类・自他・音调练习': 'Verb group, verb pair and pitch practice', '变形练习页下面：判断动词是哪一类、自动词还是他动词、单词的音调是哪一型。': 'Below conjugation practice: tell which group a verb is in, whether it is transitive, and which pitch pattern a word has.',
+    '罗马字': 'Romaji', '假名还不熟？在「我的 → 设置」打开罗马字，读音下面会显示 kaimasu 这样的拼写。': 'Still learning kana? Turn on romaji in Me → Settings to see spellings like kaimasu under readings.',
+    '变形、动词分类、自他、音调': 'Forms, verb groups, pairs, pitch',
   };
   for (const k in ADD) if (!Object.prototype.hasOwnProperty.call(EN_UI, k)) EN_UI[k] = ADD[k];
   EN_UI_PAT.unshift(

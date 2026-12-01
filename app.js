@@ -358,9 +358,10 @@ let JA_IDX = (S.track || 'ja') === 'ja' ? jaIdxLoad() : null;
 const jaIdxNeed = () => JA_IDX || (JA_IDX = jaIdxLoad());
 // 词典里 JLPT 以外的词（JMdict）：录音在 nihonggo-dojo-audio2 的 ja-d/（index-dict-ja.json，约 1.3 MB），第一次用到时才下载
 let DICT_JA = null, DICT_JA_P = null;
-// 扩展词典里次常用的词（index-dict-ja2.c.json：文件名 = sha1(写法|读音) 前 16 位，只列出前 8 位，约 70 KB）
+// 扩展词典里次常用的词：录音是会员内容，放在私有存储 member-audio/ja/dict/<sha1(写法|读音) 前 16 位>.mp3，会员播放时向服务器要临时地址（member.js memberSign）。
+// 公开的只有「哪些词有录音」：index-dict-ja2.c.json（文件名前 8 位连在一起，约 70 KB），用来给会员显示朗读按钮、给其他人显示带锁的按钮
 let DICT_JA2 = null;
-const dictJa2 = pair => { if (!DICT_JA2 || !pair || typeof sha1hex !== 'function') return ''; const h = sha1hex(pair); return DICT_JA2.has(h.slice(0, 8)) ? 'ja-d2/' + h.slice(0, 16) + '.mp3' : ''; };
+const dictJa2 = pair => { if (!DICT_JA2 || !pair || typeof sha1hex !== 'function') return ''; const h = sha1hex(pair); return DICT_JA2.has(h.slice(0, 8)) ? `ja/dict/${h.slice(0, 16)}.mp3` : ''; };   // 私有存储里的路径
 const dictJaIdx = () => DICT_JA_P || (DICT_JA_P = Promise.all([
   jsonOr(`${AUD2}index-dict-ja.json`, d => { DICT_JA = d; }).then(d => (DICT_JA = d)),
   fetch(`${AUD2}index-dict-ja2.c.json`).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.h) { DICT_JA2 = new Set(); for (let i = 0; i < d.h.length; i += 8) DICT_JA2.add(d.h.slice(i, i + 8)); } }).catch(() => {})]).then(([d]) => d));
@@ -409,7 +410,7 @@ function speak(text, opts = {}, pre) {
   // 词典卡片传「写法|读音」：同音词（箸 / 橋）各有自己的录音（index-dict-ja.json）；别的录音目录按读音找
   const pair = text.includes('|') ? text : '';
   if (pair) text = pair.split('|')[1];
-  const file = (pair && DICT_JA && DICT_JA[pair]) || HUMAN_JA[text] || KANA_IDX[text] || AUDIO_IDX[text] || (DICT_JA && DICT_JA[text]) || (typeof isMember === 'function' && isMember('ja') ? dictJa2(pair) : '');   // 次常用词的录音是会员内容
+  const file = (pair && DICT_JA && DICT_JA[pair]) || HUMAN_JA[text] || KANA_IDX[text] || AUDIO_IDX[text] || (DICT_JA && DICT_JA[text]);
   // 录音目录还没加载好（刚打开时；词典的录音目录第一次用到时才下载）：先在点击当下用静音解锁一个播放器，等目录好了再放录音
   if (!file && !pre && (!JA_IDX_OK || !DICT_JA) && typeof SILENT_WAV !== 'undefined') {
     stopSpeech(); const seq = ++speakSeq;
@@ -428,6 +429,15 @@ function speak(text, opts = {}, pre) {
     if (IDX_FAILED.has(`${AUD2}index-dict-ja.json`)) DICT_JA_P = null;
     JA_IDX = jaIdxLoad();
     Promise.all([JA_IDX, dictJaIdx()]).then(() => { if (seq === speakSeq && curAudio === a) { curAudio = null; speak(pair || text, Object.assign({}, opts, { retried: true }), a); } });
+    return;
+  }
+  // 次常用词（会员录音）：先在点击当下解锁播放器，向服务器要到临时地址再放
+  const mPath = !file && pair && !opts.signed && typeof isMember === 'function' && isMember('ja') && typeof memberSign === 'function' && typeof SILENT_WAV !== 'undefined' ? dictJa2(pair) : '';
+  if (mPath) {
+    stopSpeech(); const seq = ++speakSeq;
+    const a = pre || jaPlayer(); a.onended = a.onerror = null; a.src = SILENT_WAV; a.play().catch(() => {});
+    curAudio = a;
+    memberSign([mPath]).catch(() => ({})).then(u => { if (u[mPath]) { DICT_JA = DICT_JA || {}; DICT_JA[pair] = u[mPath]; } if (seq === speakSeq && curAudio === a) { curAudio = null; speak(pair, Object.assign({}, opts, { signed: true }), a); } });
     return;
   }
   // 查不到：可能在按需加载的目录里（商务、阅读、N2/N1 例句——比如词典、翻译练习里出现别的级别的例句）。加载这些目录后再找一次
