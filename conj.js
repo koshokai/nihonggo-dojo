@@ -70,8 +70,14 @@ function conjKeigo(box) {
 }
 const conjShow = ([w, r]) => w === r ? w : `${w}（${r}）`;
 
-function viewConj() {
+function viewConj(arg) {
   if (typeof audioIdx === 'function') audioIdx('conj');   // 各种变形的录音（index-conj.json，只在这里用）
+  // #conj/group、#conj/jita、#conj/pitch：直接开始对应的练习（wordinfo.js）
+  if (arg && typeof WQ_TITLE !== 'undefined' && WQ_TITLE[arg]) {
+    if (arg === 'pitch' && !(typeof ACCENT !== 'undefined' && ACCENT)) { const wait = h(`<section class="panel"><div class="skel" role="status"><i></i><i></i><i></i></div></section>`); main.append(wait); setTimeout(() => { if (wait.isConnected && !wqStart(arg)) location.hash = '#conj'; }, 1800); return; }
+    if (wqStart(arg)) return;
+    history.replaceState(null, '', '#conj');
+  }
   const o = S.conjOpt = Object.assign({ kind: 'v', forms: ['masu', 'nai', 'ta', 'te'] }, S.conjOpt);
   const box = h('<section class="panel"><h2>动词变形</h2><div class="skel" aria-label="加载中" role="status"><i></i><i></i><i></i></div></section>');
   main.append(box);
@@ -108,12 +114,15 @@ function viewConj() {
         return makeQ(null, 'conj', distract(conjShow(right), wrong), conjShow(right), {
           optLang: 'ja', say: right[1],
           prompt: `<div class="eyebrow">变成「${names[f][0]}」（${names[f][1]}）</div><div class="q-big" lang="ja">${esc(w)}</div><div class="muted" lang="ja">${esc(r)} · ${esc(zh)}</div>`,
-          explain: `<span lang="ja">${esc(w)}</span> 是${{ g: '五段动词', i: '一段动词', s: 'サ变动词', k: 'カ变动词', a: 'い形容词' }[k]}，${esc(names[f][0])}：<b lang="ja">${esc(conjShow(right))}</b>`,
+          explain: typeof uiEn === 'function' && uiEn()
+            ? `<span lang="ja">${esc(w)}</span> is ${{ g: 'a Group 1 (godan) verb', i: 'a Group 2 (ichidan) verb', s: 'a する verb', k: 'the verb 来る', a: 'an い-adjective' }[k]}; <span lang="ja">${esc(names[f][0])}</span>: <b lang="ja">${esc(conjShow(right))}</b>`
+            : `<span lang="ja">${esc(w)}</span> 是${{ g: '五段动词', i: '一段动词', s: 'サ变动词', k: 'カ变动词', a: 'い形容词' }[k]}，${esc(names[f][0])}：<b lang="ja">${esc(conjShow(right))}</b>`,
         });
       });
       main.innerHTML = ''; const host = h('<div></div>'); main.append(host);
       runQuiz(host, qs, { title: `${L} 变形练习`, noRecord: true, xpEach: 5, onDone: r => { if (!r) return render(); quizSummary(host, r, { title: '变形练习', again: () => render() }); } });
     };
     box.replaceWith(p);
+    if (typeof wqEntryHTML === 'function') p.after(h(wqEntryHTML()));
   });
 }

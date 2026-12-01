@@ -240,7 +240,7 @@ function vocabCard(v) {
 const markStem = w => w.length > 1 && /[るうくすつぬむぶぐい]$/.test(w) ? w.slice(0, -1) : w;
 
 // 扩展词典的词条大多还没有录音：有录音的才显示朗读按钮
-const jmHasAudio = (w, r) => !!((typeof DICT_JA !== 'undefined' && DICT_JA && (DICT_JA[`${w}|${r}`] || DICT_JA[r])) || AUDIO_IDX[r] || AUDIO_IDX[w] || HUMAN_JA[r]);
+const jmHasAudio = (w, r) => !!((typeof DICT_JA !== 'undefined' && DICT_JA && (DICT_JA[`${w}|${r}`] || DICT_JA[r])) || AUDIO_IDX[r] || AUDIO_IDX[w] || HUMAN_JA[r] || (typeof dictJa2 === 'function' && dictJa2(`${w}|${r}`)));
 function jmCard(e) {
   const w = e.k[0] || e.r[0];
   const sents = sentencesWith(w, 3);

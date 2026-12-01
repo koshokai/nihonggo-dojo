@@ -116,9 +116,10 @@ function infoSheet(title, html, cls = '') {
   const m = h(`<div class="ask-mask info-mask" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="ask-box info-box ${cls}">
     <div class="row between"><b class="info-t">${title}</b><button class="ws-x" type="button" data-x aria-label="${tj('关闭', '閉じる', 'Close')}">×</button></div>
     <div class="info-body">${html}</div></div></div>`);
-  const close = () => { m.remove(); removeEventListener('keydown', esc_); };
+  const close = () => { m.remove(); removeEventListener('keydown', esc_); removeEventListener('hashchange', close); };
   const esc_ = e => { if (e.key === 'Escape') close(); };
-  m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) close(); };
+  addEventListener('hashchange', close);   // 换页面时一起关掉，不会盖在下一页上
+  m.onclick = e => { if (e.target === m || e.target.closest('[data-x], a[href^="#"]')) close(); };
   addEventListener('keydown', esc_);
   document.body.append(m);
   m.querySelector('[data-x]').focus();
@@ -127,7 +128,8 @@ function infoSheet(title, html, cls = '') {
 function wtipSheet(key) {
   const t = WTIP[key]; if (!t) return;
   const EN = typeof uiEn === 'function' && uiEn();
-  infoSheet(esc(EN ? t[2] : t[0]), EN ? t[3] : t[1]);
+  const quiz = /^g/.test(key) ? ['group', tj('动词分类练习 ›', '動詞グループの練習 ›', 'Practise verb groups ›')] : /^t/.test(key) ? ['jita', tj('自他动词练习 ›', '自動詞・他動詞の練習 ›', 'Practise verb pairs ›')] : null;
+  infoSheet(esc(EN ? t[2] : t[0]), (EN ? t[3] : t[1]) + (quiz && (S.track || 'ja') === 'ja' ? `<p><a class="btn soft" href="#conj/${quiz[0]}">${quiz[1]}</a></p>` : ''));
 }
 
 // 罗马字（黑本式，长音照假名写：こうこう → koukou；设置里打开才显示）
@@ -248,11 +250,32 @@ function conjAll(w, r, code) {
 function conjHTML(w, r, code, full) {
   const F = conjForms(w, r, code); if (!F) return '';
   const A = full ? conjAll(w, r, code) : null;
-  return `<div class="wconj" aria-label="${tj('常用变形', '主な活用', 'Common forms')}">${F.map(([n, W, R]) => `<span class="wc"><small>${esc(n)}</small><b class="furi" lang="ja">${jrWord(W, R)}</b>${romaHTML(R)}</span>`).join('')}</div>`
+  return `<div class="wconj" aria-label="${tj('常用变形', '主な活用', 'Common forms')}">${F.map(([n, W, R]) => `<span class="wc" data-cr="${esc(R)}"><small>${esc(n)}</small><b class="furi" lang="ja">${jrWord(W, R)}</b>${romaHTML(R)}</span>`).join('')}</div>`
     + (A ? `<details class="wconj-all"><summary>${tj(`全部变形（${A.length} 种）`, `すべての活用（${A.length}）`, `All ${A.length} forms`)}</summary>
-      <table class="wconj-t"><tbody>${A.map(([n, [W, R], note]) => `<tr><th>${esc(n)}</th><td><b class="furi" lang="ja">${jrWord(W, R)}</b>${romaHTML(R)}<span class="wct-n">${esc(note)}</span></td></tr>`).join('')}</tbody></table>
+      <table class="wconj-t"><tbody>${A.map(([n, [W, R], note]) => `<tr><th>${esc(n)}</th><td><b class="furi" lang="ja">${jrWord(W, R)}</b>${romaHTML(R)}<span class="wct-n">${esc(note)}</span></td><td class="wct-s" data-cr="${esc(R)}"></td></tr>`).join('')}</tbody></table>
       ${(S.track || 'ja') === 'ja' && /^[12ksn]/.test(wcType(code)) ? `<a class="small" href="#conj">${tj('去做变形练习 ›', '活用の練習へ ›', 'Practise conjugation ›')}</a>` : ''}</details>` : '');
 }
+// 变形的录音：主站 ja/index-conj.json（变形练习那一批）+ 词典录音仓库的 index-conj2.json（其余形式）。页面上出现变形时才加载，有录音的形式才加朗读按钮
+let CONJ_AUDIO_P = null, CONJ2 = null;   // CONJ2：词典录音仓库里有录音的形式（文件名前 8 位的集合；文件名 = sha1(读音) 前 16 位）
+const conjAudioIdx = () => CONJ_AUDIO_P || (CONJ_AUDIO_P = Promise.all([
+  typeof audioIdx === 'function' ? audioIdx('conj').catch(() => {}) : null,
+  fetch(`${AUD2}index-conj2.c.json`).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.h) { CONJ2 = new Set(); for (let i = 0; i < d.h.length; i += 8) CONJ2.add(d.h.slice(i, i + 8)); } }).catch(() => {})]));
+function conjAudioFile(r) {
+  if (AUDIO_IDX[r] || (typeof HUMAN_JA !== 'undefined' && HUMAN_JA[r])) return true;
+  if (!CONJ2 || typeof sha1hex !== 'function') return false;
+  const h = sha1hex(r); if (!CONJ2.has(h.slice(0, 8))) return false;
+  AUDIO_IDX[r] = 'ja-c/' + h.slice(0, 16) + '.mp3';   // 记进录音目录，speak() 按读音就能找到
+  return true;
+}
+function conjAudioPass() {
+  const els = document.querySelectorAll('[data-cr]:not([data-ca])'); if (!els.length) return;
+  conjAudioIdx().then(() => document.querySelectorAll('[data-cr]:not([data-ca])').forEach(el => {
+    el.dataset.ca = '1';
+    if (conjAudioFile(el.dataset.cr)) el.insertAdjacentHTML('beforeend', speakBtn(el.dataset.cr, tj('朗读', '読み上げ', 'Play')));
+  }));
+}
+let conjPassT = 0;
+new MutationObserver(() => { if (!conjPassT) conjPassT = setTimeout(() => { conjPassT = 0; conjAudioPass(); }, 60); }).observe(document.documentElement, { childList: true, subtree: true });
 // 自他动词对（tools/jita_pairs.txt 手工整理 + 按构词规律从 JMdict 找）：開ける（他）↔ 開く（自）
 function jitaHTML(w, r) {
   const P = typeof JITA !== 'undefined' && JITA[`${w}|${r}`]; if (!P) return '';
@@ -270,7 +293,7 @@ const kjInfo = k => {
   if (!KJ_INFO) { KJ_INFO = {}; Object.entries(KANJI_DATA).forEach(([L, rows]) => rows.forEach(([c, on, kun, en, strokes]) => { if (!KJ_INFO[c]) KJ_INFO[c] = { L, on, kun, en, strokes }; })); }
   return KJ_INFO[k] || null;
 };
-const kjMeaning = k => { const x = kjInfo(k), EN = typeof uiEn === 'function' && uiEn(); if (!x) return ''; return EN || !KANJI_ZH[k] || KANJI_ZH[k] === k ? x.en : KANJI_ZH[k]; };
+const kjMeaning = k => { const x = kjInfo(k), EN = typeof uiEn === 'function' && uiEn(); if (!x) return ''; return EN || !KANJI_ZH[k] ? x.en : KANJI_ZH[k]; };
 const kjSimp = k => !(typeof uiEn === 'function' && uiEn()) && typeof KANJI_SC !== 'undefined' && KANJI_SC[k] || '';
 function kanjiPartsHTML(w) {
   if (!w) return '';
@@ -319,14 +342,77 @@ function pitchSheet(el) {
     <p><b>${T[0]}</b>：${T[1]}<br><span class="small muted" lang="ja">${tj('例', '例', 'e.g.')}：${T[2]}</span></p>
     <p class="small">${tj('日语的音调是"高低"，不是"轻重"。每个拍（一个假名，拗音算一拍）不是高就是低，第 1 拍和第 2 拍一定一高一低。上面的横线表示高，折角是从这里降下来，数字表示"第几拍之后降"（0 是不降）。', '日本語のアクセントは高低アクセント。線が高い拍、折れ目が下がる所、数字は何拍目のあとで下がるか（0 は下がらない）。', 'Japanese accent is about high and low, not stress. Each mora (one kana; ゃゅょ join the one before) is high or low, and the first two morae always differ. The line above marks high morae, the corner is where it drops, and the number says after which mora it drops (0 = no drop).')}</p>
     <p class="small">${tj('同音词可以靠音调区分：', '同じ読みでもアクセントで区別：', 'Same sounds, different words:')}<span lang="ja"> はし（箸 1）・はし（橋 2）・はし（端 0）</span></p>
-    <p class="small muted">${tj('音调数据：Kanjium（东京标准音），方言、个人习惯会有不同。', 'アクセント：Kanjium（東京の標準）。方言や個人差があります。', 'Pitch data: Kanjium (standard Tokyo); dialects and speakers vary.')}</p>`);
+    <p class="small muted">${tj('音调数据：Kanjium（东京标准音），方言、个人习惯会有不同。', 'アクセント：Kanjium（東京の標準）。方言や個人差があります。', 'Pitch data: Kanjium (standard Tokyo); dialects and speakers vary.')}</p>
+    ${(S.track || 'ja') === 'ja' ? `<p><a class="btn soft" href="#conj/pitch">${tj('音调练习 ›', 'アクセントの練習 ›', 'Practise pitch accent ›')}</a></p>` : ''}`);
 }
 // 单词的完整语法信息块：标签、变形（full：带全部变形表）、自他对、汉字拆解。mini（单词卡背面、点词弹窗）：标签、常用变形、自他对
 function wordInfoHTML(w, r, code, mini) {
   const tags = code ? verbTag(code) : '';
   const body = (tags ? `<div class="vtags">${tags}</div>` : '') + conjHTML(w, r, code, !mini) + jitaHTML(w, r) + (mini ? '' : kanjiPartsHTML(w));
-  return body ? `<div class="winfo">${body}</div>` : '';
+  // 第一次看到完整信息块时提示一次：这些都能点
+  const hint = body && !mini && !(S.tips || {}).winfo ? `<div class="winfo-hint"><span>💡 ${tj('标签、汉字、读音上的音调线都可以点：点开有说明、笔顺和练习。', 'タグ・漢字・アクセントの線はタップできます。説明や書き順、練習が開きます。', 'Tags, kanji and the pitch line above the reading are all tappable — for explanations, stroke order and practice.')}</span><button type="button" class="link-btn" data-winfo-ok>${tj('知道了', 'OK', 'Got it')}</button></div>` : '';
+  return body ? `<div class="winfo">${hint}${body}</div>` : '';
 }
+// 三种练习（从变形练习页、标签说明、音调说明进来：#conj/group、#conj/jita、#conj/pitch）
+const WQ_TITLE = { group: ['动词分类练习', '動詞グループの練習', 'Verb group practice'], jita: ['自他动词练习', '自動詞・他動詞の練習', 'Verb pair practice'], pitch: ['音调练习', 'アクセントの練習', 'Pitch accent practice'] };
+function wqQuestions(kind) {
+  const Ls = LEVELS.slice(0, LEVELS.indexOf(S.level) + 1), pool = Ls.flatMap(L => VOCAB[L]).filter(v => v.q), cur = new Set(VOCAB[S.level].map(v => v.id));
+  const pick = (arr, n) => { const a = sample(arr.filter(v => cur.has((v.v || v).id)), n), b = sample(arr.filter(v => !cur.has((v.v || v).id)), n); return [...a, ...b].slice(0, n); };   // 先出当前级别的
+  const head = (t, v) => `<div class="eyebrow">${t}</div><div class="q-big" lang="ja">${esc(v.w)}</div><div class="muted"><span lang="ja">${esc(v.r)}</span> · ${esc(v.m)}</div>`;
+  if (kind === 'group') {
+    const G = { 1: tje('一类（五段）', '五段（1グループ）', 'Group 1 (godan)'), 2: tje('二类（一段）', '一段（2グループ）', 'Group 2 (ichidan)'), 3: tje('三类（する・来る）', 'サ変・カ変（3グループ）', 'Group 3 (する / 来る)') };
+    const verbs = pool.map(v => ({ v, c: wcType(verbCode(v.w, v.r)) })).filter(x => /^[12ks]/.test(x.c) && conjForms(x.v.w, x.v.r, x.c));
+    const ru = verbs.filter(x => x.v.r.endsWith('る')), other = verbs.filter(x => !x.v.r.endsWith('る'));   // 「る」结尾的最容易分错，多出一些
+    return shuffle([...pick(ru, 7), ...pick(other, 3)]).map(({ v, c }) => {
+      const g = c[0] === '1' ? 1 : c[0] === '2' ? 2 : 3, masu = conjForms(v.w, v.r, c)[0];
+      const why = g === 1 && v.r.endsWith('る') && /[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]る$/.test(v.r)
+        ? tje('以「い段／え段＋る」结尾，看起来像二类，其实是一类——这种要单独记。', '「い段・え段＋る」で終わりますが、五段動詞です。例外として覚えましょう。', 'It ends in an i/e-sound + る and looks like Group 2, but it is Group 1 — one to memorise.')
+        : g === 1 ? tje('词尾在五段里变化：ます形把词尾变成い段。', '語尾が五段に活用します。ます形は語尾がい段になります。', 'The last kana changes row: for the ます form it moves to the i-row.')
+        : g === 2 ? tje('去掉「る」直接加ます。', '「る」を取って「ます」を付けます。', 'Drop る and add ます.') : tje('不规则变化，要单独记。', '不規則に活用します。', 'Irregular — memorise it.');
+      return makeQ(null, 'conj', [1, 2, 3].filter(x => x !== g).map(x => G[x]), G[g], { say: v.r, prompt: head(tje('这是哪一类动词？', 'どのグループの動詞？', 'Which verb group is this?'), v),
+        explain: `<span lang="ja">${esc(v.w)}</span> → <b lang="ja">${esc(masu[1])}</b>　${esc(G[g])}<br><span class="small">${why}</span>` });
+    });
+  }
+  if (kind === 'jita') {
+    const by = new Map(pool.map(v => [`${v.w}|${v.r}`, v])), LB = { i: tje('自动词（〜が）', '自動詞（〜が）', 'Intransitive (〜が)'), t: tje('他动词（〜を）', '他動詞（〜を）', 'Transitive (〜を)') };
+    const pairs = [];
+    for (const [k, list] of Object.entries(typeof JITA !== 'undefined' ? JITA : {})) { const v = by.get(k); if (v) for (const [W, R, t] of list) pairs.push({ v, role: t === 't' ? 'i' : 't', other: [W, R] }); }   // t：对应的是他动词 → 这个词自己是自动词
+    const show = (w, r) => w === r ? w : `${w}（${r}）`;
+    return shuffle(pick(pairs, 10)).map((p, n) => {
+      const { v, role, other } = p, vi = role === 'i' ? [v.w, v.r] : other, vt = role === 't' ? [v.w, v.r] : other;
+      const explain = `<span lang="ja">〜<b>が</b> ${esc(vi[0])}</span>（${tje('自', '自', 'intr.')}）　<span lang="ja">〜<b>を</b> ${esc(vt[0])}</span>（${tje('他', '他', 'tr.')}）<br><span class="small">${tje('自动词说"事情自己发生"，他动词说"某人去做"。', '自動詞は「自然にそうなる」、他動詞は「だれかがそうする」。', 'Intransitive: it happens by itself. Transitive: someone does it.')}</span>`;
+      if (n % 2) return makeQ(null, 'conj', [LB[role === 'i' ? 't' : 'i']], LB[role], { say: v.r, prompt: head(tje('自动词还是他动词？', '自動詞？他動詞？', 'Intransitive or transitive?'), v), explain });
+      const d = sample(pairs.filter(x => x.v.id !== v.id && x.other[0] !== v.w), 1)[0];
+      const wrong = [show(...other), ...(d ? [show(d.v.w, d.v.r), show(...d.other)] : [])];
+      return makeQ(null, 'conj', distract(show(v.w, v.r), wrong), show(v.w, v.r), { optLang: 'ja', say: v.r,
+        prompt: `<div class="eyebrow">${role === 't' ? tje('哪个是他动词（〜を）？', '他動詞（〜を）はどれ？', 'Which is the transitive verb (〜を)?') : tje('哪个是自动词（〜が）？', '自動詞（〜が）はどれ？', 'Which is the intransitive verb (〜が)?')}</div><div class="q-big q-mean">${esc(v.m)}</div>`, explain });
+    });
+  }
+  // 音调：按 Kanjium（东京标准音）的型来选
+  const T = { flat: tje('平板型（不降）', '平板型', 'Flat — no drop'), head: tje('头高型（第 1 拍后降）', '頭高型', 'Head-high — drops after mora 1'), mid: tje('中高型（中间降）', '中高型', 'Middle-high — drops in the middle'), tail: tje('尾高型（词尾后降）', '尾高型', 'Tail-high — drops after the last mora') };
+  const words = pool.filter(v => typeof ACCENT !== 'undefined' && ACCENT && ACCENT[`${v.w}|${v.r}`] != null && !/[^ぁ-んァ-ンー]/.test(v.r)).map(v => ({ v, n: ACCENT[`${v.w}|${v.r}`], m: morae(v.r).length })).filter(x => x.m >= 2 && x.m <= 5 && x.n <= x.m);
+  const typeOf = x => x.n === 0 ? 'flat' : x.n === 1 ? 'head' : x.n === x.m ? 'tail' : 'mid';
+  // 平板型的词最多：四种型尽量都出到
+  const byT = { flat: [], head: [], mid: [], tail: [] }; words.forEach(x => byT[typeOf(x)].push(x));
+  return shuffle([...pick(byT.flat, 3), ...pick(byT.head, 3), ...pick(byT.mid, 2), ...pick(byT.tail, 2)]).map(x => {
+    const t = typeOf(x), opts = ['flat', 'head', ...(x.m >= 3 ? ['mid'] : []), 'tail'].filter(k => k !== t).map(k => T[k]);
+    return makeQ(null, 'conj', opts, T[t], { prompt: head(tje('这个词的音调是哪一型？', 'この単語のアクセントは？', 'Which pitch pattern does this word have?'), x.v),
+      explain: `<span class="pitch-big" style="font-size:26px;padding:0;text-align:left;display:inline-block" lang="ja">${pitchHTML(x.v.w, x.v.r)}</span>　${esc(T[t])}` });
+  });
+}
+function wqStart(kind) {
+  const title = tje(...WQ_TITLE[kind]);
+  const qs = wqQuestions(kind);
+  if (qs.length < 4) { toast(kind === 'pitch' && !(typeof ACCENT !== 'undefined' && ACCENT) ? tje('音调数据还在加载，请稍后再试', 'アクセントのデータを読み込み中です。少し待ってからもう一度', 'Pitch data is still loading — try again in a moment') : tje('这个级别的题目还不够，换个级别试试', 'このレベルの問題が足りません。レベルを変えてみてください', 'Not enough questions at this level — try another level')); return false; }
+  main.innerHTML = ''; const host = h('<div></div>'); main.append(host);
+  runQuiz(host, qs, { title: `${title} · ${S.level}`, noRecord: true, xpEach: 5, onDone: r => { if (!r) { location.hash = '#conj'; return; } quizSummary(host, r, { title, again: () => wqStart(kind) }); } });
+  return true;
+}
+// 变形练习页下面的入口
+const wqEntryHTML = () => `<section class="panel"><h2>${tje('更多练习', 'ほかの練習', 'More practice')}</h2>
+  <p class="small muted">${tje('把词典里看到的知识练熟：动词属于哪一类、自动词和他动词怎么分、单词的音调是哪一型。每次 10 题。', '辞書で見た知識を定着させましょう：動詞のグループ、自動詞と他動詞、アクセントの型。各 10 問。', 'Drill what you see in the dictionary: which group a verb belongs to, transitive vs. intransitive, and pitch patterns. 10 questions each.')}</p>
+  <div class="row"><a class="btn" href="#conj/group">${tje(...WQ_TITLE.group)}</a><a class="btn" href="#conj/jita">${tje(...WQ_TITLE.jita)}</a><a class="btn" href="#conj/pitch">${tje(...WQ_TITLE.pitch)}</a></div></section>`;
+
 // 词表按词性筛选
 const POS_FILTERS = [['all', '全部词性', 'すべての品詞', 'All types'], ['v', '动词', '動詞', 'Verbs'], ['v1', '一类动词（五段）', '五段動詞', 'Group 1 verbs'], ['v2', '二类动词（一段）', '一段動詞', 'Group 2 verbs'], ['v3', '三类动词', 'カ変・サ変動詞', 'Group 3 verbs'], ['vn', '名词＋する', '名詞＋する', 'Noun + suru'],
   ['vt', '他动词', '他動詞', 'Transitive'], ['vi', '自动词', '自動詞', 'Intransitive'], ['pair', '有自他对的动词', '自他ペアのある動詞', 'Verbs with a pair'], ['ai', 'い形容词', 'い形容詞', 'い-adjectives'], ['an', 'な形容词', 'な形容詞', 'な-adjectives'],
@@ -350,6 +436,7 @@ function posMatch(v, f) {
 }
 
 document.addEventListener('click', e => {
+  const okb = e.target.closest('[data-winfo-ok]'); if (okb) { e.preventDefault(); S.tips = Object.assign({}, S.tips, { winfo: 1 }); save(); document.querySelectorAll('.winfo-hint').forEach(x => x.remove()); return; }
   const tip = e.target.closest('[data-wtip]'); if (tip) { e.preventDefault(); e.stopPropagation(); wtipSheet(tip.dataset.wtip); return; }
   const k = e.target.closest('[data-kw]'); if (k) { e.preventDefault(); kanjiSheet(k.dataset.kw); return; }
   const q = e.target.closest('[data-dict-q]'); if (q && typeof openDict === 'function') { e.preventDefault(); document.querySelectorAll('.info-mask').forEach(x => x.remove()); if (typeof closeSheet === 'function') closeSheet(); openDict(q.dataset.dictQ); return; }

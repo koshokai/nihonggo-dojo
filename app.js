@@ -131,6 +131,8 @@ if (typeof EN_JA_GRAMMAR !== 'undefined') for (const L of LEVELS) (GRAMMAR_DATA[
 // 早期版本手写的汉字中文释义，作为补充显示
 const KANJI_ZH = {};
 LEVELS.forEach(L => KANJI_RAW[L].trim().split('\n').forEach(l => { const p = l.split('|'); KANJI_ZH[p[0]] = p[3]; }));
+// 其余汉字的中文释义（kanji-zh.js，本站编写）：早期手写的优先，只写了汉字本身的（「北」→「北」）用新的
+if (typeof KANJI_ZH_MORE !== 'undefined') for (const k in KANJI_ZH_MORE) if (!KANJI_ZH[k] || KANJI_ZH[k] === k) KANJI_ZH[k] = KANJI_ZH_MORE[k];
 for (const L of LEVELS) {
   const used = new Set();
   VOCAB[L] = VOCAB_DATA[L].map(([w, r, m, en, alt]) => {
@@ -356,7 +358,12 @@ let JA_IDX = (S.track || 'ja') === 'ja' ? jaIdxLoad() : null;
 const jaIdxNeed = () => JA_IDX || (JA_IDX = jaIdxLoad());
 // 词典里 JLPT 以外的词（JMdict）：录音在 nihonggo-dojo-audio2 的 ja-d/（index-dict-ja.json，约 1.3 MB），第一次用到时才下载
 let DICT_JA = null, DICT_JA_P = null;
-const dictJaIdx = () => DICT_JA_P || (DICT_JA_P = jsonOr(`${AUD2}index-dict-ja.json`, d => { DICT_JA = d; }).then(d => (DICT_JA = d)));
+// 扩展词典里次常用的词（index-dict-ja2.c.json：文件名 = sha1(写法|读音) 前 16 位，只列出前 8 位，约 70 KB）
+let DICT_JA2 = null;
+const dictJa2 = pair => { if (!DICT_JA2 || !pair || typeof sha1hex !== 'function') return ''; const h = sha1hex(pair); return DICT_JA2.has(h.slice(0, 8)) ? 'ja-d2/' + h.slice(0, 16) + '.mp3' : ''; };
+const dictJaIdx = () => DICT_JA_P || (DICT_JA_P = Promise.all([
+  jsonOr(`${AUD2}index-dict-ja.json`, d => { DICT_JA = d; }).then(d => (DICT_JA = d)),
+  fetch(`${AUD2}index-dict-ja2.c.json`).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.h) { DICT_JA2 = new Set(); for (let i = 0; i < d.h.length; i += 8) DICT_JA2.add(d.h.slice(i, i + 8)); } }).catch(() => {})]).then(([d]) => d));
 // 不用手机自带的机器朗读，只放生成的人声：没有录音时不出声，提示一次，然后接着往下走（连续播放不会卡住）
 let noVoiceWarned = false, noVoiceTimer = 0;
 let noNetWarnedAt = 0;
@@ -402,7 +409,7 @@ function speak(text, opts = {}, pre) {
   // 词典卡片传「写法|读音」：同音词（箸 / 橋）各有自己的录音（index-dict-ja.json）；别的录音目录按读音找
   const pair = text.includes('|') ? text : '';
   if (pair) text = pair.split('|')[1];
-  const file = (pair && DICT_JA && DICT_JA[pair]) || HUMAN_JA[text] || KANA_IDX[text] || AUDIO_IDX[text] || (DICT_JA && DICT_JA[text]);
+  const file = (pair && DICT_JA && DICT_JA[pair]) || HUMAN_JA[text] || KANA_IDX[text] || AUDIO_IDX[text] || (DICT_JA && DICT_JA[text]) || dictJa2(pair);
   // 录音目录还没加载好（刚打开时；词典的录音目录第一次用到时才下载）：先在点击当下用静音解锁一个播放器，等目录好了再放录音
   if (!file && !pre && (!JA_IDX_OK || !DICT_JA) && typeof SILENT_WAV !== 'undefined') {
     stopSpeech(); const seq = ++speakSeq;
@@ -639,6 +646,7 @@ function grade(id, g) {
   S.revLog[k] = lg;
 }
 const fmtDays = d => uiJa() ? (d === 0 ? 'すぐ' : d === 1 ? '明日' : d < 30 ? `${d} 日` : d < 365 ? `${Math.round(d / 30)} か月` : `${(d / 365).toFixed(1)} 年`)
+  : typeof uiEn === 'function' && uiEn() ? (d === 0 ? 'now' : d === 1 ? '1 day' : d < 30 ? `${d} days` : d < 365 ? `${Math.round(d / 30)} mo` : `${(d / 365).toFixed(1)} yr`)
   : d === 0 ? '马上' : d === 1 ? '明天' : d < 30 ? `${d} 天` : d < 365 ? `${Math.round(d / 30)} 个月` : `${(d / 365).toFixed(1)} 年`;
 const dueList = levels => levels.flatMap(L => [...VOCAB[L], ...GRAM[L]]).filter(v => S.srs[v.id] && S.srs[v.id].due <= Date.now());   // 单词和加入复习的语法点
 const newLeft = () => Math.max(0, S.newPerDay - (S.newLog[dkey()] || 0));
@@ -714,7 +722,7 @@ function startCards(host, ids, title, onExit) {
       </div>
       <div data-exbox hidden></div>
       <div class="grades" data-grades hidden style="margin-top:12px">
-        ${(uiJa() ? ['もう一度', '難しい', '正解', '簡単'] : ['重来', '困难', '记得', '简单']).map((t, g) => `<button class="btn g${g}" type="button" data-g="${g}">${t}<small>${fmtDays(preview(c, g))}</small></button>`).join('')}
+        ${(uiJa() ? ['もう一度', '難しい', '正解', '簡単'] : typeof uiEn === 'function' && uiEn() ? ['Again', 'Hard', 'Good', 'Easy'] : ['重来', '困难', '记得', '简单']).map((t, g) => `<button class="btn g${g}" type="button" data-g="${g}">${t}<small>${fmtDays(preview(c, g))}</small></button>`).join('')}
       </div>`;
     } else
     stage.innerHTML = `<div class="card" data-card tabindex="0" role="button" aria-label="${tj('显示答案', '答えを表示')}">
@@ -726,7 +734,7 @@ function startCards(host, ids, title, onExit) {
       </div>
       <div class="ex-box" data-exbox hidden>${exList(v.w).length ? `<div class="eyebrow">${tj('例句', '例文')}</div>${exHTML(v.w)}` : ''}</div>
       <div class="grades" data-grades hidden style="margin-top:12px">
-        ${(uiJa() ? ['もう一度', '難しい', '正解', '簡単'] : ['重来', '困难', '记得', '简单']).map((t, g) => `<button class="btn g${g}" type="button" data-g="${g}">${t}<small>${fmtDays(preview(c, g))}</small></button>`).join('')}
+        ${(uiJa() ? ['もう一度', '難しい', '正解', '簡単'] : typeof uiEn === 'function' && uiEn() ? ['Again', 'Hard', 'Good', 'Easy'] : ['重来', '困难', '记得', '简单']).map((t, g) => `<button class="btn g${g}" type="button" data-g="${g}">${t}<small>${fmtDays(preview(c, g))}</small></button>`).join('')}
       </div>`;
     const card = stage.querySelector('[data-card]');
     const reveal = () => {
@@ -1016,6 +1024,9 @@ const VIEWS = { plan: () => viewPlan(), home: viewHome, week: viewWeek, vip: vie
    zh: sub => viewZh(sub), commute: () => viewCommute(), calendar: () => viewCalendar(), reader: () => { location.replace('#home'); },   // 「贴一段就能读」已下线（注音、读音常对不上），旧链接回首页
    fav: () => viewFav(), offline: () => viewOffline(), en: viewEn, me: viewMe, welcome: viewWelcome, about: viewAbout, anime: viewAnime, trans: () => viewTrans('ja'), conj: viewConj, dictation: () => viewDictation('ja'), course: viewCourse, duel: viewDuel, buddy: viewBuddy, hi: sub => viewHi(sub), check: () => viewCheck(), diag: () => viewDiag(), path: arg => viewPath(arg) };
 // 大的数据文件用到才加载（首页少加载约 1.3 MB）：阅读 800 KB、商务 314 KB、模拟考 172 KB
+// 单词的语法数据（verbinfo.js，约 117 KB）和汉字的中文释义（kanji-zh.js，约 53 KB；英语用户不用）：首页不需要，页面出来以后在后台加载；
+// 一打开就要用到的页面（单词、词典、阅读、变形练习、汉字）先等它们加载好。其他地方（首页开始的单词卡、课程里点词）后台加载完之前只是暂时不显示这些信息
+const WORD_NEEDS = { vocab: ['verbinfo.js'], dict: ['verbinfo.js', 'kanji-zh.js'], read: ['verbinfo.js'], conj: ['verbinfo.js'], kanji: ['kanji-zh.js'] };
 const VIEW_NEEDS = { read: ['reading.js', 'scenes.js'], trans: ['reading.js', 'scenes.js'], biz: ['business.js'], exam: ['jlpt.js'] };
 // 英语母语的用户：阅读、听力等大数据的英文版（en/*.json，{ 中文原文: 英文 }，tools/ennat/overlay.py 生成），数据加载后换上
 const OVL_DATA = { 'en/ja-reading.json': ['reading', () => typeof READING !== 'undefined' && READING], 'en/ja-listen.json': ['listen', () => typeof LISTEN !== 'undefined' && LISTEN], 'en/ja-weekly.json': ['weekly', () => typeof WEEKLY !== 'undefined' && WEEKLY], 'en/ja-business.json': ['business', () => typeof BIZ !== 'undefined' && BIZ], 'en/ja-jlpt.json': ['jlpt', () => typeof JLPT !== 'undefined' && JLPT] };
@@ -1062,7 +1073,7 @@ function render() {
   // 游客模式：没开放的内容显示注册提示（guest.js）
   const lk = typeof guestLock === 'function' && guestLock(view, arg ? decodeURIComponent(arg) : '');
   // 日语页面：注音表和今日一句如果还没加载（学中文、英语时先不加载，见 index.html），先等它们
-  const needs = (VIEW_NEEDS[view] || []).concat(trackOf(view) === 'ja' && window.LAZY_JA ? window.LAZY_JA : [], uiEn() ? OVL_NEEDS[view] || [] : []);
+  const needs = (VIEW_NEEDS[view] || []).concat(trackOf(view) === 'ja' && window.LAZY_JA ? window.LAZY_JA : [], uiEn() ? OVL_NEEDS[view] || [] : [], (WORD_NEEDS[view] || []).filter(f => f !== 'kanji-zh.js' || !uiEn()));
   if (!needs.length) needs.length = 0;
   if (!lk && needs.length && !scriptsReady(needs)) {   // 数据还没加载：先显示骨架，加载完再画（地址没变的话）
     const at = location.hash;
@@ -1591,7 +1602,7 @@ function viewVocab() {
     if (open) return;
     tr.setAttribute('aria-expanded', 'true');
     const v = ITEMS[tr.dataset.id];
-    const extra = `${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}${v.en ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}`;
+    const extra = `${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}${v.en && !(typeof uiEn === 'function' && uiEn()) ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}`;
     tr.insertAdjacentHTML('afterend', `<tr class="vex"><td colspan="5">${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r))}<div class="ex-box">${extra}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? '' : exHTML(v.w) || '<span class="muted small">这个词的例句还在补充中。</span>'}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? `<p class="muted small">${vipTag('inl')} ${tj('这个级别的例句和配音是会员内容。', 'このレベルの例文と音声はメンバー向けです。')} <a href="#vip">${tj('了解会员', 'メンバーについて')} ›</a></p>` : ''}</div></td></tr>`);
   };
   tbl.querySelector('tbody').addEventListener('click', e => { const tr = e.target.closest('tr.vrow'); if (tr) toggle(tr); });
@@ -2147,6 +2158,7 @@ initTrackSwitch();
 // 按当前页面重画导航（以前传的是语言名「ja」，直接打开或刷新日语的「学习」「单词」等页面时，底部导航会亮成「今天」）
 { const v0 = (location.hash || '#home').slice(1).split('/')[0]; applyTrack(VIEWS[v0] && v0 !== 'zh' && v0 !== 'en' ? v0 : (document.body.dataset.track || 'ja')); }
 // 学中文、英语时没马上加载的日语文件（index.html）：页面出来以后在后台加载
+setTimeout(() => { if ((S.track || 'ja') === 'ja' || trackOf((location.hash || '#home').slice(1).split('/')[0]) === 'ja') ['verbinfo.js', ...(uiEn() ? [] : ['kanji-zh.js'])].forEach(f => loadScript(f).then(() => { LAZY_JS[f].done = true; }).catch(() => {})); }, 900);
 if (window.LAZY_JA) setTimeout(() => window.LAZY_JA.forEach(f => loadScript(f).then(() => { LAZY_JS[f].done = true; }).catch(() => {})), 2000);
 cloudInit();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

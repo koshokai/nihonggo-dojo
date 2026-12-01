@@ -688,3 +688,61 @@ const EN_UI_FORCE = {
   '～そうだ（传闻）': '～そうだ (hearsay)', '～させる（使役）': '～させる (causative)', '～ために（目的）': '～ために (purpose)', '～ように（目的）': '～ように (purpose)',
   '～てくる／～ていく（变化）': '～てくる／～ていく (change)', '～ということだ（传闻）': '～ということだ (hearsay)',
 };
+
+/* ---------- 交互里的文字（单词卡、测验、变形练习、翻译练习、闯关、阅读结算、弹窗、中文板块的声调测验……）----------
+   tests/en-ui-interact.mjs 走流程找出来的。已有的词条不覆盖；带数字、级别的用 EN_UI_PAT（放在最前面，先于通用规则）。 */
+(() => {
+  const ADD = {
+    // 单词卡
+    '新词': 'New', '复习': 'Review', '新卡': 'New', '复习到期卡片': 'Reviews due',
+    '先想一想读音和意思，再点卡片看答案（空格键）': 'Think of the reading and meaning first, then tap the card to see the answer (space bar)',
+    '先想一想意思，再点卡片看答案（空格键）': 'Think of the meaning first, then tap the card to see the answer (space bar)',
+    '显示答案': 'Show answer', '朗读单词': 'Play word', '结束': 'Finish', '例句': 'Examples',
+    '人工翻译例句，CC BY 2.0 FR': 'Human-translated example, CC BY 2.0 FR',
+    // 测验题干
+    '选择正确的读音': 'Choose the correct reading', '这个单词是什么意思？': 'What does this word mean?', '哪个日语单词是这个意思？': 'Which Japanese word has this meaning?',
+    '这个词怎么读？': 'How do you read this word?', '这个汉字的音读是？': 'What is the on reading of this kanji?', '这个汉字的训读是？': 'What is the kun reading of this kanji?',
+    '这个汉字是什么意思？': 'What does this kanji mean?', '选择填入空白处的内容': 'Choose what goes in the blank',
+    // 变形练习
+    '礼貌的现在形': 'polite present', '否定': 'negative', '过去': 'past', '连接、请求（〜てください）': 'linking, requests (〜てください)', '过去否定': 'past negative',
+    '能……': 'can …', '……吧（〜よう）': "let's … (〜よう)", '如果……': 'if …', '连接': 'linking', '副词（修饰动词）': 'adverb (before a verb)',
+    // 词典浮层、设置
+    '← 返回': '← Back', '关掉词典就回到刚才的页面': 'Close the dictionary to go back to where you were',
+    '比目标级别简单的汉字和学过的汉字不再标读音': 'Readings are now hidden for kanji below your level and kanji you have learned', '已更改': 'Saved',
+    // 阅读
+    '停止': 'Stop', '全对！': 'All correct!', '下一篇：': 'Next: ', '回到列表': 'Back to the list', '▶ 看笔顺': '▶ Stroke order',
+    // 翻译练习
+    '看参考答案': 'Show the answer', '对答案': 'Check', '不会，看答案': "I don't know — show me", '你的答案': 'Your answer', '顺序不太对': 'Not quite the right order', '正确顺序': 'Correct order',
+    '解说': 'Explanation', '出处：': 'From: ', '下一句': 'Next sentence', '点下面的词块，按顺序排好': 'Tap the tiles below to put them in order', '参考答案': 'Model answer',
+    '不会': "Didn't know", '差一点': 'Almost', '会了': 'Got it', '答对了！': 'Correct!',
+    '先自己翻译（可以写下来，也可以在心里说），再翻开参考答案，按自己的感觉打分。「不会」的句子下次会再出现。': "Translate it yourself first (write it down or say it in your head), then reveal the model answer and rate yourself. Sentences you didn't know will come back next time.",
+    // 闯关
+    '返回地图': 'Back to the map', '先认识这一关的词，准备好了就开始挑战。': 'Meet the words for this stage first, then start the challenge when you are ready.',
+    '头目关会考这一章的全部单词。先看看这一关的新词。': 'The boss stage tests every word in this chapter. Look through the new words first.',
+    '上一个': 'Previous', '下一个': 'Next', '开始挑战': 'Start the challenge', '生命值用完了。再看一遍单词，马上就能过。': 'Out of lives. Look through the words once more and you will clear it.', '重新挑战': 'Try again',
+    // 每周精选、对战、商务
+    '阅读、单词、听力、会话，每周一更新': 'Reading, words, listening and conversation — new every Monday', '往期精选': 'Past issues', '其他几期': 'Other issues', '本周 ·': 'This week ·',
+    '匹配中……': 'Finding an opponent…', '练一练': 'Practice', '敬语转换练习': 'Keigo conversion practice', '商务说法练习': 'Business phrasing practice',
+    '常用动词的尊敬语・谦让语': 'Honorific and humble forms of common verbs', '尊敬语（对方）': 'Honorific (them)', '谦让语（自己）': 'Humble (you)', '换成商务说法': 'Business phrasing', '固定表达': 'Set phrases',
+    '尊敬语抬高对方（客户、上司的动作），谦让语放低自己（自己和自己公司的动作），丁宁语（です・ます）对谁都礼貌。': 'Honorific language raises the other person (what customers and bosses do); humble language lowers yourself (what you and your company do); polite language (です・ます) is courteous to everyone.',
+    '🔒 这里是免费体验的一部分，完整的敬语表是会员内容。': '🔒 This is a free sample; the full keigo table is for members.', '🔒 这里是免费体验的一部分，这个分类的词汇是会员内容。': '🔒 This is a free sample; the words in this category are for members.', '了解会员 ›': 'About membership ›',
+    // 中文板块（原文是日文）
+    '声調クイズ': 'Tone quiz', '何声ですか？': 'Which tone is it?', 'もう一度聞く': 'Listen again', 'ドンマイ！': 'No worries!', '大丈夫！': "It's OK!", '次は行ける！': "You'll get the next one!",
+    'いいね！': 'Nice!', 'やった！': 'Yes!', 'すごい！': 'Great!', '正解！': 'Correct!', 'やめる': 'Quit',
+    'どこから始めて、いまどこまで来たか、いつ次のレベルに進むか': 'Where you started, how far you have come, and when to move up a level',
+    '← 場面別会話': '← Conversations by situation', '文型': 'Patterns', '場面のポイント': 'Key points for this situation', '◎ こう言えば伝わる': '◎ Say it this way', '△ 気をつけたいこと': '△ Watch out for', '♡ 相手の気持ち': "♡ How the other person feels",
+    '站内其他内容': 'Elsewhere on the site', 'すべての結果を見る →': 'See all results →',
+  };
+  for (const k in ADD) if (!Object.prototype.hasOwnProperty.call(EN_UI, k)) EN_UI[k] = ADD[k];
+  EN_UI_PAT.unshift(
+    ['背单词 · {lv}', 'Study cards · {lv}'], ['{lv} 新单词', 'New {lv} words'], ['{lv} 语法卡', '{lv} grammar cards'], ['剩余 {n}', '{n} left'], ['残り {n}', '{n} left'],
+    ['单词测验 · {lv}', 'Word quiz · {lv}'], ['汉字测验 · {lv}', 'Kanji quiz · {lv}'], ['语法练习 · {lv}', 'Grammar practice · {lv}'], ['{lv} 变形练习', '{lv} conjugation practice'],
+    ['😈 选择正确的读音 · {x}', '😈 Choose the correct reading · {x}'],
+    ['最高纪录：{a} / {b}。这里的读音专挑促音、浊音、长音、惯用读法这些最容易看走眼的地方。', 'Best: {a} / {b}. These readings target the easiest things to misread: small っ, voiced sounds, long vowels and irregular readings.'],
+    ['变成「{f}」（{d}）', 'Change it to the {f} ({d})'], ['变成「{f}」', 'Change it to the {f}'],
+    ['答对 {a}/{b}', '{a}/{b} correct'], ['获得 {n} 经验（首次读完）。', '+{n} XP (first read).'], ['获得 {n} 经验。', '+{n} XP.'],
+    ['单词「{w}」的例句', 'Example for “{w}”'], ['单词「{w}」的例句 ›', 'Example for “{w}” ›'], ['阅读「{t}」', 'Reading: “{t}”'], ['阅读「{t}」 ›', 'Reading: “{t}” ›'],
+    ['第 {n} 关通过，答对 {a} / {b}。', 'Stage {n} cleared — {a} / {b} correct.'], ['第 {n} 关通过，答对 {a} / {b}。{m} 个新词已加入单词卡。', 'Stage {n} cleared — {a} / {b} correct. {m} new words added to your cards.'],
+    ['確認クイズ（{n}問）', 'Check quiz ({n} questions)'], ['第{n}声 {m}', 'Tone {n} {m}'], ['累计答对 {n} 次', '{n} correct in total'],
+  );
+})();

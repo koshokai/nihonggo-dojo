@@ -64,7 +64,7 @@ function wdText(el) {
 function showSheet(text, hit, a, reading) {
   closeSheet();
   const say = hit ? hit.r : (reading || text);
-  const meaning = !hit ? '' : hit.zh ? `<div class="ws-m">${esc(hit.zh)}</div>` : `<ol class="ws-en">${hit.en.map(x => `<li>${esc(x)}</li>`).join('')}</ol><div class="small muted">英文释义来自 JMdict · <a href="https://translate.google.com/?sl=ja&tl=zh-CN&text=${encodeURIComponent(hit.w)}&op=translate" target="_blank" rel="noopener">看中文翻译 ↗</a></div>`;
+  const meaning = !hit ? '' : hit.zh ? `<div class="ws-m">${esc(hit.zh)}</div>` : `<ol class="ws-en">${hit.en.map(x => `<li>${esc(x)}</li>`).join('')}</ol><div class="small muted">${typeof uiEn === 'function' && uiEn() ? 'Definitions from JMdict' : `英文释义来自 JMdict · <a href="https://translate.google.com/?sl=ja&tl=zh-CN&text=${encodeURIComponent(hit.w)}&op=translate" target="_blank" rel="noopener">看中文翻译 ↗</a>`}</div>`;
   const ex = hit && hit.v ? exList(hit.v.w)[0] : null;
   const inDeck = hit && hit.v && S.srs[hit.v.id];
   const sh = h(`<div class="word-sheet" role="dialog" aria-label="释义">

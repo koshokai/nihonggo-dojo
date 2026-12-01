@@ -2274,3 +2274,17 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .ws-r .pitch, .dict-r .pitch { cursor: help; }
 .pitch-big { font-size: 30px; text-align: center; padding: 6px 0 2px; }
 #v-pos { max-width: 46%; }
+
+/* 变形的朗读按钮（有录音的才有） */
+.wc { position: relative; }
+.wc .speak { position: absolute; right: 4px; top: 4px; transform: scale(.78); transform-origin: top right; }
+.wc[data-ca] b { padding-right: 30px; }
+.card .wc .speak { display: none; }
+.wconj-t td.wct-s { width: 44px; text-align: right; vertical-align: middle; padding-right: 0; }
+.wconj-t td.wct-s .speak { transform: scale(.85); }
+
+/* 第一次看到单词信息时的提示；练习题里的大字释义 */
+.winfo-hint { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 8px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; background: color-mix(in srgb, var(--brand) 8%, var(--surface)); color: var(--ink); }
+.winfo-hint .link-btn { flex: none; font-weight: 700; }
+.q-big.q-mean { font-size: 26px; line-height: 1.35; }
+.dict-card ~ .dict-card .winfo-hint, tr.vex ~ tr.vex .winfo-hint { display: none; }   /* 同一页有几张卡片时只在第一张上提示 */

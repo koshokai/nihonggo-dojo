@@ -42,13 +42,13 @@ function writePad(text, opts = {}) {
   if (!chars.length) return;
   let k = 0, data = null, mode = 'view', step = 0, misses = 0, guide = S.padGuide !== false, drawing = null;
   const J = typeof uiJa === 'function' && uiJa();
-  const m = h(`<div class="ask-mask pad-mask" role="dialog" aria-modal="true" aria-label="${J ? '書き方' : '写法'}"><div class="ask-box pad-box">
-    <div class="row between"><b>${J ? '書き方' : '写一写'}</b><button class="ws-x" type="button" aria-label="${J ? '閉じる' : '关闭'}" data-x>×</button></div>
+  const m = h(`<div class="ask-mask pad-mask" role="dialog" aria-modal="true" aria-label="${tje('写法', '書き方', 'Writing')}"><div class="ask-box pad-box">
+    <div class="row between"><b>${tje('写一写', '書き方', 'Write it')}</b><button class="ws-x" type="button" aria-label="${tje('关闭', '閉じる', 'Close')}" data-x>×</button></div>
     ${chars.length > 1 ? `<div class="row pad-tabs">${chars.map((c, i) => `<button type="button" class="chip-btn" data-k="${i}" lang="ja">${esc(c)}</button>`).join('')}</div>` : ''}
     <div class="pad-area" data-area><svg class="pad-svg" viewBox="0 0 ${KVS} ${KVS}" data-svg></svg><canvas class="pad-cv" width="${PAD * 2}" height="${PAD * 2}" data-cv></canvas></div>
     <div class="small muted center" data-info></div>
-    <div class="row pad-btns"><button class="btn" type="button" data-anim>▶ ${J ? '書き順' : '看笔顺'}</button><button class="btn pri" type="button" data-write>✍ ${J ? 'なぞって書く' : '跟着写'}</button>
-      <button class="btn ghost" type="button" data-guide>${guide ? (J ? 'お手本 オン' : '描红 开') : (J ? 'お手本 オフ' : '描红 关')}</button></div>
+    <div class="row pad-btns"><button class="btn" type="button" data-anim>▶ ${tje('看笔顺', '書き順', 'Stroke order')}</button><button class="btn pri" type="button" data-write>✍ ${tje('跟着写', 'なぞって書く', 'Trace it')}</button>
+      <button class="btn ghost" type="button" data-guide>${guide ? (tje('描红 开', 'お手本 オン', 'Guide on')) : (tje('描红 关', 'お手本 オフ', 'Guide off'))}</button></div>
   </div></div>`);
   document.body.append(m);
   const svg = m.querySelector('[data-svg]'), cv = m.querySelector('[data-cv]'), ctx = cv.getContext('2d'), info = m.querySelector('[data-info]');
@@ -61,13 +61,13 @@ function writePad(text, opts = {}) {
     k = i; step = 0; misses = 0; mode = 'view';
     m.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
     ctx.clearRect(0, 0, cv.width, cv.height);
-    info.textContent = J ? '読み込み中……' : '加载中……';
+    info.textContent = tje('加载中……', '読み込み中……', 'Loading…');
     kvLoad(chars[k]).then(d => {
-      if (!d || !d.s.length) { info.textContent = J ? 'この字の書き順データはありません' : '这个字还没有笔顺数据'; return; }
+      if (!d || !d.s.length) { info.textContent = tje('这个字还没有笔顺数据', 'この字の書き順データはありません', 'No stroke data for this character yet'); return; }
       data = d;
       const s = getSvg(); s.outerHTML = strokeSVG(d.s, .55).replace('class="kv-svg"', 'class="pad-svg kv-svg" data-svg');
-      info.textContent = `${chars[k]}　${J ? `全 ${d.s.length} 画` : `共 ${d.s.length} 画`}`;
-    }).catch(() => { info.textContent = J ? '読み込めませんでした' : '加载失败'; });
+      info.textContent = `${chars[k]}　${tje(`共 ${d.s.length} 画`, `全 ${d.s.length} 画`, `${d.s.length} strokes`)}`;
+    }).catch(() => { info.textContent = tje('加载失败', '読み込めませんでした', 'Could not load'); });
   };
   const restoreSvg = () => { const s = getSvg(); if (!s.classList.contains('pad-plain')) s.outerHTML = `<svg class="pad-svg pad-plain" viewBox="0 0 ${KVS} ${KVS}" data-svg></svg>`; };
   const paintW = (hint = -1) => {   // 写字模式的画面
@@ -79,16 +79,16 @@ function writePad(text, opts = {}) {
       ${step < st.length ? (() => { const p0 = pathPoints(st[step], 2)[0]; return `<circle cx="${p0[0]}" cy="${p0[1]}" r="3.4" class="pad-start"/><text x="${p0[0] + 4.5}" y="${p0[1] - 3}" class="pad-num">${step + 1}</text>`; })() : ''}`;
   };
   m.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => show(+b.dataset.k); });
-  m.querySelector('[data-anim]').onclick = () => { if (data) { mode = 'view'; ctx.clearRect(0, 0, cv.width, cv.height); const s = getSvg(); s.outerHTML = strokeSVG(data.s, .55).replace('class="kv-svg"', 'class="pad-svg kv-svg" data-svg'); info.textContent = `${chars[k]}　${J ? `全 ${data.s.length} 画` : `共 ${data.s.length} 画`}`; } };
+  m.querySelector('[data-anim]').onclick = () => { if (data) { mode = 'view'; ctx.clearRect(0, 0, cv.width, cv.height); const s = getSvg(); s.outerHTML = strokeSVG(data.s, .55).replace('class="kv-svg"', 'class="pad-svg kv-svg" data-svg'); info.textContent = `${chars[k]}　${tje(`共 ${data.s.length} 画`, `全 ${data.s.length} 画`, `${data.s.length} strokes`)}`; } };
   m.querySelector('[data-write]').onclick = () => {
     if (!data) return;
     mode = 'write'; step = 0; misses = 0; ctx.clearRect(0, 0, cv.width, cv.height);
     paintW();
-    info.textContent = J ? '番号の位置から、1 画ずつ書いてください' : '从标着数字的地方开始，一笔一笔写';
+    info.textContent = tje('从标着数字的地方开始，一笔一笔写', '番号の位置から、1 画ずつ書いてください', 'Start at each number and write one stroke at a time');
   };
   m.querySelector('[data-guide]').onclick = e => {
     guide = !guide; S.padGuide = guide; save();
-    e.target.textContent = guide ? (J ? 'お手本 オン' : '描红 开') : (J ? 'お手本 オフ' : '描红 关');
+    e.target.textContent = guide ? (tje('描红 开', 'お手本 オン', 'Guide on')) : (tje('描红 关', 'お手本 オフ', 'Guide off'));
     if (mode === 'write') paintW();
   };
   // 手写：在画布上画线，抬笔时判断
@@ -115,18 +115,18 @@ function writePad(text, opts = {}) {
       step++; buzz(10);
       if (step >= data.s.length) {
         paintW();
-        const good = misses === 0, msg = good ? (J ? '完璧！' : '完美！一笔都没错。') : (J ? `書けました！（ミス ${misses} 回）` : `写好了！（错了 ${misses} 次）`);
+        const good = misses === 0, msg = good ? (tje('完美！一笔都没错。', '完璧！', 'Perfect! Not a single mistake.')) : (tje(`写好了！（错了 ${misses} 次）`, `書けました！（ミス ${misses} 回）`, `Done! (${misses} ${misses === 1 ? 'miss' : 'misses'})`));
         info.textContent = msg; if (typeof addXP === 'function') addXP(good ? 5 : 3);
         if (typeof popFrom === 'function') popFrom(m.querySelector('[data-area]'));
         if (k < chars.length - 1) setTimeout(() => show(k + 1), 900);
         return;
       }
       paintW();
-      info.textContent = J ? `いいね！次は ${step + 1} 画目` : `对了！接下来第 ${step + 1} 画`;
+      info.textContent = tje(`对了！接下来第 ${step + 1} 画`, `いいね！次は ${step + 1} 画目`, `Nice! Now stroke ${step + 1}`);
     } else {
       misses++; buzz([20, 40, 20]);
       paintW(step);   // 闪一下正确的这一笔
-      info.textContent = J ? `${step + 1} 画目の書き始めと向きを確認して、もう一度` : `看一下第 ${step + 1} 画从哪里起笔、往哪边写，再试一次`;
+      info.textContent = tje(`看一下第 ${step + 1} 画从哪里起笔、往哪边写，再试一次`, `${step + 1} 画目の書き始めと向きを確認して、もう一度`, `Check where stroke ${step + 1} starts and which way it goes, then try again`);
       setTimeout(() => { if (mode === 'write' && m.isConnected) paintW(); }, 1100);
     }
   };
@@ -141,7 +141,7 @@ function kanaSheet(kana, roma) {
   const other = /[ァ-ヿ]/.test(kana) ? kana.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)) : kana.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
   const sh = h(`<div class="word-sheet kana-sheet" role="dialog" aria-label="假名">
     <button class="ws-x" type="button" aria-label="关闭">×</button>
-    <div class="row"><span class="kana-big" lang="ja">${esc(kana)}</span><div><b>${esc(roma)}</b><div class="small muted">${/[ァ-ヿ]/.test(kana) ? '平假名' : '片假名'}：<span lang="ja">${esc(other)}</span></div></div>${speakBtn(kana)}</div>
+    <div class="row"><span class="kana-big" lang="ja">${esc(kana)}</span><div><b>${esc(roma)}</b><div class="small muted">${/[ァ-ヿ]/.test(kana) ? tje('平假名', 'ひらがな', 'Hiragana') : tje('片假名', 'カタカナ', 'Katakana')}${tje('：', '：', ': ')}<span lang="ja">${esc(other)}</span></div></div>${speakBtn(kana)}</div>
     <div class="row"><button class="btn pri" type="button" data-pad>✍ 写一写</button><button class="btn" type="button" data-anim>▶ 看笔顺</button></div>
   </div>`);
   document.body.append(sh);

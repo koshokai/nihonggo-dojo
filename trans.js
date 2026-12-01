@@ -20,9 +20,9 @@ function trPool() {
   const add = (jp, zh, L, src, furi, ref, kana) => { if (!jp || !zh || seen.has(jp)) return; seen.add(jp); out.push({ jp, zh, L, src, furi, ref, kana, n: trSize('ja', jp) }); };
   for (const L of LEVELS) {
     for (const g of GRAM[L]) for (const e of g.eg) add(e.full, e.t, L, `语法「${g.p}」`, e.furi, { g }, e.kana);
-    if (typeof EXAMPLES !== 'undefined') for (const v of VOCAB[L]) for (const [jp, kana, zh, furi] of EXAMPLES[v.w] || []) add(jp, zh, L, `单词「${v.w}」的例句`, furi, { v }, kana);
+    if (typeof EXAMPLES !== 'undefined') for (const v of VOCAB[L]) for (const [jp, kana, zh, furi] of EXAMPLES[v.w] || []) add(jp, zh, L, tz(`单词「${v.w}」的例句`, `Example for “${v.w}”`), furi, { v }, kana);
   }
-  if (typeof readList === 'function') for (const a of readList()) for (const para of a.p || []) for (const [jp, kana, zh, , furi] of para) add(jp, zh, a.L, `阅读「${a.title}」`, furi, { a }, kana);
+  if (typeof readList === 'function') for (const a of readList()) for (const para of a.p || []) for (const [jp, kana, zh, , furi] of para) add(jp, zh, a.L, tz(`阅读「${a.title}」`, `Reading: “${a.title}”`), furi, { a }, kana);
   return (TR_POOL = out);
 }
 // 韩语、英语：异步加载语法、阅读和分级例句
@@ -33,7 +33,7 @@ function trPoolL2(tr) {
   return Promise.all([l2Fetch(tr, 'grammar').catch(() => []), l2Fetch(tr, 'reading').catch(() => []),
     ...Object.keys(TR_SRC_LV[tr]).map(k => lvFetch(`${tr}-ex-${k}`).then(d => [k, d]).catch(() => [k, {}]))]).then(([gram, reads, ...exs]) => {
     gram.forEach(g => g.eg.forEach(([s, zh]) => add(s, zh, g.lv, `语法「${g.p}」`, { g2: g })));
-    reads.forEach(a => a.p.forEach(para => para.forEach(([s, zh]) => add(s, zh, a.lv, `阅读「${a.title}」`, { a2: a }))));
+    reads.forEach(a => a.p.forEach(para => para.forEach(([s, zh]) => add(s, zh, a.lv, tz(`阅读「${a.title}」`, `Reading: “${a.title}”`), { a2: a }))));
     exs.forEach(([k, d]) => Object.entries(d).forEach(([w, list]) => list.forEach(([s, zh]) => add(s, zh, TR_SRC_LV[tr][k], `单词「${w}」的例句`, { w2: w, ex: list }))));
     return (TR_POOLS[tr] = out);
   });
@@ -223,14 +223,14 @@ function trWordIn(chunk) {
 function trJaPoints(tiles) {
   const pts = [];
   const pick = (re, txt) => { const t = tiles.find(x => re.test(x.replace(/[、。]$/, ''))); if (t) pts.push(txt(t)); };
-  pick(/は$/, t => `「${t}」：は 标出话题（这句话在说什么），一般放在句子前面。`);
-  pick(/が$/, t => `「${t}」：が 标出主语，或者「有、喜欢、会」这类说法的对象。`);
-  pick(/を$/, t => `「${t}」：を 标出动作的对象（宾语），放在动词前面。`);
-  pick(/(に|へ)$/, t => `「${t}」：に／へ 表示时间、地点、方向或对象。`);
-  pick(/で$/, t => `「${t}」：で 表示动作发生的地点或手段。`);
-  pick(/(から|まで)$/, t => `「${t}」：から／まで 表示起点和终点。`);
+  pick(/は$/, t => tz(`「${t}」：は 标出话题（这句话在说什么），一般放在句子前面。`, `“${t}”: は marks the topic (what the sentence is about) and usually comes first.`));
+  pick(/が$/, t => tz(`「${t}」：が 标出主语，或者「有、喜欢、会」这类说法的对象。`, `“${t}”: が marks the subject, or the object of words like “have”, “like” and “can”.`));
+  pick(/を$/, t => tz(`「${t}」：を 标出动作的对象（宾语），放在动词前面。`, `“${t}”: を marks the direct object and comes before the verb.`));
+  pick(/(に|へ)$/, t => tz(`「${t}」：に／へ 表示时间、地点、方向或对象。`, `“${t}”: に / へ shows a time, place, direction or the person something is done to.`));
+  pick(/で$/, t => tz(`「${t}」：で 表示动作发生的地点或手段。`, `“${t}”: で shows where the action happens, or the means.`));
+  pick(/(から|まで)$/, t => tz(`「${t}」：から／まで 表示起点和终点。`, `“${t}”: から / まで show the starting point and the end point.`));
   const last = tiles[tiles.length - 1];
-  pts.push(`「${last}」：日语的谓语（动词、形容词、です）放在句末，这一点和中文最不一样。`);
+  pts.push(tz(`「${last}」：日语的谓语（动词、形容词、です）放在句末，这一点和中文最不一样。`, `“${last}”: in Japanese the predicate (verb, adjective or です) comes at the end of the sentence — the biggest difference from English.`));
   return pts;
 }
 function trOrderSession(items, dir, all) {
