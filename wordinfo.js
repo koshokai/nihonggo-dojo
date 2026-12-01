@@ -154,6 +154,16 @@ function kanaRoma(s) {
 const romaOn = () => !!S.romaji && (S.track || 'ja') === 'ja';
 const romaHTML = r => romaOn() && r && /[ぁ-ゟ゠-ヿ]/.test(r) ? `<span class="roma" lang="en">${esc(kanaRoma(r))}</span>` : '';
 
+// 会员分层（vip.js 的会员说明一致）：N5、N4 的词免费看全部变形、听变形录音；N3 以上的词和词典里 JLPT 以外的词是会员内容
+let WI_FREE = null;
+const wiFreeWord = (w, r) => { if (!WI_FREE) { WI_FREE = new Set(); for (const L of ['N5', 'N4']) (VOCAB[L] || []).forEach(v => WI_FREE.add(`${v.w}|${v.r}`)); } return WI_FREE.has(`${w}|${r}`); };
+const wiMember = () => typeof isMember === 'function' && isMember('ja');
+const wiFull = (w, r) => wiMember() || wiFreeWord(w, r);
+function wiUpsell(msg, daily) {   // daily：每天的免费次数用完了（按钮写「明天再来」）；其余是会员内容（「以后再说」）
+  if (daily && typeof qUpsell === 'function') return qUpsell(msg);
+  if (typeof askSheet === 'function') askSheet(msg, [[false, tje('以后再说', 'あとで', 'Not now')], [true, tje('了解会员', 'メンバーについて', 'About membership'), 'pri']]).then(v => { if (v) location.hash = '#vip'; });
+}
+
 // 变形：动词的类型（conj.js 用的 g 五段、i 一段、s サ变、k カ变）
 const ARU_SP = /(くださ|いらっしゃ|おっしゃ|なさ|ござ)る$/;   // ます形是「〜います」的特殊五段（くださいます、いらっしゃいます）
 const NO_VOL = /^(ある|わかる|できる|みえる|きこえる)$/;      // 不能"有意去做"的动词：没有可能形、命令形、被动、使役
@@ -249,11 +259,13 @@ function conjAll(w, r, code) {
 }
 function conjHTML(w, r, code, full) {
   const F = conjForms(w, r, code); if (!F) return '';
-  const A = full ? conjAll(w, r, code) : null;
-  return `<div class="wconj" aria-label="${tj('常用变形', '主な活用', 'Common forms')}">${F.map(([n, W, R]) => `<span class="wc" data-cr="${esc(R)}"><small>${esc(n)}</small><b class="furi" lang="ja">${jrWord(W, R)}</b>${romaHTML(R)}</span>`).join('')}</div>`
+  const ok = wiFull(w, r), A = full && ok ? conjAll(w, r, code) : null;
+  const lockAll = full && !ok && conjAll(w, r, code);
+  return `<div class="wconj" aria-label="${tj('常用变形', '主な活用', 'Common forms')}">${F.map(([n, W, R]) => `<span class="wc"${ok ? ` data-cr="${esc(R)}"` : ''}><small>${esc(n)}</small><b class="furi" lang="ja">${jrWord(W, R)}</b>${romaHTML(R)}</span>`).join('')}</div>`
     + (A ? `<details class="wconj-all"><summary>${tj(`全部变形（${A.length} 种）`, `すべての活用（${A.length}）`, `All ${A.length} forms`)}</summary>
       <table class="wconj-t"><tbody>${A.map(([n, [W, R], note]) => `<tr><th>${esc(n)}</th><td><b class="furi" lang="ja">${jrWord(W, R)}</b>${romaHTML(R)}<span class="wct-n">${esc(note)}</span></td><td class="wct-s" data-cr="${esc(R)}"></td></tr>`).join('')}</tbody></table>
-      ${(S.track || 'ja') === 'ja' && /^[12ksn]/.test(wcType(code)) ? `<a class="small" href="#conj">${tj('去做变形练习 ›', '活用の練習へ ›', 'Practise conjugation ›')}</a>` : ''}</details>` : '');
+      ${(S.track || 'ja') === 'ja' && /^[12ksn]/.test(wcType(code)) ? `<a class="small" href="#conj">${tj('去做变形练习 ›', '活用の練習へ ›', 'Practise conjugation ›')}</a>` : ''}</details>`
+      : lockAll ? `<button type="button" class="wconj-lock" data-wi-vip="conj">${typeof vipTag === 'function' ? vipTag('inl') : '🔒'} ${tj(`全部变形（${lockAll.length} 种）和变形录音`, `すべての活用（${lockAll.length}）と音声`, `All ${lockAll.length} forms with audio`)}</button>` : '');
 }
 // 变形的录音：主站 ja/index-conj.json（变形练习那一批）+ 词典录音仓库的 index-conj2.json（其余形式）。页面上出现变形时才加载，有录音的形式才加朗读按钮
 let CONJ_AUDIO_P = null, CONJ2 = null;   // CONJ2：词典录音仓库里有录音的形式（文件名前 8 位的集合；文件名 = sha1(读音) 前 16 位）
@@ -400,9 +412,19 @@ function wqQuestions(kind) {
       explain: `<span class="pitch-big" style="font-size:26px;padding:0;text-align:left;display:inline-block" lang="ja">${pitchHTML(x.v.w, x.v.r)}</span>　${esc(T[t])}` });
   });
 }
+const WQ_FREE_RUNS = 3;   // 免费：N5、N4 级别，每种练习每天 3 轮
+function wqAllowed(kind) {
+  if (wiMember()) return true;
+  if (!['N5', 'N4'].includes(S.level)) { wiUpsell(tje(`${S.level} 的这项练习是会员内容。N5、N4 可以免费练（每种每天 ${WQ_FREE_RUNS} 次）。`, `${S.level} のこの練習はメンバー限定です。N5・N4 は無料で練習できます（各 1 日 ${WQ_FREE_RUNS} 回）。`, `${S.level} practice is for members. N5 and N4 are free (${WQ_FREE_RUNS} rounds a day each).`)); return false; }
+  const d = S.wqDay && S.wqDay.d === dkey() ? S.wqDay : (S.wqDay = { d: dkey(), n: {} });
+  if ((d.n[kind] || 0) >= WQ_FREE_RUNS) { wiUpsell(tje(`今天免费的 ${WQ_FREE_RUNS} 次已经练完了，明天会重新开放。会员可以不限次数练习。`, `今日の無料の ${WQ_FREE_RUNS} 回は終わりました。明日また練習できます。メンバーは回数無制限です。`, `You've used today's ${WQ_FREE_RUNS} free rounds. Come back tomorrow — members practise without limits.`), true); return false; }
+  d.n[kind] = (d.n[kind] || 0) + 1; save();
+  return true;
+}
 function wqStart(kind) {
   const title = tje(...WQ_TITLE[kind]);
   const qs = wqQuestions(kind);
+  if (qs.length >= 4 && !wqAllowed(kind)) return false;
   if (qs.length < 4) { toast(kind === 'pitch' && !(typeof ACCENT !== 'undefined' && ACCENT) ? tje('音调数据还在加载，请稍后再试', 'アクセントのデータを読み込み中です。少し待ってからもう一度', 'Pitch data is still loading — try again in a moment') : tje('这个级别的题目还不够，换个级别试试', 'このレベルの問題が足りません。レベルを変えてみてください', 'Not enough questions at this level — try another level')); return false; }
   main.innerHTML = ''; const host = h('<div></div>'); main.append(host);
   runQuiz(host, qs, { title: `${title} · ${S.level}`, noRecord: true, xpEach: 5, onDone: r => { if (!r) { location.hash = '#conj'; return; } quizSummary(host, r, { title, again: () => wqStart(kind) }); } });
@@ -410,10 +432,11 @@ function wqStart(kind) {
 }
 // 变形练习页下面的入口
 const wqEntryHTML = () => `<section class="panel"><h2>${tje('更多练习', 'ほかの練習', 'More practice')}</h2>
-  <p class="small muted">${tje('把词典里看到的知识练熟：动词属于哪一类、自动词和他动词怎么分、单词的音调是哪一型。每次 10 题。', '辞書で見た知識を定着させましょう：動詞のグループ、自動詞と他動詞、アクセントの型。各 10 問。', 'Drill what you see in the dictionary: which group a verb belongs to, transitive vs. intransitive, and pitch patterns. 10 questions each.')}</p>
+  <p class="small muted">${tje('把词典里看到的知识练熟：动词属于哪一类、自动词和他动词怎么分、单词的音调是哪一型。每次 10 题。', '辞書で見た知識を定着させましょう：動詞のグループ、自動詞と他動詞、アクセントの型。各 10 問。', 'Drill what you see in the dictionary: which group a verb belongs to, transitive vs. intransitive, and pitch patterns. 10 questions each.')}${wiMember() ? '' : `<br>${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje(`N5、N4 免费（每种每天 ${WQ_FREE_RUNS} 次），N3 以上和不限次数是会员内容。`, `N5・N4 は無料（各 1 日 ${WQ_FREE_RUNS} 回）、N3 以上と回数無制限はメンバー限定。`, `Free for N5 and N4 (${WQ_FREE_RUNS} rounds a day each); N3+ and unlimited practice for members.`)}`}</p>
   <div class="row"><a class="btn" href="#conj/group">${tje(...WQ_TITLE.group)}</a><a class="btn" href="#conj/jita">${tje(...WQ_TITLE.jita)}</a><a class="btn" href="#conj/pitch">${tje(...WQ_TITLE.pitch)}</a></div></section>`;
 
 // 词表按词性筛选
+const POS_FREE = ['all'];   // 词性筛选是会员功能
 const POS_FILTERS = [['all', '全部词性', 'すべての品詞', 'All types'], ['v', '动词', '動詞', 'Verbs'], ['v1', '一类动词（五段）', '五段動詞', 'Group 1 verbs'], ['v2', '二类动词（一段）', '一段動詞', 'Group 2 verbs'], ['v3', '三类动词', 'カ変・サ変動詞', 'Group 3 verbs'], ['vn', '名词＋する', '名詞＋する', 'Noun + suru'],
   ['vt', '他动词', '他動詞', 'Transitive'], ['vi', '自动词', '自動詞', 'Intransitive'], ['pair', '有自他对的动词', '自他ペアのある動詞', 'Verbs with a pair'], ['ai', 'い形容词', 'い形容詞', 'い-adjectives'], ['an', 'な形容词', 'な形容詞', 'な-adjectives'],
   ['keigo', '敬语（尊敬・谦让・礼貌）', '敬語', 'Keigo'], ['uk', '通常写假名', '普通はかな書き', 'Usually kana'], ['on', '拟声拟态词', '擬音語・擬態語', 'Onomatopoeia']];
@@ -436,6 +459,10 @@ function posMatch(v, f) {
 }
 
 document.addEventListener('click', e => {
+  const vb = e.target.closest('[data-wi-vip]'); if (vb) { e.preventDefault(); wiUpsell(vb.dataset.wiVip === 'audio'
+    ? tje('这个词的录音是会员内容。会员可以听词典里 8,000 多个次常用词的录音。', 'この単語の音声はメンバー限定です。メンバーは辞書の 8,000 語以上の音声を聞けます。', 'Audio for this word is for members. Members can hear 8,000+ more dictionary words.')
+    : vb.dataset.wiVip === 'pos' ? tje('按词性筛选单词是会员功能。', '品詞での絞り込みはメンバー限定です。', 'Filtering words by type is a member feature.')
+    : tje('N5、N4 的词可以免费看全部变形、听变形录音；N3 以上的词和词典里的其他词是会员内容。', 'N5・N4 の単語はすべての活用と音声を無料で見られます。N3 以上と辞書のその他の単語はメンバー限定です。', 'All forms and audio are free for N5 and N4 words; N3+ and other dictionary words are for members.')); return; }
   const okb = e.target.closest('[data-winfo-ok]'); if (okb) { e.preventDefault(); S.tips = Object.assign({}, S.tips, { winfo: 1 }); save(); document.querySelectorAll('.winfo-hint').forEach(x => x.remove()); return; }
   const tip = e.target.closest('[data-wtip]'); if (tip) { e.preventDefault(); e.stopPropagation(); wtipSheet(tip.dataset.wtip); return; }
   const k = e.target.closest('[data-kw]'); if (k) { e.preventDefault(); kanjiSheet(k.dataset.kw); return; }

@@ -240,12 +240,14 @@ function vocabCard(v) {
 const markStem = w => w.length > 1 && /[るうくすつぬむぶぐい]$/.test(w) ? w.slice(0, -1) : w;
 
 // 扩展词典的词条大多还没有录音：有录音的才显示朗读按钮
-const jmHasAudio = (w, r) => !!((typeof DICT_JA !== 'undefined' && DICT_JA && (DICT_JA[`${w}|${r}`] || DICT_JA[r])) || AUDIO_IDX[r] || AUDIO_IDX[w] || HUMAN_JA[r] || (typeof dictJa2 === 'function' && dictJa2(`${w}|${r}`)));
+const jmHasAudio = (w, r) => !!((typeof DICT_JA !== 'undefined' && DICT_JA && (DICT_JA[`${w}|${r}`] || DICT_JA[r])) || AUDIO_IDX[r] || AUDIO_IDX[w] || HUMAN_JA[r] || (typeof dictJa2 === 'function' && isMember('ja') && dictJa2(`${w}|${r}`)));
+// 次常用词有录音、但不是会员：显示带锁的朗读按钮，点了说明（录音是会员内容）
+const jmLockedAudio = (w, r) => typeof dictJa2 === 'function' && !isMember('ja') && !!dictJa2(`${w}|${r}`);
 function jmCard(e) {
   const w = e.k[0] || e.r[0];
   const sents = sentencesWith(w, 3);
   return h(`<section class="panel dict-card">
-    <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(w, e.r[0])}</span><span class="dict-r" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(w, e.r[0]) : esc(e.r[0])}${e.r.length > 1 ? esc('・' + e.r.slice(1).join('・')) : ''}${romaHTML(e.r[0])}</span>${!e.more || jmHasAudio(w, e.r[0]) ? speakBtn(`${w}|${e.r[0]}`) : ''}</div>${jmPos(e.p) ? `<span class="tag">${esc(jmPos(e.p))}</span>` : ''}</div>
+    <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(w, e.r[0])}</span><span class="dict-r" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(w, e.r[0]) : esc(e.r[0])}${e.r.length > 1 ? esc('・' + e.r.slice(1).join('・')) : ''}${romaHTML(e.r[0])}</span>${!e.more || jmHasAudio(w, e.r[0]) ? speakBtn(`${w}|${e.r[0]}`) : jmLockedAudio(w, e.r[0]) ? `<button class="speak speak-lock" type="button" data-wi-vip="audio" aria-label="${tj('会员可以听录音', 'メンバーは音声を聞けます', 'Audio for members')}">${typeof SPEAK_SVG !== 'undefined' ? SPEAK_SVG : '🔊'}<i aria-hidden="true">🔒</i></button>` : ''}</div>${jmPos(e.p) ? `<span class="tag">${esc(jmPos(e.p))}</span>` : ''}</div>
     ${wordInfoHTML(w, e.r[0], jmCode(e.p))}
     ${e.zh ? `<div class="dict-zh"><b>${esc(e.zh)}</b></div>` : ''}
     <ol class="dict-senses ${e.zh ? 'small muted' : ''}" lang="en">${e.s.map(g => `<li>${esc(g.join('; '))}</li>`).join('')}</ol>

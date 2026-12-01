@@ -409,7 +409,7 @@ function speak(text, opts = {}, pre) {
   // 词典卡片传「写法|读音」：同音词（箸 / 橋）各有自己的录音（index-dict-ja.json）；别的录音目录按读音找
   const pair = text.includes('|') ? text : '';
   if (pair) text = pair.split('|')[1];
-  const file = (pair && DICT_JA && DICT_JA[pair]) || HUMAN_JA[text] || KANA_IDX[text] || AUDIO_IDX[text] || (DICT_JA && DICT_JA[text]) || dictJa2(pair);
+  const file = (pair && DICT_JA && DICT_JA[pair]) || HUMAN_JA[text] || KANA_IDX[text] || AUDIO_IDX[text] || (DICT_JA && DICT_JA[text]) || (typeof isMember === 'function' && isMember('ja') ? dictJa2(pair) : '');   // 次常用词的录音是会员内容
   // 录音目录还没加载好（刚打开时；词典的录音目录第一次用到时才下载）：先在点击当下用静音解锁一个播放器，等目录好了再放录音
   if (!file && !pre && (!JA_IDX_OK || !DICT_JA) && typeof SILENT_WAV !== 'undefined') {
     stopSpeech(); const seq = ++speakSeq;
@@ -1529,6 +1529,7 @@ function viewKana() {
 let vocabFilter = 'all', vocabSearch = '', vocabPos = 'all';
 // 导出到 Anki：制表符分隔的文本，Anki「文件 → 导入」直接认（正面：单词；背面：读音、中文、例句；标签：级别）
 function exportAnki() {
+  if (!isMember('ja')) return wiUpsell(tje('导出到 Anki 是会员功能。', 'Anki への書き出しはメンバー限定です。', 'Exporting to Anki is a member feature.'));
   const cards = allVocab().filter(v => S.srs[v.id]);
   if (!cards.length) return toast('还没有学过或加入的单词');
   const clean = s => String(s).replace(/[\t\n\r]+/g, ' ');
@@ -1576,7 +1577,7 @@ function viewVocab() {
 
   const tbl = h(`<section class="panel">
     <div class="row"><input type="search" id="v-search" placeholder="搜单词、读音或意思" value="${esc(vocabSearch)}" aria-label="搜索单词">
-      <select id="v-filter" aria-label="筛选"><option value="all">全部</option><option value="new">没学过</option><option value="learn">学习中</option><option value="done">已掌握</option></select><select id="v-pos" aria-label="${tje('按词性筛选', '品詞で絞り込む', 'Filter by word type')}">${POS_FILTERS.map(([k, zh, ja, en]) => `<option value="${k}">${tje(zh, ja, en)}</option>`).join('')}</select></div>
+      <select id="v-filter" aria-label="筛选"><option value="all">全部</option><option value="new">没学过</option><option value="learn">学习中</option><option value="done">已掌握</option></select><select id="v-pos" aria-label="${tje('按词性筛选', '品詞で絞り込む', 'Filter by word type')}">${POS_FILTERS.map(([k, zh, ja, en]) => `<option value="${k}">${tje(zh, ja, en)}${k !== 'all' && !isMember('ja') ? ' 🔒' : ''}</option>`).join('')}</select></div>
     <p class="small muted">点一个单词展开例句，每句都能朗读。<span data-count></span></p>
     <div class="list-wrap"><table class="list vlist"><thead><tr><th>单词</th><th class="col-r">读音</th><th>意思</th><th class="col-st">状态</th><th></th></tr></thead><tbody></tbody></table></div>
     <button class="btn" type="button" data-more hidden>显示更多</button>
@@ -1611,7 +1612,7 @@ function viewVocab() {
   tbl.querySelector('#v-search').oninput = e => { vocabSearch = e.target.value; shown = 50; fill(); };
   tbl.querySelector('#v-filter').onchange = e => { vocabFilter = e.target.value; shown = 50; fill(); };
   tbl.querySelector('#v-pos').value = vocabPos;
-  tbl.querySelector('#v-pos').onchange = e => { vocabPos = e.target.value; shown = 50; fill(); };
+  tbl.querySelector('#v-pos').onchange = e => { if (e.target.value !== 'all' && !isMember('ja')) { e.target.value = vocabPos = 'all'; wiUpsell(tje('按词性筛选单词（动词、形容词、自他动词、敬语……）是会员功能。', '品詞での絞り込み（動詞・形容詞・自他動詞・敬語…）はメンバー限定です。', 'Filtering words by type (verbs, adjectives, verb pairs, keigo…) is a member feature.')); return; } vocabPos = e.target.value; shown = 50; fill(); };
   fill();
   main.append(top, tbl);
 }

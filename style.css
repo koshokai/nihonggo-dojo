@@ -2288,3 +2288,8 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .winfo-hint .link-btn { flex: none; font-weight: 700; }
 .q-big.q-mean { font-size: 26px; line-height: 1.35; }
 .dict-card ~ .dict-card .winfo-hint, tr.vex ~ tr.vex .winfo-hint { display: none; }   /* 同一页有几张卡片时只在第一张上提示 */
+
+/* 会员内容的入口：全部变形（N3 以上）、次常用词录音 */
+.wconj-lock { display: inline-flex; align-items: center; gap: 8px; border: 1px dashed var(--line); background: none; color: var(--brand); font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
+.speak.speak-lock { position: relative; opacity: .55; }
+.speak.speak-lock i { position: absolute; right: -4px; bottom: -4px; font-size: 11px; font-style: normal; }
