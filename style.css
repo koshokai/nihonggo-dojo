@@ -2293,3 +2293,84 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .wconj-lock { display: inline-flex; align-items: center; gap: 8px; border: 1px dashed var(--line); background: none; color: var(--brand); font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
 .speak.speak-lock { position: relative; opacity: .55; }
 .speak.speak-lock i { position: absolute; right: -4px; bottom: -4px; font-size: 11px; font-style: normal; }
+
+/* ---------- 构词专题（wordbuild.js） ---------- */
+.wb-feature { display: grid; gap: 8px; text-decoration: none; color: inherit; background: linear-gradient(135deg, var(--ai-soft), var(--surface) 70%); border-color: color-mix(in srgb, var(--ai) 30%, var(--line)); }
+.wb-feature-t { display: grid; gap: 2px; } .wb-feature-t b { font-size: 1.35rem; letter-spacing: .04em; }
+.wb-hero { background: linear-gradient(160deg, var(--ai-soft), var(--surface) 60%); }
+.wb-title { display: grid; gap: 4px; margin: 0; } .wb-title span { font-size: 1.9rem; letter-spacing: .06em; } .wb-title small { font-size: .95rem; font-weight: 600; color: var(--muted); }
+.wb-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 1.3rem; font-weight: 700; }
+.wb-demo span { padding: 4px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.wb-demo .wb-suf, .wb-formula .wb-suf { background: var(--ai); color: #fff; border-color: var(--ai); }
+.wb-demo i, .wb-formula i { font-style: normal; color: var(--muted); font-weight: 700; }
+.wb-demo b { color: var(--ai); font-size: 1.5rem; }
+.wb-demo.sm { font-size: 1rem; gap: 4px; } .wb-demo.sm span { padding: 2px 9px; border-radius: 9px; }
+.wb-stats { display: flex; gap: 10px; flex-wrap: wrap; } .wb-stats span { flex: 1; min-width: 88px; text-align: center; padding: 10px 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
+.wb-stats b { display: block; font-size: 1.35rem; color: var(--ink, inherit); }
+.wb-prog { align-items: center; gap: 12px; } .wb-prog .bar { flex: 1; }
+.wb-note { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--gold, #f5b700) 14%, var(--surface)); }
+.wb-sec-head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; text-decoration: none; color: inherit; }
+.wb-sub { display: block; }
+.wb-list { display: grid; gap: 6px; }
+.wb-row { display: grid; grid-template-columns: minmax(7.5em, auto) 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); text-decoration: none; color: inherit; background: var(--surface); }
+.wb-row:hover { border-color: var(--ai); } .wb-row.done { background: color-mix(in srgb, var(--ai) 6%, var(--surface)); }
+.wb-p { font-weight: 700; font-size: 1.05rem; } .wb-row-r { display: flex; gap: 6px; align-items: center; } .wb-ok { color: var(--ok, #1a9e5a); font-weight: 800; } .wb-seen { color: var(--ai); } .wb-lock { font-size: .85rem; opacity: .6; }
+.wb-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .wb-big { margin: 0; font-size: 2rem; letter-spacing: .04em; }
+.wb-mean { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.wb-formula { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-weight: 700; } .wb-formula span { padding: 6px 14px; border-radius: 12px; background: var(--ai-soft); border: 1px solid color-mix(in srgb, var(--ai) 25%, var(--line)); }
+.wb-card { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); } .wb-card h3 { margin: 0; font-size: .95rem; color: var(--ai); } .wb-card p { margin: 0; line-height: 1.75; }
+.wb-tip { padding: 8px 12px; border-radius: 10px; background: var(--ai-soft); }
+.wb-words { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.wb-word { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--ai-soft); } .wb-word .jp { font-size: 1.15rem; font-weight: 700; } .wb-word .small { grid-column: 1 / -1; }
+.wb-vs { border-style: dashed; border-color: color-mix(in srgb, var(--ai) 45%, var(--line)); }
+.wb-q { display: grid; gap: 8px; padding: 10px 0; border-top: 1px dashed var(--line); } .wb-q:first-of-type { border-top: 0; }
+.wb-q .jp { font-size: 1.1rem; line-height: 2.1; }
+.wb-opts { display: flex; flex-wrap: wrap; gap: 6px; } .wb-opts .right { background: var(--ok, #1a9e5a); color: #fff; border-color: transparent; } .wb-opts .wrong { background: var(--bad, #d64545); color: #fff; border-color: transparent; }
+.wb-blank { display: inline-block; min-width: 4.2em; border-bottom: 3px solid var(--ai); margin: 0 3px; height: 1.1em; vertical-align: -2px; }
+.q-sent { font-size: 1.25rem; line-height: 2.2; }
+.wb-locked { display: grid; gap: 10px; justify-items: start; padding: 16px; border-radius: 16px; background: var(--ai-soft); }
+.wb-blur { width: 100%; filter: blur(4px); opacity: .5; } .wb-blur p { margin: 4px 0; letter-spacing: .3em; }
+.wb-nav { gap: 8px; } .wb-nav .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-dict { gap: 10px; } .wb-dict-row { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); text-decoration: none; color: inherit; } .wb-dict-row:hover { border-color: var(--ai); }
+.gs-wb .gs-w { color: var(--ai); }
+.wb-q mark, .q-sent mark, .wb-card .ex mark { background: none; color: var(--ai); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- 主线课程（lessons.js） ---------- */
+.les-card { display: grid; gap: 8px; text-decoration: none; color: inherit; background: linear-gradient(135deg, var(--ai-soft), var(--surface) 75%); border-color: color-mix(in srgb, var(--ai) 35%, var(--line)); }
+.les-card-t { display: grid; gap: 2px; } .les-card-t b { font-size: 1.15rem; } .les-card .btn { justify-self: start; }
+.les-prog { align-items: center; gap: 12px; } .les-prog .bar { flex: 1; }
+.les-hero { background: linear-gradient(160deg, var(--ai-soft), var(--surface) 60%); } .les-hero h2 { margin: 0; }
+.les-map { gap: 0; padding: 8px 12px; }
+.les-node { position: relative; display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 12px 4px; text-decoration: none; color: inherit; border-bottom: 1px solid var(--line); }
+.les-node:last-child { border-bottom: 0; }
+.les-node::before { content: ""; position: absolute; left: 25px; top: 0; bottom: 0; width: 2px; background: var(--line); z-index: 0; }
+.les-n { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--surface); border: 2px solid var(--line); color: var(--muted); }
+.les-node.done .les-n, .les-node.known .les-n { background: var(--ai); border-color: var(--ai); color: #fff; }
+.les-node.now .les-n { border-color: var(--ai); color: var(--ai); box-shadow: 0 0 0 5px var(--ai-soft); }
+.les-node.later { opacity: .62; }
+.les-t { display: grid; gap: 1px; min-width: 0; } .les-t b { font-size: 1.05rem; } .les-goal { display: none; } .les-node.now .les-goal { display: block; }
+.les-r { display: flex; gap: 4px; align-items: center; }
+.les-head { display: flex; gap: 14px; align-items: center; } .les-head h2 { margin: 0; }
+.les-big-n { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; color: #fff; background: var(--ai); flex: none; }
+.les-goalbox { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--ai-soft); font-weight: 600; }
+.les-step { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.les-step-h { display: flex; gap: 10px; align-items: center; } .les-step-h h3 { margin: 0; font-size: 1.05rem; }
+.les-step-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .9rem; background: var(--ai-soft); color: var(--ai); flex: none; }
+.les-step.done .les-step-n { background: var(--ai); color: #fff; }
+.les-step .btn { justify-self: start; }
+.les-words { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.les-word { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--ai-soft); } .les-word .jp { font-size: 1.1rem; font-weight: 700; } .les-word .small { grid-column: 1 / -1; }
+.les-more summary { cursor: pointer; color: var(--muted); font-size: .9rem; margin-bottom: 8px; }
+.les-g { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); } .les-g:last-of-type { border-bottom: 0; }
+.les-g-h { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .les-g-h b { font-size: 1.15rem; }
+.les-kanji { display: flex; flex-wrap: wrap; gap: 8px; } .les-kj { width: 56px; height: 56px; font-size: 1.7rem; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; } .les-kj.seen { border-color: var(--ai); background: var(--ai-soft); }
+.les-dialog { display: grid; gap: 10px; }
+.les-line { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; }
+.les-sp { font-size: .78rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--ai-soft); color: var(--ai); margin-top: 6px; white-space: nowrap; }
+.les-bubble { padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: var(--bg-soft, #f4f4f7); } .les-bubble .jp { font-size: 1.08rem; line-height: 2; }
+.les-line.r .les-bubble { background: color-mix(in srgb, var(--ai) 8%, var(--surface)); }
+.les-line.on .les-bubble { outline: 2px solid var(--ai); }
+.no-tr .les-tr { display: none; }
+.les-text { display: grid; gap: 6px; } .les-text h4 { margin: 6px 0 0; }
+.les-pass { font-size: 1.1rem; font-weight: 700; }
+.les-page mark { background: none; color: var(--ai); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

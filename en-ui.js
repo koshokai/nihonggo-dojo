@@ -735,6 +735,8 @@ const EN_UI_FORCE = {
     // 功能地图、学习页（新手信息）
     '单词信息': 'Word info', '查词典时，动词的类别、自他、形容词类型、常用变形、音调都标出来了。标签点一下有说明。': 'In the dictionary every word shows its verb group, transitivity, adjective type, common forms and pitch. Tap a tag for an explanation.',
     '汉字卡': 'Kanji cards', '词典卡片里点单词中的汉字：笔顺动画、音读训读、中文意思、用到这个字的单词，还能写一写。': 'Tap a kanji in a dictionary card for stroke order, on and kun readings, meaning, words that use it — and write it yourself.',
+    '主线课程': 'Main course', '学习页最上面：从第 1 课开始一课一课学，每课有新词、语法、汉字和一段会话，只用前面学过的东西，过关解锁下一课。': 'At the top of Learn: go lesson by lesson from lesson 1. Each lesson has new words, grammar, kanji and a dialogue, uses only what came before, and passing unlocks the next.',
+    '构词专题': 'Word building', '食べ切れない、使いやすい、やっとく……复合动词、后缀、口语缩约一次学成体系（会员内容）。词典里查这样的词会自动拆开。': '食べ切れない, 使いやすい, やっとく… compound verbs, suffixes and casual contractions, learned as a system (members). The dictionary breaks such words down automatically.',
     '动词分类・自他・音调练习': 'Verb group, verb pair and pitch practice', '变形练习页下面：判断动词是哪一类、自动词还是他动词、单词的音调是哪一型。': 'Below conjugation practice: tell which group a verb is in, whether it is transitive, and which pitch pattern a word has.',
     '罗马字': 'Romaji', '假名还不熟？在「我的 → 设置」打开罗马字，读音下面会显示 kaimasu 这样的拼写。': 'Still learning kana? Turn on romaji in Me → Settings to see spellings like kaimasu under readings.',
     '变形、动词分类、自他、音调': 'Forms, verb groups, pairs, pitch',

@@ -25,7 +25,8 @@ const VIP_CAT = {
   play: ['闯关', 'ステージ', 'Stages'],
   anime: ['动漫日剧', 'アニメ・ドラマ', 'Anime & drama'],
   wordinfo: ['单词信息、练习', '単語情報・練習', 'Word info & practice'],
-  dict: ['词典', '辞書', 'Dictionary']
+  dict: ['词典', '辞書', 'Dictionary'],
+  wb: ['构词专题', '構成語の特集', 'Word building']
 };
 const VIP_PERKS = {
   ja: [
@@ -39,6 +40,7 @@ const VIP_PERKS = {
     ['play', '闯关每个级别第 16 关以后', '各レベルのステージ 16 以降', 'Stages from 16 onward at every level'],
     ['wordinfo', 'N3、N2、N1 和词典里其他词的全部变形表和变形录音；动词分类、自他动词、音调练习的 N3 以上级别，不限次数（N5、N4 免费，每种每天 3 次）', 'N3・N2・N1 と辞書のその他の単語のすべての活用と音声。動詞グループ・自他動詞・アクセント練習の N3 以上と回数無制限（N5・N4 は無料、各 1 日 3 回）', 'All forms and conjugation audio for N3–N1 and other dictionary words; verb group, verb pair and pitch practice for N3+, unlimited (N5–N4 free, 3 rounds a day each)'],
     ['dict', '词典里 8,000 多个次常用词的录音；单词列表按词性筛选；导出到 Anki', '辞書の 8,000 語以上の音声、単語リストの品詞絞り込み、Anki への書き出し', 'Audio for 8,000+ more dictionary words, filtering the word list by type, and Anki export'],
+    ['wb', '构词专题「ことばの組み立て」：复合动词、后缀、口语缩约 65 个构词法，每个都有讲解、常用词、带录音的例句、易混对比和练习；词典里自动拆解「食べ切れない」这样的词', '特集「ことばの組み立て」：複合動詞・接尾語・話し言葉の縮約形 65 項目。解説・よく使う言葉・音声つき例文・似た表現との比較・練習つき', 'The word-building topic: 65 compound verbs, suffixes and casual contractions, each with an explanation, common words, example sentences with audio, look-alike comparisons and practice; the dictionary breaks down words like 食べ切れない'],
     ['anime', '动漫·日剧名台词的全部作品（免费是每周精选），动漫风台词每日一课的往期', 'アニメ・ドラマ名セリフの全作品（無料は毎週のおすすめ）、アニメ風セリフ「毎日の一課」のバックナンバー', 'Every anime & drama quote collection (free: weekly picks) and past daily anime-style lessons']
   ],
   zh: [

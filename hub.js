@@ -47,6 +47,7 @@ function hubSection(title, cls, items, kind, into) {
 
 function studyHubJa() {
   const T = (zh, ja) => tj(zh, ja), L = S.level, frag = document.createDocumentFragment();
+  if (typeof lesHubCard === 'function') frag.append(lesHubCard());   // 主线课程（lessons.js）放在最上面
   frag.append(hubContinue('ja'));
   // 基础：本级的进度
   const ratio = (list, f) => list.length ? list.filter(f).length / list.length : 0;
@@ -63,6 +64,12 @@ function studyHubJa() {
   frag.append(hubSection(T('基础', '基礎'), 'g-base', base, 'tiles'));
   // 练习
   const ns = typeof nextStage === 'function' ? nextStage(L) : 1;
+  // 专题：构词（wordbuild.js，会员内容）
+  const wbn = Object.keys(S.wb || {}).length;
+  frag.append(h(`<a class="panel wb-feature" href="#wb"><div class="eyebrow">${tje('专题', '特集', 'Topic')} ${typeof vipTag === 'function' ? vipTag('inl') : ''}</div>
+    <div class="wb-feature-t"><b lang="ja">ことばの組み立て</b><span class="small muted">${tje('构词专题：复合动词 · 后缀 · 口语缩约', '複合動詞・接尾語・縮約形', 'Word building: compound verbs, suffixes, casual contractions')}</span></div>
+    <div class="wb-demo sm" lang="ja" aria-hidden="true"><span>使い</span><i>＋</i><span class="wb-suf">やすい</span><i>·</i><span>食べ</span><i>＋</i><span class="wb-suf">切れない</span><i>·</i><span>やっ</span><i>＋</i><span class="wb-suf">とく</span></div>
+    ${wbn ? `<span class="small muted">${tje(`已学 ${wbn} 条`, `${wbn} 項目 学習済み`, `${wbn} learned`)}</span>` : ''}</a>`));
   const more = h('<section class="panel sh-sec sh-more"></section>');
   frag.append(more);
   hubSection(T('练习', '練習'), 'g-prac', [

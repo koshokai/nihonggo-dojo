@@ -173,6 +173,7 @@ function viewDict(_, host = main) {
     </section>`);
     tr.querySelectorAll('[data-dir]').forEach(b => { b.onclick = () => { dictDir = b.dataset.dir === auto ? null : b.dataset.dir; run(); }; });
     res.append(tr);
+    const wbc = typeof wbDictCard === 'function' && wbDictCard(q); if (wbc) res.append(wbc);   // 构词拆解（wordbuild.js）
     if (longText) {
       const segs = segment(q);
       if (segs.length) {
@@ -189,6 +190,7 @@ function viewDict(_, host = main) {
   input.addEventListener('input', () => { dictDir = null; clearTimeout(t); t = setTimeout(run, 250); });
   p.querySelectorAll('[data-try]').forEach(b => { b.onclick = () => { input.value = b.dataset.try; run(); }; });
   run();
+  if (typeof wbCat === 'function') wbCat().then(() => { if (p.isConnected && input.value.trim()) run(); }).catch(() => {});
   loadJmdict().then(() => { if (p.isConnected) run(); }).catch(() => { status.textContent = '扩展词典加载失败，只能查 JLPT 词表。请检查网络后刷新。'; });
   if (host === main) setTimeout(() => input.focus({ preventScroll: true }), 50);
 }
@@ -279,7 +281,7 @@ function initGlobalSearch() {
     drop.innerHTML = items.map((x, i) => {
       const t = toHit(x);
       return `<button type="button" class="gs-item" data-i="${i}"><span class="gs-w" lang="ja">${esc(t.w)}</span><span class="gs-r" lang="ja">${t.r !== t.w ? esc(t.r) : ''}</span><span class="gs-m">${esc(t.zh || t.en[0] || '')}</span>${t.v ? `<span class="tag lv">${t.v.L}</span>` : ''}</button>`;
-    }).join('') + (typeof siteSearchHTML === 'function' ? siteSearchHTML(q) : '') + `<button type="button" class="gs-all" data-all>${items.length ? tj('查看全部结果和整句翻译 →', 'すべての結果と文の翻訳を見る →') : (JMDICT ? tj('没有找到这个词，去词典页翻译 →', '見つかりませんでした。辞書ページで翻訳する →') : tj('扩展词典加载中…… 去词典页 →', '辞書データを読み込み中… 辞書ページへ →'))}</button>`;
+    }).join('') + (typeof wbDecompose === 'function' ? wbDecompose(q).map(({ it, base, f }) => `<button type="button" class="gs-item gs-wb" data-wb="${it.id}"><span class="gs-w" lang="ja">${esc(base)} ＋ 〜${esc(f)}</span><span class="gs-m">${esc(tje('构词', '組み立て', 'Word building'))} · <span lang="ja">${esc(it.p)}</span>：${esc(wbL(it.m))}</span></button>`).join('') : '') + (typeof siteSearchHTML === 'function' ? siteSearchHTML(q) : '') + `<button type="button" class="gs-all" data-all>${items.length ? tj('查看全部结果和整句翻译 →', 'すべての結果と文の翻訳を見る →') : (JMDICT ? tj('没有找到这个词，去词典页翻译 →', '見つかりませんでした。辞書ページで翻訳する →') : tj('扩展词典加载中…… 去词典页 →', '辞書データを読み込み中… 辞書ページへ →'))}</button>`;
     drop.hidden = false;
   };
   const goDict = () => { const q = input.value.trim(); input.value = ''; hide(); input.blur(); openDict(q); };
@@ -293,6 +295,7 @@ function initGlobalSearch() {
     const b = e.target.closest('button'); if (!b) return;
     e.stopPropagation();
     if (b.dataset.all !== undefined) return goDict();
+    if (b.dataset.wb) { input.value = ''; hide(); input.blur(); location.hash = `#wb/${b.dataset.wb}`; return; }   // 构词拆解
     // 点一个词：打开词典页（完整释义、例句、整句翻译都在那里）
     const x = items[+b.dataset.i]; input.value = ''; hide(); input.blur();
     openDict(toHit(x).w);
