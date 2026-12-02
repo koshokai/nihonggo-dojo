@@ -24,14 +24,19 @@ function cloudClient() {
 const localKeep = () => ({ theme: S.theme, accent: S.accent, voice: S.voice, rate: S.rate, petals: S.petals, voiceSrc: S.voiceSrc });   // 这些是设备偏好，不跟着账号走
 async function cloudPull(interactive) {
   const c = await cloudClient();
-  const { data, error } = await c.from('progress').select('data, xp, updated_at').eq('user_id', sbUser.id).maybeSingle();
+  // 先只取更新时间和经验（几十字节）：云端没有变化时（大多数情况）不用下载整份进度
+  const { data: head, error } = await c.from('progress').select('xp, updated_at').eq('user_id', sbUser.id).maybeSingle();
   if (error) throw error;
-  if (!data) return cloudPush();
-  const remoteAt = Date.parse(data.updated_at);
+  if (!head) return cloudPush();
+  const remoteAt = Date.parse(head.updated_at);
   const sameAccount = S.syncUser === sbUser.id;
   const localChanged = (S.modAt || 0) > (S.syncedAt || 0);
   const remoteChanged = remoteAt > (S.syncedAt || 0) + 1000;
   if (sameAccount && !remoteChanged) return localChanged ? cloudPush() : null;
+  if (!interactive && !(sameAccount && remoteChanged && !localChanged) && !(!sameAccount && !(S.xp > 0))) return null;
+  const { data, error: e2 } = await c.from('progress').select('data, xp, updated_at').eq('user_id', sbUser.id).maybeSingle();
+  if (e2) throw e2;
+  if (!data) return cloudPush();
   if (sameAccount && remoteChanged && !localChanged) return useRemote(data, remoteAt);
   if (!sameAccount && !(S.xp > 0)) return useRemote(data, remoteAt);
   if (!interactive) return null;
@@ -128,12 +133,12 @@ async function cloudInit() {
     // 连接时选了「先逛逛」：现在连上了，告诉用户（以前登录过就直接恢复登录；没登录过就问要不要现在登录）
     if (connGuest) {
       connGuest = false;
-      if (sbUser) { setGuest(false); await memberLogin(sbUser); await cloudPull(true).catch(() => {}); render(); toast(tje('已经连上了，学习进度已同步', 'つながりました。学習記録を同期しました', 'Connected — your progress is synced')); return; }
+      if (sbUser) { setGuest(false); await Promise.all([memberLogin(sbUser), cloudPull(true).catch(() => {})]); render(); toast(tje('已经连上了，学习进度已同步', 'つながりました。学習記録を同期しました', 'Connected — your progress is synced')); return; }
       if (await askConfirm(tje('已经连上了！现在登录或注册吗？登录后学习进度会保存到云端，换手机也不丢。', 'つながりました！ 今ログイン・登録しますか？ ログインすると学習記録がクラウドに保存され、機種変更しても消えません。', 'Connected! Sign in or sign up now? Your progress will be saved to the cloud.'),
         tje('现在登录', 'ログインする', 'Sign in'), tje('稍后', 'あとで', 'Later'))) authScreen('login');
       return;
     }
-    if (sbUser) { if (document.querySelector('.conn-card')) await connDone(); if (connGuest) { connGuest = false; setGuest(false); render(); } authGate(null); await memberLogin(sbUser); await cloudPull(true); if (fromEmailLink()) { history.replaceState(null, '', location.pathname + '#home'); render(); } }
+    if (sbUser) { if (document.querySelector('.conn-card')) await connDone(); if (connGuest) { connGuest = false; setGuest(false); render(); } authGate(null); await Promise.all([memberLogin(sbUser), cloudPull(true).catch(() => {})]); if (fromEmailLink()) { history.replaceState(null, '', location.pathname + '#home'); render(); } }
     else if (mustLogin()) authScreen(/error_description=/.test(location.hash) ? 'linkerr' : 'login');
   } catch (e) {
     syncNote = tj('暂时连不上服务器，进度先保存在本机', 'サーバーに接続できないため、学習記録はこの端末に保存しています');
@@ -329,9 +334,11 @@ async function afterLogin(user) {
   sbUser = user;
   if (typeof setGuest === 'function') setGuest(false);   // 登录后不再是游客，游客期间的进度由 cloudPull 合并
   authGate(null); closeSheet();
-  if (typeof memberLogin === 'function') await memberLogin(user);   // 换了账号先清掉上一个人的会员
-  await cloudPull(true);
+  if (typeof memberLogin === 'function' && S.memberUser && S.memberUser !== user.id && typeof memberSignedOut === 'function') memberSignedOut();   // 换了账号：先清掉上一个人的会员（同步做，不等网络）
   toast(tje('登录成功', 'ログインしました', 'Signed in') + (acctName(user) ? '：' + acctName(user) : ''));
+  render();
+  // 会员身份和学习进度同时取（以前一个等一个）；取到以后再画一次
+  await Promise.all([typeof memberLogin === 'function' ? memberLogin(user) : null, cloudPull(true).catch(() => {})]);
   render();
 }
 /* ---------- 一键登录（Apple、LINE、Google、Facebook） ----------
