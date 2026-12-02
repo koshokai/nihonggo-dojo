@@ -2374,3 +2374,4 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .les-text { display: grid; gap: 6px; } .les-text h4 { margin: 6px 0 0; }
 .les-pass { font-size: 1.1rem; font-weight: 700; }
 .les-page mark { background: none; color: var(--ai); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.les-step .btn.ok { background: var(--ai-soft); color: var(--ai); border-color: transparent; opacity: 1; }

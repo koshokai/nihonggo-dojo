@@ -85,7 +85,8 @@ function lesPage(d, l) {
   const gItems = l.g.map(id => ITEMS[id]).filter(Boolean);
   const gHTML = gItems.map(g => `<div class="les-g"><div class="les-g-h"><b lang="ja">${esc(g.p)}</b><span class="muted">${esc(g.m)}</span></div>${g.how ? `<p class="small">${jrNote(g.how)}</p>` : ''}
     <div class="ex-box">${(l.gx[g.id] || []).map(r => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi" lang="ja">${lesJp(r)}</div><div class="small muted">${esc(uiEn() ? r[4] : r[3])}</div></div>${speakBtn(r[1])}</div>`).join('')}</div></div>`).join('');
-  const lines = l.dialog.lines.map(([sp, ja, kana, furi, zh, en], k) => `<div class="les-line ${k % 2 ? 'r' : ''}"><span class="les-sp" lang="ja">${esc(sp)}</span><div class="les-bubble"><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`).join('');
+  const vs = l.dialog.voices || {};
+  const lines = l.dialog.lines.map(([sp, ja, kana, furi, zh, en], k) => `<div class="les-line ${k % 2 ? 'r' : ''}" data-v="v${vs[sp] || 8}:${esc(kana)}"><span class="les-sp" lang="ja">${esc(sp)}</span><div class="les-bubble"><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`).join('');
   const qa = (l.qa || []).map((q, k) => `<div class="wb-q" data-qa="${k}"><div>${esc(lesL(q.q.zh, q.q.en))}</div><div class="wb-opts">${q.opts.map((o, j) => `<button type="button" class="chip-btn" data-o="${j}">${esc(lesL(o.zh, o.en))}</button>`).join('')}</div></div>`).join('');
   const text = l.text ? `<div class="les-text"><h4 lang="ja">${esc(l.text.title.ja)}</h4>${l.text.p.map(([ja, kana, furi, zh, en]) => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`).join('')}</div>` : '';
   const st = rec.st;
@@ -94,7 +95,7 @@ function lesPage(d, l) {
     ${step('w', 1, tje('新词', '新しい言葉', 'New words'), `<div class="les-words">${l.core.map(lesWord).join('')}</div>
       ${l.more.length ? `<details class="les-more"><summary>${tje(`补充词 ${l.more.length} 个（可选）`, '', `${l.more.length} extra words (optional)`)}</summary><div class="les-words">${l.more.map(lesWord).join('')}</div></details>` : ''}
       <button class="btn pri" type="button" data-cards>${tje(`用单词卡记住这些词（${l.core.length} 张）`, '', `Learn them with flashcards (${l.core.length})`)}</button>`, st.w)}
-    ${gItems.length ? step('g', 2, tje('语法', '文法', 'Grammar'), gHTML + `<button class="btn" type="button" data-done="g">${tje('看懂了', 'わかった', 'Got it')}</button>`, st.g) : ''}
+    ${gItems.length ? step('g', 2, tje('语法', '文法', 'Grammar'), gHTML + `<button class="btn pri" type="button" data-done="g">${tje('看懂了，下一步', 'わかった、次へ', 'Got it, next')}</button>`, st.g) : ''}
     ${l.k.length ? step('k', 3, tje('汉字', '漢字', 'Kanji'), `<p class="small muted">${tje('点一个字：笔顺动画、读音、用到它的词，还能写一写。', '', 'Tap a kanji for stroke order, readings, words that use it, and writing practice.')}</p><div class="les-kanji">${l.k.map(k => `<button type="button" class="les-kj" data-kj="${esc(k)}" lang="ja">${esc(k)}</button>`).join('')}</div>`, st.k) : ''}
     ${step('d', 4, tje('会话', '会話', 'Dialogue'), `<p class="small muted">${esc(lesL(l.dialog.scene_zh, l.dialog.scene_en))}</p>
       <div class="row"><button class="btn" type="button" data-play>▶ ${tje('播放全部', 'すべて再生', 'Play all')}</button><button class="btn ghost" type="button" data-tr>${tje('隐藏翻译', '訳を隠す', 'Hide translation')}</button></div>
@@ -102,11 +103,21 @@ function lesPage(d, l) {
     ${step('q', 5, tje('小测', '確認テスト', 'Lesson test'), `<p class="small muted">${tje('单词、语法和会话，10 题左右，答对 80% 过关。', '', 'About 10 questions on the words, grammar and dialogue. 80% to pass.')}${rec.s ? ` ${tje('最好成绩', '', 'Best')}：${Math.round(rec.s * 100)}%` : ''}</p><a class="btn pri" href="#les/${l.id}/quiz">${rec.at ? tje('再测一次', 'もう一度', 'Take it again') : tje('开始小测', 'テスト開始', 'Start the test')}</a>`, rec.at)}
     <div class="row between wb-nav">${prev ? `<a class="btn ghost" href="#les/${prev.id}">← ${prev.n}</a>` : '<span></span>'}${next ? `<a class="btn ghost" href="#les/${next.id}">${next.n} <span lang="ja">${esc(next.ja)}</span> →</a>` : ''}</div>
   </section>`);
-  const mark = k => { rec.st[k] = 1; save(); const s = p.querySelector(`[data-step="${k}"]`); if (s) { s.classList.add('done'); s.querySelector('.les-step-n').textContent = '✓'; } };
+  // 每个角色用自己的声音（index-lessons.json，key「v声音:假名」）；还没有的句子用默认声音
+  if (typeof audioIdx === 'function') audioIdx('lessons').then(() => p.querySelectorAll('.les-line[data-v]').forEach(r => { if (AUDIO_IDX[r.dataset.v]) r.querySelector('[data-say]').dataset.say = r.dataset.v; })).catch(() => {});
+  // 完成一步：编号变 ✓、按钮变成「已完成」，滚到下一步
+  const mark = (k, btn) => {
+    rec.st[k] = 1; save();
+    const s = p.querySelector(`[data-step="${k}"]`); if (!s) return;
+    s.classList.add('done'); s.querySelector('.les-step-n').textContent = '✓';
+    if (btn) { btn.textContent = '✓ ' + tje('看懂了', 'わかった', 'Got it'); btn.disabled = true; btn.classList.add('ok'); }
+    const nx = s.nextElementSibling;
+    if (btn && nx && nx.classList.contains('les-step')) setTimeout(() => nx.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+  };
   const rev = p.querySelector('[data-rev]');
   if (rev) rev.onclick = () => { main.innerHTML = ''; const host = h('<div></div>'); main.append(host); startCards(host, due.map(v => v.id), tje('复习', '復習', 'Review'), () => render()); };
   p.querySelector('[data-cards]').onclick = () => { mark('w'); main.innerHTML = ''; const host = h('<div></div>'); main.append(host); startCards(host, l.core.filter(id => ITEMS[id] && ITEMS[id].q), `${l.n}. ${l.ja}`, () => render()); };
-  p.querySelectorAll('[data-done]').forEach(b => { b.onclick = () => mark(b.dataset.done); });
+  p.querySelectorAll('[data-done]').forEach(b => { if (st[b.dataset.done]) { b.textContent = '✓ ' + tje('看懂了', 'わかった', 'Got it'); b.disabled = true; b.classList.add('ok'); } b.onclick = () => mark(b.dataset.done, b); });
   p.querySelectorAll('[data-kj]').forEach(b => { b.onclick = () => { if (typeof kanjiSheet === 'function') kanjiSheet(b.dataset.kj); const all = [...p.querySelectorAll('[data-kj]')]; b.classList.add('seen'); if (all.every(x => x.classList.contains('seen'))) mark('k'); }; });
   p.querySelector('[data-tr]').onclick = e => { const box = p.querySelector('[data-step="d"]'); box.classList.toggle('no-tr'); e.target.textContent = box.classList.contains('no-tr') ? tje('显示翻译', '訳を表示', 'Show translation') : tje('隐藏翻译', '訳を隠す', 'Hide translation'); };
   // 播放全部：一句接一句（每句放完再放下一句）
