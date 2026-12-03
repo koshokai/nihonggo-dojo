@@ -35,8 +35,9 @@ function viewLes(arg = '') {
   lesLoad(L).then(d => {
     if (!hold.isConnected) return;
     const parts = id.split('/');
+    const rv = /-R(\d+)$/.exec(parts[0]);   // 每 5 课一个复习单元：#les/N5-R1
     const l = d.lessons.find(x => x.id === parts[0]);
-    hold.replaceWith(l ? (parts[1] === 'quiz' ? lesQuiz(d, l) : lesPage(d, l)) : lesMap(d));
+    hold.replaceWith(rv ? lesReview(d, +rv[1], parts[1] === 'quiz') : l ? (parts[1] === 'quiz' ? lesQuiz(d, l) : lesPage(d, l)) : lesMap(d));
   }).catch(() => { if (hold.isConnected) hold.innerHTML = `<p class="muted">${tje('暂时打不开，请检查网络后再试。', '読み込めませんでした。', 'Could not load. Please check your connection.')}</p>`; });
 }
 
@@ -62,6 +63,12 @@ function lesMap(d) {
     map.append(h(`<a class="les-node ${st}" href="#les/${l.id}"><span class="les-n">${st === 'done' || st === 'known' ? '✓' : l.n}</span>
       <span class="les-t"><b lang="ja">${esc(l.ja)}</b><span class="small muted">${esc(lesL(l.zh, l.en))}</span><span class="small muted les-goal">${esc(lesL(l.goal_zh, l.goal_en))}</span></span>
       <span class="les-r">${st === 'known' ? `<span class="tag">${tje('已掌握', '習得済み', 'Known')}</span>` : rec && rec.s ? `<span class="tag">${Math.round(rec.s * 100)}%</span>` : ''}${lesOpen(l) ? '' : (typeof vipTag === 'function' ? vipTag('inl') : '')}</span></a>`));
+    if (l.n % LES_RV === 0) {   // 每 5 课后面一个复习单元
+      const k = l.n / LES_RV, rid = `${d.lv}-R${k}`, rr = (S.les || {})[rid], ls = lesRvLessons(d, k);
+      map.append(h(`<a class="les-node les-rv ${rr && rr.at ? 'done' : ''}" href="#les/${rid}"><span class="les-n">${rr && rr.at ? '✓' : '↻'}</span>
+        <span class="les-t"><b>${tje(`复习 ${k}`, `復習 ${k}`, `Review ${k}`)}</b><span class="small muted">${tje(`第 ${ls[0].n}–${ls[ls.length - 1].n} 课综合练习`, '', `Mixed practice, lessons ${ls[0].n}–${ls[ls.length - 1].n}`)}</span></span>
+        <span class="les-r">${rr && rr.s ? `<span class="tag">${Math.round(rr.s * 100)}%</span>` : ''}${ls.every(lesOpen) ? '' : (typeof vipTag === 'function' ? vipTag('inl') : '')}</span></a>`));
+    }
   }
   f.append(map);
   f.append(h(`<p class="small muted center">${tje('单词表、语法表、阅读、听力、情景课程等还在原来的地方，可以随时查、随时练。', '', 'Word lists, grammar, reading, listening and scenario lessons are still where they were, for lookup and extra practice anytime.')}</p>`));
@@ -104,7 +111,19 @@ function lesPage(d, l) {
     ${l.k.length ? step('k', 3, tje('汉字', '漢字', 'Kanji'), `<p class="small muted">${tje('点一个字：笔顺动画、读音、用到它的词，还能写一写。', '', 'Tap a kanji for stroke order, readings, words that use it, and writing practice.')}</p><div class="les-kanji">${l.k.map(k => `<button type="button" class="les-kj" data-kj="${esc(k)}" lang="ja">${esc(k)}</button>`).join('')}</div>`, st.k) : ''}
     ${step('d', 4, tje('会话', '会話', 'Dialogue'), `<p class="small muted">${esc(lesL(l.dialog.scene_zh, l.dialog.scene_en))}</p>
       <div class="row"><button class="btn" type="button" data-play>▶ ${tje('播放全部', 'すべて再生', 'Play all')}</button><button class="btn ghost" type="button" data-tr>${tje('隐藏翻译', '訳を隠す', 'Hide translation')}</button></div>
-      <div class="les-dialog">${lines}</div>${text}<h4>${tje('听懂了吗？', '', 'Did you follow?')}</h4>${qa}`, st.d)}
+      <div class="les-dialog">${lines}</div>${text}<h4>${tje('听懂了吗？', '', 'Did you follow?')}</h4>${qa}
+      <div class="les-prac"><h4>${tje('开口练习', '話す練習', 'Speaking practice')}</h4>
+        <p class="small muted">${tje('用这段会话练说：演其中一个人、一句一句跟读，或者听写关键词。', '', 'Practise with this dialogue: play one of the roles, shadow it line by line, or catch the key words.')}</p>
+        <div class="row">${Object.keys(vs).length ? Object.keys(vs).map(sp => `<button class="btn" type="button" data-role="${esc(sp)}">🎭 ${tje('我来演', '', 'Play')} <span lang="ja">${esc(sp)}</span></button>`).join('') : ''}
+          <button class="btn" type="button" data-lshadow>🔁 ${tje('跟读', 'シャドーイング', 'Shadowing')}</button><button class="btn" type="button" data-dict>✍️ ${tje('听写关键词', '聞き取り', 'Catch the word')}</button></div>
+        <div data-prac-out></div></div>`, st.d)}
+    ${l.read || l.mono ? step('x', '+', tje('读一读 · 听一听', '読む・聞く', 'Read & listen'), `
+      ${l.mono ? `<div class="les-mono"><h4>🎧 ${tje('听力：先别看文字', 'リスニング：まず文字を見ずに', 'Listening: no text first')}</h4><p class="small muted">${esc(lesL(l.mono.scene_zh, l.mono.scene_en))}</p>
+        <div class="row"><button class="btn" type="button" data-mplay>▶ ${tje('听独白', '聞く', 'Listen')}</button><button class="btn ghost" type="button" data-mshow>${tje('显示原文', '本文を表示', 'Show the text')}</button></div>
+        <div class="les-mtext hid-all">${l.mono.p.map(([ja, kana, furi, zh, en]) => `<div class="ex" data-mv="v${l.mono.voice}:${esc(kana)}"><div style="flex:1;min-width:0"><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`).join('')}</div>
+        ${lesQaHTML(l.mono.qa, 'm')}</div>` : ''}
+      ${l.read ? `<div class="les-text les-read"><h4>📖 <span lang="ja">${esc(l.read.title.ja)}</span> <span class="small muted">${esc(lesL(l.read.title.zh, l.read.title.en))}</span></h4>${l.read.p.map(([ja, kana, furi, zh, en]) => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`).join('')}
+        ${lesQaHTML(l.read.qa, 'r')}</div>` : ''}`, st.x) : ''}
     ${step('q', 5, tje('小测', '確認テスト', 'Lesson test'), `<p class="small muted">${tje('单词、语法和会话，10 题左右，答对 80% 过关。', '', 'About 10 questions on the words, grammar and dialogue. 80% to pass.')}${rec.s ? ` ${tje('最好成绩', '', 'Best')}：${Math.round(rec.s * 100)}%` : ''}</p><a class="btn pri" href="#les/${l.id}/quiz">${rec.at ? tje('再测一次', 'もう一度', 'Take it again') : tje('开始小测', 'テスト開始', 'Start the test')}</a>`, rec.at)}
     <div class="row between wb-nav">${prev ? `<a class="btn ghost" href="#les/${prev.id}">← ${prev.n}</a>` : '<span></span>'}${next ? `<a class="btn ghost" href="#les/${next.id}">${next.n} <span lang="ja">${esc(next.ja)}</span> →</a>` : ''}</div>
   </section>`);
@@ -136,6 +155,8 @@ function lesPage(d, l) {
     const one = () => { rows.forEach(r => r.classList.remove('on')); if (k >= rows.length || !p.isConnected) return; const r = rows[k++]; r.classList.add('on'); r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); speak(r.querySelector('[data-say]').dataset.say, { onend: () => setTimeout(one, 350) }); };
     one();
   };
+  lesPractice(p, l);
+  lesReadMono(p, l, () => mark('x'));
   const got = new Set();
   p.querySelectorAll('[data-qa]').forEach(box => {
     const q = l.qa[+box.dataset.qa];
@@ -150,6 +171,116 @@ function lesPage(d, l) {
   return p;
 }
 
+/* ---------- 读一读 · 听一听：短文阅读 + 独白听力（各带理解题） ---------- */
+const lesQaHTML = (qs, tag) => (qs || []).map((q, k) => `<div class="wb-q" data-xq="${tag}${k}"><div>${esc(lesL(q.q.zh, q.q.en))}</div><div class="wb-opts">${q.opts.map((o, j) => `<button type="button" class="chip-btn" data-o="${j}">${esc(lesL(o.zh, o.en))}</button>`).join('')}</div></div>`).join('');
+function lesReadMono(p, l, done) {
+  const box = p.querySelector('[data-step="x"]');
+  if (!box) return;
+  // 独白：每句用说话人的声音（有录音时）；播放时一句接一句
+  const rows = [...box.querySelectorAll('[data-mv]')];
+  const swap = () => rows.forEach(r => { if (AUDIO_IDX[r.dataset.mv]) r.querySelector('[data-say]').dataset.say = r.dataset.mv; });
+  if (typeof audioIdx === 'function') audioIdx('lessons').then(swap).catch(() => {});
+  if (!lesFree(l) && typeof memberAudioKeys === 'function') memberAudioKeys('ja', 'ja-lessons', rows.map(r => r.dataset.mv).concat([...box.querySelectorAll('[data-say]')].map(b => b.dataset.say))).then(swap).catch(() => {});
+  const mp = box.querySelector('[data-mplay]');
+  if (mp) mp.onclick = () => { let k = 0; const one = () => { if (k >= rows.length || !p.isConnected) return; speak(rows[k++].querySelector('[data-say]').dataset.say, { onend: () => setTimeout(one, 300) }); }; one(); };
+  const ms = box.querySelector('[data-mshow]');
+  if (ms) ms.onclick = () => { const t = box.querySelector('.les-mtext'); t.classList.toggle('hid-all'); ms.textContent = t.classList.contains('hid-all') ? tje('显示原文', '本文を表示', 'Show the text') : tje('隐藏原文', '本文を隠す', 'Hide the text'); };
+  const all = [...(l.mono ? l.mono.qa.map((q, k) => ['m' + k, q]) : []), ...(l.read ? l.read.qa.map((q, k) => ['r' + k, q]) : [])];
+  for (const [tag, q] of all) {
+    const qb = box.querySelector(`[data-xq="${tag}"]`);
+    qb.querySelectorAll('[data-o]').forEach(btn => { btn.onclick = () => {
+      if (qb.classList.contains('ans')) return;
+      qb.classList.add('ans');
+      qb.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (+x.dataset.o === q.a) x.classList.add('right'); });
+      if (+btn.dataset.o !== q.a) btn.classList.add('wrong');
+      if (box.querySelectorAll('[data-xq].ans').length === all.length) done();
+    }; });
+  }
+}
+
+/* ---------- 开口练习：角色扮演、跟读、听写关键词（用会话现成的录音） ---------- */
+function lesPractice(p, l) {
+  const out = p.querySelector('[data-prac-out]'); if (!out) return;
+  const rows = () => [...p.querySelectorAll('.les-line')];
+  const say = r => r.querySelector('[data-say]').dataset.say;
+  let run = 0;   // 换模式或离开页面就停
+  const stop = () => { run++; rows().forEach(r => r.classList.remove('on', 'mine', 'hid')); };
+  const play = (key, rate) => new Promise(res => { const t0 = Date.now(); speak(key, { rate, onend: () => res(Date.now() - t0) }); });
+  const wait = ms => new Promise(res => setTimeout(res, ms));
+  const btn = (t, cls = 'btn pri') => h(`<button type="button" class="${cls}">${t}</button>`);
+  const tap = b => new Promise(res => { b.onclick = () => res(); });
+  // 角色扮演：轮到你的那句先只显示意思，你说完点一下再放原声
+  p.querySelectorAll('[data-role]').forEach(b => { b.onclick = async () => {
+    stop(); const my = run, me = b.dataset.role;
+    out.innerHTML = `<p class="small">${tje('轮到你的时候，看着意思用日语说出来，说完点「听原声」对一对。', '', 'When it\'s your turn, say the line in Japanese from the meaning, then tap “Hear it” to compare.')}</p>`;
+    const rs = rows();
+    rs.forEach(r => { if (r.querySelector('.les-sp').textContent === me) r.classList.add('mine', 'hid'); });
+    for (const r of rs) {
+      if (my !== run || !p.isConnected) return;
+      r.classList.add('on'); r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (r.classList.contains('mine')) {
+        const go = btn(tje('说完了，听原声', '言えた！お手本を聞く', 'Done — hear it'));
+        go.classList.add('les-go'); r.querySelector('.les-bubble').append(go); await tap(go); go.remove(); if (my !== run) return;
+        r.classList.remove('hid');
+      }
+      await play(say(r)); await wait(350);
+      r.classList.remove('on');
+    }
+    if (my === run) { rs.forEach(r => r.classList.remove('mine', 'hid')); out.innerHTML = `<p class="small">✓ ${tje('演完了！换个角色再来一遍更好。', 'おつかれさま！', 'Done! Try the other role too.')}</p>`; }
+  }; });
+  // 跟读：慢速放一句，留出和这句一样长的时间跟着说，再放下一句
+  const sh = p.querySelector('[data-lshadow]');
+  sh.onclick = async () => {
+    stop(); const my = run;
+    out.innerHTML = '';
+    const sp = h(`<div class="chips">${[[0.6, tje('慢', 'ゆっくり', 'Slow')], [0.8, tje('稍慢', 'ややゆっくり', 'Medium')], [1, tje('正常', 'ふつう', 'Normal')]].map(([v, t]) => `<button type="button" class="chip${v === (S.lesRate || 0.6) ? ' on' : ''}" data-r="${v}">${t}</button>`).join('')}</div>`);
+    out.append(h(`<p class="small">${tje('每句放完以后有一段空白，跟着说一遍。', '', 'After each line there is a pause: say it yourself.')}</p>`), sp);
+    sp.querySelectorAll('[data-r]').forEach(c => { c.onclick = () => { S.lesRate = +c.dataset.r; save(); sp.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === c)); }; });
+    const halt = btn(tje('停止', '停止', 'Stop'), 'btn ghost'); out.append(halt); halt.onclick = () => { stop(); out.innerHTML = ''; };
+    for (const r of rows()) {
+      if (my !== run || !p.isConnected) return;
+      r.classList.add('on'); r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const ms = await play(say(r), S.lesRate || 0.6);
+      if (my !== run) return;
+      await wait(Math.min(9000, Math.max(1200, ms * 1.1)));
+      r.classList.remove('on');
+    }
+    if (my === run) out.innerHTML = `<p class="small">✓ ${tje('跟读完了。多来几遍，慢慢换成正常速度。', 'おつかれさま！', 'Done. Repeat a few times and work up to normal speed.')}</p>`;
+  };
+  // 听写关键词：放一句，句子里本课的一个新词挖空，从四个里选
+  p.querySelector('[data-dict]').onclick = () => {
+    stop();
+    const words = l.core.concat(l.more).map(id => ITEMS[id]).filter(v => v && v.w && !/[～〜~]/.test(v.w));
+    const items = [];
+    l.dialog.lines.forEach(([, ja], k) => {
+      const plain = ja.replace(/[[\]]/g, '');
+      const w = words.filter(v => plain.includes(v.w)).sort((a, b) => b.w.length - a.w.length)[0];
+      if (w) items.push({ k, plain, w });
+    });
+    if (!items.length) { out.innerHTML = `<p class="small muted">${tje('这段会话没有适合听写的词。', '', 'No suitable words in this dialogue.')}</p>`; return; }
+    let i = 0, ok = 0;
+    const one = () => {
+      if (i >= items.length) { out.innerHTML = `<p class="small">✓ ${tje(`听写完了：${ok} / ${items.length}`, '', `Done: ${ok} / ${items.length}`)}</p>`; return; }
+      const it = items[i], r = rows()[it.k];
+      const others = shuffle(words.filter(v => v.w !== it.w.w)).slice(0, 3);
+      const opts = shuffle([it.w, ...others]);
+      const blank = esc(it.plain).replace(esc(it.w.w), '<span class="les-blank">＿＿</span>');
+      const box = h(`<div class="wb-q"><div class="small muted">${i + 1} / ${items.length}</div><div class="jp" lang="ja">${blank}</div><div class="row"><button type="button" class="btn ghost" data-again>🔊 ${tje('再听一遍', 'もう一度', 'Again')}</button></div><div class="wb-opts">${opts.map((v, j) => `<button type="button" class="chip-btn" data-o="${j}" lang="ja">${esc(v.w)}</button>`).join('')}</div></div>`);
+      out.innerHTML = ''; out.append(box);
+      const hear = () => speak(say(r));
+      box.querySelector('[data-again]').onclick = hear; hear();
+      box.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => {
+        if (box.classList.contains('ans')) return; box.classList.add('ans');
+        const right = opts[+b.dataset.o] === it.w; if (right) ok++;
+        box.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (opts[+x.dataset.o] === it.w) x.classList.add('right'); });
+        if (!right) b.classList.add('wrong');
+        const nx = btn(i + 1 < items.length ? tje('下一句', '次へ', 'Next') : tje('完成', '完了', 'Finish')); box.append(nx); nx.onclick = () => { i++; one(); };
+      }; });
+    };
+    one();
+  };
+}
+
 /* ---------- 小测 ---------- */
 function lesQuiz(d, l) {
   if (!lesOpen(l) || !l.dialog) { location.replace(`#les/${l.id}`); return h('<div></div>'); }
@@ -162,7 +293,7 @@ function lesQuiz(d, l) {
     const r = rows.length ? sample(rows, 1)[0] : null;
     qs.push(qGrammar(g, r ? gramEg([r[0], r[1], uiEn() ? r[4] : r[3], r[2]]) : undefined));
   }
-  for (const q of l.qa || []) {
+  for (const q of [...(l.qa || []), ...((l.read || {}).qa || []), ...((l.mono || {}).qa || [])]) {   // 会话、短文、独白的理解题
     const opts = q.opts.map(o => lesL(o.zh, o.en));
     qs.push({ id: null, kind: 'listen', options: opts, answer: q.a, prompt: `<div class="eyebrow">${tje('会话', '会話', 'Dialogue')}</div><div>${esc(lesL(q.q.zh, q.q.en))}</div>`, explain: '' });
   }
@@ -179,6 +310,51 @@ function lesQuiz(d, l) {
         : `<p class="small muted">${tje('还差一点：再看一遍这一课的词和语法，然后再测。', '', 'Almost there: review this lesson\'s words and grammar, then try again.')} <a href="#les/${l.id}">${tje('回到这一课', '', 'Back to the lesson')}</a></p>` });
   } }), 0);
   return host;
+}
+
+/* ---------- 复习单元：每 5 课一个，把这 5 课的词、语法、会话混在一起练（不另写内容，用课里现成的） ---------- */
+const LES_RV = 5;
+const lesRvLessons = (d, k) => d.lessons.slice((k - 1) * LES_RV, k * LES_RV);
+function lesReview(d, k, quiz) {
+  const ls = lesRvLessons(d, k), rid = `${d.lv}-R${k}`;
+  if (!ls.length) { location.replace(`#les/${d.lv}`); return h('<div></div>'); }
+  const t = tje(`复习 ${k}：第 ${ls[0].n}–${ls[ls.length - 1].n} 课`, `復習 ${k}：第 ${ls[0].n}–${ls[ls.length - 1].n} 課`, `Review ${k}: lessons ${ls[0].n}–${ls[ls.length - 1].n}`);
+  const back = `<a class="small" href="#les/${d.lv}">← ${tje('课程地图', 'コース一覧', 'Course map')}</a>`;
+  if (!ls.every(l => lesOpen(l) && l.dialog)) return h(`<section class="panel les-page">${back}<h2>${t}</h2><div class="wb-locked"><p><b>${tje('这几课里有会员内容，复习单元需要先解锁', '', 'Some of these lessons are for members, so this review is locked')}</b></p><a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div></section>`);
+  const rec = lesRec(rid);
+  const core = [...new Set(ls.flatMap(l => l.core))].filter(id => ITEMS[id] && ITEMS[id].q);
+  const gs = ls.flatMap(l => l.g.map(id => [l, ITEMS[id]])).filter(x => x[1]);
+  if (quiz) {
+    const qs = [];
+    for (const v of shuffle(core.map(id => ITEMS[id])).slice(0, 8)) qs.push(qVocab(v, sample(['reading', 'meaning', 'word'], 1)[0]));
+    for (const [l, g] of shuffle(gs).slice(0, 6)) { const rows = l.gx[g.id] || [], r = rows.length ? sample(rows, 1)[0] : null; qs.push(qGrammar(g, r ? gramEg([r[0], r[1], uiEn() ? r[4] : r[3], r[2]]) : undefined)); }
+    for (const l of shuffle(ls.filter(l => (l.qa || []).length)).slice(0, 3)) { const q = sample(l.qa, 1)[0]; qs.push({ id: null, kind: 'listen', options: q.opts.map(o => lesL(o.zh, o.en)), answer: q.a, prompt: `<div class="eyebrow">${tje('会话', '会話', 'Dialogue')} · ${l.n}. <span lang="ja">${esc(l.ja)}</span></div><div>${esc(lesL(q.q.zh, q.q.en))}</div>`, explain: '' }); }
+    const host = h('<div></div>');
+    setTimeout(() => runQuiz(host, shuffle(qs), { title: t, xpEach: 10, act: ['g', 'ja'], onDone: r => {
+      if (!r) { location.hash = `#les/${rid}`; return; }
+      const score = r.score / r.total, pass = score >= 0.8;
+      rec.s = Math.max(rec.s || 0, score); if (pass && !rec.at) rec.at = Date.now();
+      save();
+      const next = d.lessons[k * LES_RV];
+      quizSummary(host, r, { title: t, again: () => { main.innerHTML = ''; viewLes(`${rid}/quiz`); },
+        extraHTML: pass ? `<p class="les-pass">🎉 ${tje('复习过关！', '合格！', 'Review passed!')} ${next ? `<a class="btn pri" href="#les/${next.id}">${tje(`下一课：${next.n}. `, '', `Next: ${next.n}. `)}<span lang="ja">${esc(next.ja)}</span></a>` : ''}</p>`
+          : `<p class="small muted">${tje('错的题对应的课再看一看，然后再来。', '', 'Look back at the lessons you missed, then try again.')} <a href="#les/${rid}">${tje('回到复习', '', 'Back to the review')}</a></p>` });
+    } }), 0);
+    return host;
+  }
+  const p = h(`<section class="panel les-page">${back}
+    <div class="les-head"><span class="les-big-n">↻</span><div><h2>${t}</h2><div class="muted">${tje('把这 5 课学过的东西混在一起练一遍', '', 'Mix together everything from these five lessons')}</div></div></div>
+    <section class="les-step"><div class="les-step-h"><span class="les-step-n">1</span><h3>${tje('单词', '単語', 'Words')}</h3></div>
+      <p class="small muted">${tje(`这 5 课的核心词一共 ${core.length} 个，打乱顺序过一遍单词卡。`, '', `${core.length} core words from these lessons, shuffled into one flashcard deck.`)}</p>
+      <button class="btn" type="button" data-rvcards>${tje(`单词卡（${core.length} 张）`, '', `Flashcards (${core.length})`)}</button></section>
+    <section class="les-step"><div class="les-step-h"><span class="les-step-n">2</span><h3>${tje('语法一览', '文法まとめ', 'Grammar at a glance')}</h3></div>
+      <div class="les-rvg">${gs.map(([l, g]) => { const r = (l.gx[g.id] || [])[0]; return `<div class="les-g"><div class="les-g-h"><b lang="ja">${esc(g.p)}</b><span class="muted">${esc(g.m)}</span><a class="small" href="#les/${l.id}">${l.n}</a></div>${r ? `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi" lang="ja">${lesJp(r)}</div><div class="small muted">${esc(uiEn() ? r[4] : r[3])}</div></div>${speakBtn(r[1])}</div>` : ''}</div>`; }).join('')}</div></section>
+    <section class="les-step"><div class="les-step-h"><span class="les-step-n">3</span><h3>${tje('综合测试', '総合テスト', 'Mixed test')}</h3></div>
+      <p class="small muted">${tje('单词、语法、会话混在一起，约 15 题，答对 80% 过关。', '', 'Words, grammar and dialogue mixed, about 15 questions. 80% to pass.')}${rec.s ? ` ${tje('最好成绩', '', 'Best')}：${Math.round(rec.s * 100)}%` : ''}</p>
+      <a class="btn pri" href="#les/${rid}/quiz">${rec.at ? tje('再测一次', 'もう一度', 'Take it again') : tje('开始测试', 'テスト開始', 'Start the test')}</a></section>
+  </section>`);
+  p.querySelector('[data-rvcards]').onclick = () => { main.innerHTML = ''; const host = h('<div></div>'); main.append(host); startCards(host, shuffle(core), t, () => render()); };
+  return p;
 }
 
 // 学习页最上面的「主线课程」卡片（hub.js 调用）

@@ -849,7 +849,11 @@ function zhCourseList() {
   const box = zhLoading(); main.append(box);
   zhCourse().then(idx => {
     if (!box.isConnected) return;
-    const p = h(`<section class="panel"><h2>場面別会話</h2>
+    const mc = idx.filter(t => /^hsk\d$/.test(t.id)); idx = idx.filter(t => !/^hsk\d$/.test(t.id));   // 主线课程（HSK1–4，按语法顺序）放在最上面
+    const p = h(`<section class="panel">${mc.length ? `<h2>メインコース</h2>
+      <p class="muted">HSK1 から HSK4 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。${isMember('zh') ? '' : '各レベルの第1課は無料です。'}</p>
+      <div class="zh-arts">${mc.map(t => `<div class="zh-theme"><div class="row"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><div class="small muted">${esc(t.intro)}</div></div></div>
+        ${zhCoRow(t, t.lessons[0], 0)}${t.lessons.length > 1 ? `<details class="zh-more"><summary class="small">全 ${t.lessons.length} 課を見る</summary>${t.lessons.slice(1).map((l, i) => zhCoRow(t, l, i + 1)).join('')}</details>` : ''}</div>`).join('')}</div><h2>場面別会話</h2>` : '<h2>場面別会話</h2>'}
       <p class="muted">旅行・食事・仕事・友達づくり……。実際の場面の会話を、ネイティブの言い回しと文化の解説つきで。${isMember('zh') ? '' : '各テーマの第1課は無料、続きのレッスンはメンバー向けです。'}</p>
       ${idx.length ? `<div class="zh-arts">${idx.map(t => `<div class="zh-theme"><div class="row"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><div class="small muted">${esc(t.intro)}</div></div></div>
         ${zhCoRow(t, t.lessons[0], 0)}${t.lessons.length > 1 ? `<details class="zh-more"><summary class="small">続きのレッスン</summary>${t.lessons.slice(1).map((l, i) => zhCoRow(t, l, i + 1)).join('')}</details>` : ''}</div>`).join('')}</div>` : '<p class="muted">レッスンを準備中です。</p>'}
@@ -868,6 +872,7 @@ function zhLesson(tid, lid) {
     const l = t.lessons.find(x => x.id === lid) || t.lessons[0];
     if (!l || l.soon) { box.innerHTML = '<p class="muted">このレッスンは準備中です。</p><a class="btn" href="#zh/course">一覧へ</a>'; return; }
     const who = Object.fromEntries((l.who || []).map(w => [w.k, w]));
+    const nx = (t.lessons[t.lessons.indexOf(l) + 1]) || null;   // 次の課（会員の課は網站上にないので、会員でなければ次の課はロック画面）
     const p = h(`<article class="panel zh-article zh-lesson">
       <a class="small" href="#zh/course">← 場面別会話</a>
       <div class="row between"><span class="tag lv">${esc(l.lv || '')}</span><span class="small muted">${esc(t.title)}</span></div>
@@ -883,7 +888,9 @@ function zhLesson(tid, lid) {
       ${(l.patterns || []).length ? `<h3>文型</h3>${l.patterns.map(pt => `<div class="zh-pat"><div><b ${ZHL}>${esc(pt.p)}</b>${pt.m ? `　<span>${esc(pt.m)}</span>` : ''}</div>${pt.how ? `<div class="small zh-py" ${ZHL}>${esc(pt.how)}</div>` : ''}<p class="small">${esc(pt.ja || pt.explain || '')}</p>${(pt.eg || []).map(([zh, py, ja]) => `<div class="small zh-ex"><div class="row"><span ${ZHL}>${zhTap(zh)}</span>${zhSayBtn(zh)}</div><div class="zh-py muted">${esc(py)}</div><div class="muted">${esc(ja)}</div></div>`).join('')}</div>`).join('')}` : ''}
       ${l.context ? `<h3>場面のポイント</h3>${typeof l.context === 'string' ? `<p class="zh-memo">${esc(l.context)}</p>` : `<div class="zh-ctx">${[['ok', '◎ こう言えば伝わる'], ['ng', '△ 気をつけたいこと'], ['feel', '♡ 相手の気持ち']].filter(([k]) => l.context[k]).map(([k, t]) => `<div class="zh-memo ${k}"><b class="small">${t}</b><p>${esc(l.context[k])}</p></div>`).join('')}</div>`}` : ''}
       ${l.culture ? `<h3>文化メモ</h3><p class="zh-memo">${esc(typeof l.culture === 'string' ? l.culture : JSON.stringify(l.culture))}</p>` : ''}
+      ${(l.g || []).length ? `<p class="small">この課の文法：${l.g.map((id, k) => `<a href="#zh/grammar/${esc(id)}" ${ZHL}>${esc((l.patterns[k] || {}).p || id)}</a>`).join(' ・ ')}</p>` : ''}
       ${(l.quiz || []).length ? `<div class="row"><button class="btn pri" type="button" data-q>確認クイズ（${l.quiz.length}問）</button></div>` : ''}
+      ${nx ? `<div class="row"><a class="btn ghost" href="#zh/course/${esc(tid)}/${esc(nx.id)}">次の課：${esc(nx.title)} →</a></div>` : ''}
     </article>`);
     p.querySelector('[data-tg]').append(zhToggles(p));
     zhBindToks(p, l.gloss || {});

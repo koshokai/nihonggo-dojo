@@ -52,6 +52,7 @@ const enCoDone = (box, score, n, xp, links) => box.append(h(`<div class="feedbac
   <div class="row" style="margin-top:8px">${links}</div></div></div>`));
 
 /* ---------- 情景课程 ---------- */
+const enCoMain = t => /^(a1|a2|b1)$/.test(t.id);   // 主线课程（A1–B1，按语法顺序）；其余是情景课程
 function enCoursePage([tid, lid] = []) {
   if (tid && lid) return enCoLesson(tid, lid);
   if (tid) return enCoTheme(tid);
@@ -62,7 +63,10 @@ function enCoursePage([tid, lid] = []) {
     p.innerHTML = `<div class="row between"><h2>${'Scenario course'}</h2><a class="small" href="#en/ri">${'Back'}</a></div>
       <p class="muted">${enNat('跟着在美国生活、工作的主人公，学点餐、购物、看病、交友、上课、上班时真正会说的英语。每课一段对话，配讲解、生词、句型、文化说明和小测验。', 'アメリカで暮らし、働く主人公と一緒に、食事・買い物・病院・友達づくり・授業・仕事で本当に使う英語を学びます。各レッスンに会話、解説、単語、文型、文化メモ、確認クイズつき。')}</p>
       ${enCoMem() ? '' : `<p class="small muted">${enNat('每个主题的第 1 课免费，其余课程是会员内容。', '各テーマの第 1 課は無料。続きのレッスンはメンバー向けです。')}</p>`}
-      <div class="course-grid">${list.map(t => {
+      ${list.some(enCoMain) ? `<h3>${'Main course'}</h3><p class="small muted">${enNat('从 A1 到 B1，按语法顺序一课一课往上学：每课一段对话，带出这一课的语法、生词和小测验。每个级别第 1 课免费。', 'A1 から B1 まで、文法の順番に一課ずつ進むメインコース。各課の会話で、その課の文法・単語・確認クイズを学びます。各レベルの第 1 課は無料。')}</p>
+      <div class="course-grid">${list.filter(enCoMain).map(t => { const n = t.lessons.filter(l => l.id in S.enCourse).length; return `<a class="course-card" href="#en/course/${esc(t.id)}"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(enCoTitle(t))}</b><div class="small muted">${esc(enNat(t.intro_zh, t.intro_ja))}</div><div class="small muted">${n} / ${t.lessons.length}</div></div></a>`; }).join('')}</div>
+      <h3>${'Scenario course'}</h3>` : ''}
+      <div class="course-grid">${list.filter(t => !enCoMain(t)).map(t => {
         const n = t.lessons.filter(l => l.id in S.enCourse).length;
         return `<a class="course-card" href="#en/course/${esc(t.id)}"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(enCoTitle(t))}</b><div class="small muted">${esc(enNat(t.intro_zh, t.intro_ja))}</div>
           ${n ? `<div class="small muted"><span class="tag done">${'Started'}</span></div>` : ''}</div></a>`;
@@ -119,11 +123,13 @@ function enCoLesson(tid, lid) {
       ${(l.words || []).length ? `<h3>${'Key words'}</h3><div class="cl-words">${l.words.map(([w, z, j]) => `<div class="cl-word"><div class="row"><b lang="en">${esc(w)}</b>${sayBtn(w, 'en-US')}</div><div class="small">${esc(enNat(z, j))}</div></div>`).join('')}</div>` : ''}
       ${(l.patterns || []).length ? `<h3>${'Patterns'}</h3>${l.patterns.map(pt => `<section class="cl-pat"><div class="row"><b lang="en">${esc(pt.p)}</b></div><p class="small">${esc(enNat(pt.zh, pt.ja))}</p>
         ${(pt.ex || []).map(([e, z, j]) => `<div class="en-ex"><div class="en-ex-en" lang="en">${enTap(e)} ${sayBtn(e, 'en-US')}</div>${enTr(z, j)}</div>`).join('')}</section>`).join('')}` : ''}
+      ${(l.g || []).length ? `<p class="small cl-glinks">${'Grammar in this lesson'}: ${l.g.map((id, k) => `<a href="#en/grammar/${esc(l.lv)}" data-eng="${esc(id)}" lang="en">${esc((l.patterns[k] || {}).p || id)}</a>`).join(' · ')}</p>` : ''}
       ${ctx ? `<h3>${'When to use it'}</h3><p class="zh-memo">${esc(ctx)}</p>` : ''}
       ${cul ? `<h3>${'Culture'}</h3><div class="cl-culture">${esc(cul)}</div>` : ''}
       ${(l.quiz || []).length ? `<h3>${'Quiz'}</h3><div data-qs></div>` : ''}
       <div class="row cl-next">${next ? `<a class="btn pri" href="#en/course/${esc(tid)}/${esc(next.id)}">${'Next'}: <span lang="en">${esc(next.title_en)}</span> →</a>` : `<a class="btn pri" href="#en/course">${'More topics'} →</a>`}</div>`;
     p.prepend(enLangBar());
+    p.querySelectorAll('[data-eng]').forEach(a => { a.onclick = () => { enOpenG = a.dataset.eng; }; });   // 打开语法页并展开这一条
     // 对话：点一句听一句（每个人物用不同的声音），连续播放时跟着高亮
     const lEls = [...p.querySelectorAll('.cl-line')];
     const mark = k => lEls.forEach((el, j) => el.classList.toggle('on', j === k));

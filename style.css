@@ -2349,6 +2349,8 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .les-node.now .les-n { border-color: var(--ai); color: var(--ai); box-shadow: 0 0 0 5px var(--ai-soft); }
 .les-node.later { opacity: .62; }
 .les-t { display: grid; gap: 1px; min-width: 0; } .les-t b { font-size: 1.05rem; } .les-goal { display: none; } .les-node.now .les-goal { display: block; }
+.les-node.les-rv .les-n { border-style: dashed; font-size: 1.1rem; } .les-node.les-rv.done .les-n { border-style: solid; } .les-node.les-rv { background: var(--ai-soft); border-radius: 10px; }
+.les-rvg .les-g-h a { margin-left: auto; }
 .les-r { display: flex; gap: 4px; align-items: center; }
 .les-head { display: flex; gap: 14px; align-items: center; } .les-head h2 { margin: 0; }
 .les-big-n { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; color: #fff; background: var(--ai); flex: none; }
@@ -2370,6 +2372,16 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .les-bubble { padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: var(--bg-soft, #f4f4f7); } .les-bubble .jp { font-size: 1.08rem; line-height: 2; }
 .les-line.r .les-bubble { background: color-mix(in srgb, var(--ai) 8%, var(--surface)); }
 .les-line.on .les-bubble { outline: 2px solid var(--ai); }
+.les-line.mine .les-bubble { border: 1px dashed var(--ai); }
+.les-line.hid .les-bubble .jp { filter: blur(6px); user-select: none; }
+.les-line.hid .les-bubble .les-tr { display: block !important; color: var(--ink); }
+.les-line.hid [data-say] { visibility: hidden; }
+.les-prac { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.les-prac [data-prac-out] { margin-top: 10px; display: grid; gap: 8px; }
+.les-prac [data-prac-out]:empty { display: none; }
+.les-bubble .les-go { margin-top: 8px; display: block; }
+.les-line.hid .les-bubble .les-go { filter: none; }
+.les-blank { display: inline-block; min-width: 3em; border-bottom: 2px solid var(--ai); color: transparent; }
 .no-tr .les-tr { display: none; }
 .les-text { display: grid; gap: 6px; } .les-text h4 { margin: 6px 0 0; }
 .les-pass { font-size: 1.1rem; font-weight: 700; }
@@ -2380,3 +2392,5 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .les-lvs { margin-bottom: 10px; flex-wrap: wrap; }
 .les-lvs .chip { text-decoration: none; padding: 5px 14px; }
 .les-lvs .chip.on { background: var(--ai); color: #fff; }
+.les-mtext.hid-all .jp, .les-mtext.hid-all .les-tr { filter: blur(6px); user-select: none; }
+.les-mono, .les-read { margin-top: 14px; }

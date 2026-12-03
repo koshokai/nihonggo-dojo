@@ -740,6 +740,9 @@ const EN_UI_FORCE = {
     '动词分类・自他・音调练习': 'Verb group, verb pair and pitch practice', '变形练习页下面：判断动词是哪一类、自动词还是他动词、单词的音调是哪一型。': 'Below conjugation practice: tell which group a verb is in, whether it is transitive, and which pitch pattern a word has.',
     '罗马字': 'Romaji', '假名还不熟？在「我的 → 设置」打开罗马字，读音下面会显示 kaimasu 这样的拼写。': 'Still learning kana? Turn on romaji in Me → Settings to see spellings like kaimasu under readings.',
     '变形、动词分类、自他、音调': 'Forms, verb groups, pairs, pitch',
+    'メインコース': 'Main course', 'この課の文法：': 'Grammar in this lesson: ',
+    'HSK1 から HSK4 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。': 'From HSK1 to HSK4, one lesson at a time in grammar order. Each lesson teaches its grammar and words through a dialogue, then a check quiz.',
+    'HSK1 から HSK4 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。各レベルの第1課は無料です。': 'From HSK1 to HSK4, one lesson at a time in grammar order. Each lesson teaches its grammar and words through a dialogue, then a check quiz. The first lesson of each level is free.',
   };
   for (const k in ADD) if (!Object.prototype.hasOwnProperty.call(EN_UI, k)) EN_UI[k] = ADD[k];
   EN_UI_PAT.unshift(
@@ -751,6 +754,6 @@ const EN_UI_FORCE = {
     ['答对 {a}/{b}', '{a}/{b} correct'], ['获得 {n} 经验（首次读完）。', '+{n} XP (first read).'], ['获得 {n} 经验。', '+{n} XP.'],
     ['单词「{w}」的例句', 'Example for “{w}”'], ['单词「{w}」的例句 ›', 'Example for “{w}” ›'], ['阅读「{t}」', 'Reading: “{t}”'], ['阅读「{t}」 ›', 'Reading: “{t}” ›'],
     ['第 {n} 关通过，答对 {a} / {b}。', 'Stage {n} cleared — {a} / {b} correct.'], ['第 {n} 关通过，答对 {a} / {b}。{m} 个新词已加入单词卡。', 'Stage {n} cleared — {a} / {b} correct. {m} new words added to your cards.'],
-    ['確認クイズ（{n}問）', 'Check quiz ({n} questions)'], ['第{n}声 {m}', 'Tone {n} {m}'], ['累计答对 {n} 次', '{n} correct in total'],
+    ['確認クイズ（{n}問）', 'Check quiz ({n} questions)'], ['全 {n} 課を見る', 'See all {n} lessons'], ['次の課：{t} →', 'Next: {t} →'], ['第{n}声 {m}', 'Tone {n} {m}'], ['累计答对 {n} 次', '{n} correct in total'],
   );
 })();
