@@ -2374,4 +2374,9 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .les-text { display: grid; gap: 6px; } .les-text h4 { margin: 6px 0 0; }
 .les-pass { font-size: 1.1rem; font-weight: 700; }
 .les-page mark { background: none; color: var(--ai); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.les-step .btn.ok { background: var(--ai-soft); color: var(--ai); border-color: transparent; opacity: 1; }
+.sh-kana, .sh-due { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; text-decoration: none; color: inherit; } .sh-kana > span:nth-child(2), .sh-due > span:nth-child(2) { display: grid; gap: 2px; }
+.sh-kana { border-color: color-mix(in srgb, var(--ai) 45%, var(--line)); }
+/* 主线课程：换级别 */
+.les-lvs { margin-bottom: 10px; flex-wrap: wrap; }
+.les-lvs .chip { text-decoration: none; padding: 5px 14px; }
+.les-lvs .chip.on { background: var(--ai); color: #fff; }

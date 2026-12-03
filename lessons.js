@@ -3,11 +3,14 @@
 // 会员：N5 全部免费；N4 起第 6 课以后是会员内容（LES_FREE）。
 // 记录：S.les[课 id] = { s: 小测最好成绩（0–1）, at: 过关时间, st: { w: 1, g: 1, k: 1, d: 1 } 各步完成 }
 // 老用户：核心词大多已经在单词卡里背过（r > 0）、本课语法也学过的，算「已掌握」（不用从头来，也可以直接做小测过关）。
-const LES_LEVELS = ['N5'];                 // 已经做好的级别
-const LES_FREE = { N5: 99, N4: 5 };        // 每级前几课免费
+const LES_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];   // 已经做好的级别（做好一级就加进来）
+const LES_FREE = { N5: 99, N4: 5, N3: 1, N2: 1, N1: 1 };   // 每级前几课免费（N3 以上第 1 课是试学）
 const LES = {}, LES_P = {};
-const lesLoad = L => LES[L] ? Promise.resolve(LES[L]) : (LES_P[L] = LES_P[L] || (typeof fetchJsonRetry === 'function' ? fetchJsonRetry(`lang/ja-lessons-${L}.json`) : fetch(`lang/ja-lessons-${L}.json`).then(r => r.json()))
-  .then(d => { if (!d) throw new Error('no lessons'); LES[L] = d; return d; }).catch(e => { delete LES_P[L]; throw e; }));
+// 公开文件：免费的课是完整的，会员的课只有目录（lock）。会员再从服务器取完整版（memberData，私有仓库 dist/ja-lessons-N4.json）
+const lesKey = L => L + (typeof isMember === 'function' && isMember('ja') ? '+' : '');
+const lesLoad = L => { const k = lesKey(L); return LES[k] ? Promise.resolve(LES[k]) : (LES_P[k] = LES_P[k] || (typeof fetchJsonRetry === 'function' ? fetchJsonRetry(`lang/ja-lessons-${L}.json`) : fetch(`lang/ja-lessons-${L}.json`).then(r => r.json()))
+  .then(d => { if (!d) throw new Error('no lessons'); return d.lessons.some(l => l.lock) && k.endsWith('+') && typeof memberData === 'function' ? memberData('ja', `ja-lessons-${L}.json`).then(full => full || d).catch(() => d) : d; })
+  .then(d => { LES[k] = LES[L] = d; return d; }).catch(e => { delete LES_P[k]; throw e; })); };
 const lesRec = id => ((S.les = S.les || {})[id] = S.les[id] || { s: 0, at: 0, st: {} });
 const lesPassed = id => !!((S.les || {})[id] || {}).at;
 const lesLv = () => LES_LEVELS.includes(S.level) ? S.level : LES_LEVELS[0];
@@ -27,7 +30,7 @@ const lesNext = d => d.lessons.find(l => !lesDone(l)) || null;
 
 function viewLes(arg = '') {
   const id = String(arg || '');
-  const L = /^N\d-/.test(id) ? id.split('-')[0] : lesLv();
+  const L = /^N\d(-|$)/.test(id) ? id.slice(0, 2) : lesLv();   // #les/N3 = N3 的课程地图
   const hold = h('<section class="panel"><div class="skel" role="status"><i></i><i></i><i></i></div></section>'); main.append(hold);
   lesLoad(L).then(d => {
     if (!hold.isConnected) return;
@@ -43,11 +46,12 @@ function lesMap(d) {
   const top = h(`<section class="panel les-hero">
     <div class="eyebrow">${tje('主线课程', 'メインコース', 'Main course')} · ${d.lv}</div>
     <h2>${tje(`${d.lv} 全 ${d.lessons.length} 课`, '', `${d.lv} in ${d.lessons.length} lessons`)}</h2>
-    <p class="small">${tje('从第 1 课开始，一课一课往下学：每课十几个新词、一两个语法、几个汉字，再用一段会话把它们串起来。每课只用到前面学过的东西，过关以后解锁下一课。', '', 'Go lesson by lesson: each one adds a dozen-plus words, a grammar point or two and a few kanji, then ties them together in a dialogue. Every lesson only uses what came before, and passing unlocks the next one.')}</p>
+    <p class="small">${tje('从第 1 课开始，一课一课往下学：每课一批新词、一两个语法、几个汉字，再用会话（高级别还有短文）把它们串起来。每课只用到前面学过的东西，过关以后解锁下一课。', '', 'Go lesson by lesson: each one adds a set of new words, a grammar point or two and a few kanji, then ties them together in a dialogue (plus a short text at higher levels). Every lesson only uses what came before, and passing unlocks the next one.')}</p>
     <div class="row between les-prog"><span class="small muted">${tje(`已完成 ${done} / ${d.lessons.length}`, '', `${done} / ${d.lessons.length} done`)}</span><div class="bar"><i style="width:${Math.round(done / d.lessons.length * 100)}%"></i></div></div>
     ${next ? `<a class="btn pri big" href="#les/${next.id}">${done ? tje('继续', '続き', 'Continue') : tje('开始第 1 课', '第 1 課から', 'Start lesson 1')}：${next.n}. <span lang="ja">${esc(next.ja)}</span></a>` : `<p><b>${tje(`${d.lv} 的课程全部完成了！`, '', `You finished every ${d.lv} lesson!`)}</b> <a href="#path/${d.lv}">${tje('去做毕业测试 →', '', 'Take the graduation test →')}</a></p>`}
     ${LES_LEVELS.includes(S.level) ? '' : `<p class="small muted">${tje(`你现在的级别是 ${S.level}。主线课程目前只有 ${LES_LEVELS.join('、')}，其他级别正在制作；可以先在这里打好基础。`, '', `Your level is ${S.level}. The main course currently covers ${LES_LEVELS.join(', ')}; other levels are on the way.`)}</p>`}
   </section>`);
+  top.prepend(h(`<div class="chips les-lvs" role="tablist">${LES_LEVELS.map(x => `<a class="chip${x === d.lv ? ' on' : ''}" role="tab" aria-selected="${x === d.lv}" href="#les/${x}">${x}</a>`).join('')}</div>`));   // 换级别看课程
   f.append(top);
   const map = h('<section class="panel les-map"></section>');
   let reached = true;
@@ -69,9 +73,10 @@ const lesWord = id => { const v = ITEMS[id]; return v ? `<div class="les-word"><
 const lesJp = ([s, kana, furi]) => { const a = s.indexOf('['), plain = s.replace(/[[\]]/g, ''), b = a < 0 ? -1 : s.indexOf(']') - 1; return furi ? furiHTML(plain, furi, a, b) : esc(plain); };
 function lesPage(d, l) {
   const i = d.lessons.indexOf(l), prev = d.lessons[i - 1], next = d.lessons[i + 1], rec = lesRec(l.id);
-  const head = `<a class="small" href="#les">← ${tje('课程地图', 'コース一覧', 'Course map')}</a>
+  const head = `<a class="small" href="#les/${d.lv}">← ${tje('课程地图', 'コース一覧', 'Course map')}</a>
     <div class="les-head"><span class="les-big-n">${l.n}</span><div><h2 lang="ja">${esc(l.ja)}</h2><div class="muted">${esc(lesL(l.zh, l.en))}</div></div></div>
     <p class="les-goalbox">🎯 ${esc(lesL(l.goal_zh, l.goal_en))}</p>`;
+  if (lesOpen(l) && !l.dialog) return h(`<section class="panel les-page">${head}<p class="muted">${tje('这一课的内容还没下载下来，请联网后再打开。', '', 'This lesson hasn\'t downloaded yet. Please connect to the internet and try again.')}</p></section>`);
   if (!lesOpen(l)) return h(`<section class="panel les-page">${head}<div class="wb-locked"><p><b>${tje(`${l.id.split('-')[0]} 第 ${LES_FREE[l.id.split('-')[0]] + 1} 课以后是会员内容`, '', `Lessons from ${LES_FREE[l.id.split('-')[0]] + 1} on are for members`)}</b></p><a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div></section>`);
   if (prev && !lesDone(prev) && !rec.at && !rec.peek) {   // 跳着学：提醒一下（可以直接测试过关）
     const p = h(`<section class="panel les-page">${head}
@@ -95,7 +100,7 @@ function lesPage(d, l) {
     ${step('w', 1, tje('新词', '新しい言葉', 'New words'), `<div class="les-words">${l.core.map(lesWord).join('')}</div>
       ${l.more.length ? `<details class="les-more"><summary>${tje(`补充词 ${l.more.length} 个（可选）`, '', `${l.more.length} extra words (optional)`)}</summary><div class="les-words">${l.more.map(lesWord).join('')}</div></details>` : ''}
       <button class="btn pri" type="button" data-cards>${tje(`用单词卡记住这些词（${l.core.length} 张）`, '', `Learn them with flashcards (${l.core.length})`)}</button>`, st.w)}
-    ${gItems.length ? step('g', 2, tje('语法', '文法', 'Grammar'), gHTML + `<button class="btn pri" type="button" data-done="g">${tje('看懂了，下一步', 'わかった、次へ', 'Got it, next')}</button>`, st.g) : ''}
+    ${gItems.length ? step('g', 2, tje('语法', '文法', 'Grammar'), gHTML, st.g) : ''}
     ${l.k.length ? step('k', 3, tje('汉字', '漢字', 'Kanji'), `<p class="small muted">${tje('点一个字：笔顺动画、读音、用到它的词，还能写一写。', '', 'Tap a kanji for stroke order, readings, words that use it, and writing practice.')}</p><div class="les-kanji">${l.k.map(k => `<button type="button" class="les-kj" data-kj="${esc(k)}" lang="ja">${esc(k)}</button>`).join('')}</div>`, st.k) : ''}
     ${step('d', 4, tje('会话', '会話', 'Dialogue'), `<p class="small muted">${esc(lesL(l.dialog.scene_zh, l.dialog.scene_en))}</p>
       <div class="row"><button class="btn" type="button" data-play>▶ ${tje('播放全部', 'すべて再生', 'Play all')}</button><button class="btn ghost" type="button" data-tr>${tje('隐藏翻译', '訳を隠す', 'Hide translation')}</button></div>
@@ -104,7 +109,10 @@ function lesPage(d, l) {
     <div class="row between wb-nav">${prev ? `<a class="btn ghost" href="#les/${prev.id}">← ${prev.n}</a>` : '<span></span>'}${next ? `<a class="btn ghost" href="#les/${next.id}">${next.n} <span lang="ja">${esc(next.ja)}</span> →</a>` : ''}</div>
   </section>`);
   // 每个角色用自己的声音（index-lessons.json，key「v声音:假名」）；还没有的句子用默认声音
-  if (typeof audioIdx === 'function') audioIdx('lessons').then(() => p.querySelectorAll('.les-line[data-v]').forEach(r => { if (AUDIO_IDX[r.dataset.v]) r.querySelector('[data-say]').dataset.say = r.dataset.v; })).catch(() => {});
+  const swapV = () => p.querySelectorAll('.les-line[data-v]').forEach(r => { if (AUDIO_IDX[r.dataset.v]) r.querySelector('[data-say]').dataset.say = r.dataset.v; });
+  if (typeof audioIdx === 'function') audioIdx('lessons').then(swapV).catch(() => {});
+  // 会员的课：录音在私有存储（audio/ja-lessons.json），取好临时播放地址
+  if (!lesFree(l) && typeof memberAudioKeys === 'function') memberAudioKeys('ja', 'ja-lessons', [...p.querySelectorAll('.les-line[data-v]')].map(r => r.dataset.v).concat([...p.querySelectorAll('[data-say]')].map(b => b.dataset.say))).then(swapV).catch(() => {});
   // 完成一步：编号变 ✓、按钮变成「已完成」，滚到下一步
   const mark = (k, btn) => {
     rec.st[k] = 1; save();
@@ -117,7 +125,9 @@ function lesPage(d, l) {
   const rev = p.querySelector('[data-rev]');
   if (rev) rev.onclick = () => { main.innerHTML = ''; const host = h('<div></div>'); main.append(host); startCards(host, due.map(v => v.id), tje('复习', '復習', 'Review'), () => render()); };
   p.querySelector('[data-cards]').onclick = () => { mark('w'); main.innerHTML = ''; const host = h('<div></div>'); main.append(host); startCards(host, l.core.filter(id => ITEMS[id] && ITEMS[id].q), `${l.n}. ${l.ja}`, () => render()); };
-  p.querySelectorAll('[data-done]').forEach(b => { if (st[b.dataset.done]) { b.textContent = '✓ ' + tje('看懂了', 'わかった', 'Got it'); b.disabled = true; b.classList.add('ok'); } b.onclick = () => mark(b.dataset.done, b); });
+  // 语法：滚到最后一个例句（看过了）就算这一步完成，不用再点按钮
+  const gLast = [...p.querySelectorAll('[data-step="g"] .ex')].pop();
+  if (gLast && !st.g && typeof IntersectionObserver === 'function') { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); mark('g'); } }, { threshold: 0.6 }); io.observe(gLast); }
   p.querySelectorAll('[data-kj]').forEach(b => { b.onclick = () => { if (typeof kanjiSheet === 'function') kanjiSheet(b.dataset.kj); const all = [...p.querySelectorAll('[data-kj]')]; b.classList.add('seen'); if (all.every(x => x.classList.contains('seen'))) mark('k'); }; });
   p.querySelector('[data-tr]').onclick = e => { const box = p.querySelector('[data-step="d"]'); box.classList.toggle('no-tr'); e.target.textContent = box.classList.contains('no-tr') ? tje('显示翻译', '訳を表示', 'Show translation') : tje('隐藏翻译', '訳を隠す', 'Hide translation'); };
   // 播放全部：一句接一句（每句放完再放下一句）
@@ -142,7 +152,7 @@ function lesPage(d, l) {
 
 /* ---------- 小测 ---------- */
 function lesQuiz(d, l) {
-  if (!lesOpen(l)) { location.replace(`#les/${l.id}`); return h('<div></div>'); }
+  if (!lesOpen(l) || !l.dialog) { location.replace(`#les/${l.id}`); return h('<div></div>'); }
   const qs = [];
   const words = shuffle(l.core.map(id => ITEMS[id]).filter(v => v && v.q)).slice(0, 5);
   for (const v of words) qs.push(qVocab(v, sample(['reading', 'meaning', 'word'], 1)[0]));

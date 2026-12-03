@@ -46,45 +46,46 @@ function hubSection(title, cls, items, kind, into) {
 }
 
 function studyHubJa() {
+  // 三层：① 主线课程（一课一课往下学）② 专项练习（单项练熟）③ 资料库（随时查、随便看）
   const T = (zh, ja) => tj(zh, ja), L = S.level, frag = document.createDocumentFragment();
-  if (typeof lesHubCard === 'function') frag.append(lesHubCard());   // 主线课程（lessons.js）放在最上面
-  frag.append(hubContinue('ja'));
-  // 基础：本级的进度
   const ratio = (list, f) => list.length ? list.filter(f).length / list.length : 0;
   const wp = ratio(VOCAB[L], learned), gp = ratio(GRAM[L], g => ptGramDone('ja', g)), kp = ratio(KANJI[L] || [], k => ((S.srs || {})[k.id] || {}).r > 0), kana = Math.min(1, (S.kanaRight || 0) / 80);
-  const base = [
-    { ic: '词', t: T('单词', '単語'), href: '#vocab', p: wp, sub: `${L} · ${hubPct(wp)}%`, done: wp >= 1 },
-    { ic: '文', t: T('语法', '文法'), href: '#grammar', p: gp, sub: `${L} · ${hubPct(gp)}%`, done: gp >= 1 },
-    { ic: '漢', t: T('汉字', '漢字'), href: '#kanji', p: kp, sub: `${L} · ${hubPct(kp)}%`, done: kp >= 1 },
-    { ic: 'あ', t: T('假名', 'かな'), href: '#kana', p: kana >= 1 ? null : kana, sub: kana >= 1 ? T('✓ 已掌握', '✓ マスター') : T('五十音 · ', '五十音・') + hubPct(kana) + '%', done: kana >= 1 }
-  ];
-  // 零基础（N5、假名还不熟）假名排第一；学完的排到后面
-  if (L === 'N5' && kana < 1) base.unshift(base.pop());
-  base.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
-  frag.append(hubSection(T('基础', '基礎'), 'g-base', base, 'tiles'));
-  // 练习
-  const ns = typeof nextStage === 'function' ? nextStage(L) : 1;
-  // 专题：构词（wordbuild.js，会员内容）
-  const wbn = Object.keys(S.wb || {}).length;
-  frag.append(h(`<a class="panel wb-feature" href="#wb"><div class="eyebrow">${tje('专题', '特集', 'Topic')} ${typeof vipTag === 'function' ? vipTag('inl') : ''}</div>
-    <div class="wb-feature-t"><b lang="ja">ことばの組み立て</b><span class="small muted">${tje('构词专题：复合动词 · 后缀 · 口语缩约', '複合動詞・接尾語・縮約形', 'Word building: compound verbs, suffixes, casual contractions')}</span></div>
-    <div class="wb-demo sm" lang="ja" aria-hidden="true"><span>使い</span><i>＋</i><span class="wb-suf">やすい</span><i>·</i><span>食べ</span><i>＋</i><span class="wb-suf">切れない</span><i>·</i><span>やっ</span><i>＋</i><span class="wb-suf">とく</span></div>
-    ${wbn ? `<span class="small muted">${tje(`已学 ${wbn} 条`, `${wbn} 項目 学習済み`, `${wbn} learned`)}</span>` : ''}</a>`));
-  const more = h('<section class="panel sh-sec sh-more"></section>');
-  frag.append(more);
-  hubSection(T('练习', '練習'), 'g-prac', [
+  const course = typeof LES_LEVELS !== 'undefined' && LES_LEVELS.includes(L);
+  // 假名还不熟：第 1 课默认已经认识假名，先提示学五十音
+  if (L === 'N5' && kana < 1) frag.append(h(`<a class="panel sh-kana" href="#kana"><span class="sh-ic" lang="ja">あ</span><span><b>${tje('第 0 步：先认全五十音', 'ステップ 0：五十音から', 'Step 0: learn kana first')}</b><span class="small muted">${tje(`课程从第 1 课起都用假名。平假名、片假名 · 已掌握 ${hubPct(kana)}%`, `ひらがな・カタカナ · ${hubPct(kana)}%`, `Lessons use kana from lesson 1. Hiragana and katakana · ${hubPct(kana)}%`)}</span></span><span class="sh-go">›</span></a>`));
+  // ① 主线课程（有课程的级别）；还没有课程的级别仍然用原来的学习路线
+  if (course && typeof lesHubCard === 'function') frag.append(lesHubCard());
+  if (!course) frag.append(hubContinue('ja'));
+  // 今天要复习的单词卡
+  const due = typeof dueList === 'function' ? dueList(LEVELS).length : 0;
+  if (due) { const r = h(`<a class="panel sh-due" href="#vocab"><span class="sh-ic" lang="ja">復</span><span><b>${tje(`今天要复习 ${due} 个词`, `今日の復習 ${due} 語`, `${due} words to review today`)}</b><span class="small muted">${tje('间隔复习：快忘的时候再见一次，记得最牢', '忘れかけた頃にもう一度。いちばん定着します', 'Spaced review: see each word again just before you forget it')}</span></span><span class="sh-go">›</span></a>`); frag.append(r); }
+  // ② 专项练习
+  const ns = typeof nextStage === 'function' ? nextStage(L) : 1, wbn = Object.keys(S.wb || {}).length;
+  const prac = h('<section class="panel sh-sec sh-more"></section>');
+  frag.append(prac);
+  hubSection(tje('专项练习', '練習', 'Skill practice'), 'g-prac', [
+    { ic: '漢', t: T('汉字', '漢字'), href: '#kanji', sub: tje(`笔顺、读音、写一写 · ${L} ${hubPct(kp)}%`, `書き順・読み・書き取り · ${L} ${hubPct(kp)}%`, `Stroke order, readings, writing · ${L} ${hubPct(kp)}%`) },
+    { ic: '変', t: T('变形练习', '活用練習'), href: '#conj', sub: tje('动词、形容词的变形；动词分类、自他、音调', '動詞・形容詞の活用、グループ・自他・アクセント', 'Verb and adjective forms; verb groups, verb pairs, pitch') },
+    { ic: '組', t: tje('构词专题', '構成語の特集', 'Word building'), href: '#wb', sub: tje(`食べ切れない、使いやすい、やっとく${wbn ? ` · 已学 ${wbn}` : ''}`, '複合動詞・接尾語・縮約形', `食べ切れない, 使いやすい, やっとく${wbn ? ` · ${wbn} learned` : ''}`), tag: 'VIP' },
     { ic: '関', t: T('闯关', 'ステージ'), href: '#game', sub: T('每关一组新词，3 条命', '1 ステージ 1 セット、ライフ 3 つ'), tag: T(`第 ${ns} 关`, `ステージ ${ns}`) },
-    { ic: '変', t: T('变形练习', '活用練習'), href: '#conj', sub: T('动词、形容词的各种变形', '動詞・形容詞の活用') },
     { ic: '訳', t: T('翻译练习', '翻訳練習'), href: '#trans', sub: T('中日互译，自己打分', '日中翻訳、自己採点') },
     { ic: '戦', t: T('对战', '対戦'), href: '#duel', sub: T('和在线的人比单词速答', 'オンラインで単語の早押し') }
-  ], 'rows', more);
-  // 场景：N5、N4 课程在前，N3 以上商务在前
+  ], 'rows', prac);
+  // ③ 资料库
+  const lib = h('<section class="panel sh-sec sh-more"></section>');
+  frag.append(lib);
   const cn = Object.keys(S.course || {}).length;
-  const course = { ic: '课', t: T('情景课程', 'シーン別レッスン'), href: '#course', sub: T('校园、打工、职场、生活……真实场景的会话', '学校・バイト・職場・生活…本物の場面の会話'), tag: cn ? T(`已学 ${cn} 课`, `${cn} 課 学習済み`) : '' };
-  const biz = { ic: '商', t: T('商务日语', 'ビジネス日本語'), href: '#biz', sub: T('敬语、邮件、会议', '敬語・メール・会議') };
-  const anime = { ic: '劇', t: T('动漫·日剧台词', 'アニメ・ドラマのセリフ'), href: '#anime', sub: T('名台词和生活里的用法', '名セリフと日常での使い方') };
-  hubSection(T('场景', '場面'), 'g-scene', ['N5', 'N4'].includes(L) ? [course, anime, biz] : [biz, course, anime], 'rows', more);
-  // 工具
+  hubSection(tje('资料库', 'ライブラリ', 'Library'), 'g-lib', [
+    { ic: '词', t: tje('单词表', '単語リスト', 'Word list'), href: '#vocab', sub: `${L} · ${hubPct(wp)}% · ${tje('单词卡、例句、导出', '単語カード・例文', 'Flashcards, examples, export')}` },
+    { ic: '文', t: tje('语法表', '文法リスト', 'Grammar list'), href: '#grammar', sub: `${L} · ${hubPct(gp)}% · ${tje('句型、例句、填空', '文型・例文・穴埋め', 'Patterns, examples, fill-in')}` },
+    ...(course ? [] : [{ ic: '課', t: tje('N5 主线课程', 'N5 メインコース', 'N5 main course'), href: '#les', sub: tje('25 课，从头打基础或复习', '全 25 課、基礎の復習に', '25 lessons, for basics or review') }]),
+    ...(L === 'N5' && kana >= 1 ? [{ ic: 'あ', t: T('假名', 'かな'), href: '#kana', sub: tje('五十音表和测验', '五十音表とクイズ', 'Kana chart and quizzes') }] : []),
+    { ic: '课', t: T('情景课程', 'シーン別レッスン'), href: '#course', sub: T('校园、打工、职场、生活……真实场景的会话', '学校・バイト・職場・生活…本物の場面の会話'), tag: cn ? T(`已学 ${cn} 课`, `${cn} 課 学習済み`) : '' },
+    { ic: '劇', t: T('动漫·日剧台词', 'アニメ・ドラマのセリフ'), href: '#anime', sub: T('名台词和生活里的用法', '名セリフと日常での使い方') },
+    { ic: '商', t: T('商务日语', 'ビジネス日本語'), href: '#biz', sub: T('敬语、邮件、会议', '敬語・メール・会議') }
+  ], 'rows', lib);
+  if (course) hubSection(tje('按级别的路线和阶段测试', 'ロードマップ', 'Level roadmap and stage tests'), 'g-road', [
+    { ic: '路', t: tje(`${L} 学习路线`, `${L} ロードマップ`, `${L} roadmap`), href: `#path/${L}`, sub: tje('按单元的阶段测试和毕业测试', 'ステージテストと卒業テスト', 'Stage tests and the graduation test') }], 'rows', lib);
   const tools = [['#dict', '🔍', T('词典', '辞書')], ['#fav', '★', T('收藏', 'お気に入り')], ['#me/weak', '弱', T('我的弱项', '弱点ノート')], ['#check', '測', T('水平测试', 'レベルチェック')], ['#buddy', '伴', T('学习伙伴', '学習仲間')]];
   frag.append(h(`<section class="panel sh-tools"><h3>${T('工具', 'ツール')}</h3><div class="sh-tool-row">${tools.map(([href, ic, t]) => `<a class="sh-tool" href="${href}"><span class="sh-ic" lang="ja">${esc(ic)}</span><span class="small">${esc(t)}</span></a>`).join('')}</div></section>`));
   return frag;
