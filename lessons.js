@@ -308,8 +308,26 @@ function lesQuiz(d, l) {
     quizSummary(host, r, { title, again: () => { main.innerHTML = ''; viewLes(`${l.id}/quiz`); },
       extraHTML: pass ? `<p class="les-pass">🎉 ${tje('过关！', '合格！', 'Passed!')} ${next ? `<a class="btn pri" href="#les/${next.id}">${tje(`下一课：${next.n}. `, '', `Next: ${next.n}. `)}<span lang="ja">${esc(next.ja)}</span></a>` : `<a class="btn pri" href="#path/${d.lv}">${tje('去做毕业测试', '', 'Take the graduation test')}</a>`}</p>`
         : `<p class="small muted">${tje('还差一点：再看一遍这一课的词和语法，然后再测。', '', 'Almost there: review this lesson\'s words and grammar, then try again.')} <a href="#les/${l.id}">${tje('回到这一课', '', 'Back to the lesson')}</a></p>` });
+    if (pass) lesNextSteps(host, l);
   } }), 0);
   return host;
+}
+
+// 过关以后的「接下来」：把这一课的词放进复习、用同级的读物和情景会话巩固（把其他板块挂到主线上）
+function lesNextSteps(host, l) {
+  const ids = l.core.filter(id => ITEMS[id] && ITEMS[id].q), lv = String(l.id).split('-')[0];
+  const box = h(`<section class="panel les-next"><h3>${tje('接下来可以做', '', 'What to do next')}</h3><div class="sh-list">
+    <a class="sh-row" href="#" data-srs><span class="sh-ic" lang="ja">復</span><span class="sh-row-t"><b>${tje(`把这一课的 ${ids.length} 个词放进复习`, '', `Add this lesson's ${ids.length} words to review`)}</b><span class="small muted">${tje('明天开始按间隔复习，忘不了', '', 'Spaced review from tomorrow, so they stick')}</span></span><span class="sh-go">›</span></a>
+    <a class="sh-row" href="#read"><span class="sh-ic" lang="ja">読</span><span class="sh-row-t"><b>${tje(`读一篇 ${lv} 的文章`, '', `Read a ${lv} article`)}</b><span class="small muted">${tje('在真实的文章里再见到学过的词和语法', '', 'Meet the words and grammar again in real text')}</span></span><span class="sh-go">›</span></a>
+    <a class="sh-row" href="#course"><span class="sh-ic" lang="ja">课</span><span class="sh-row-t"><b>${tje('用情景会话练一练', '', 'Practise in a real-life scene')}</b><span class="small muted">${tje('生活、职场、旅行……真实场景的会话', '', 'Daily life, work, travel… real conversations')}</span></span><span class="sh-go">›</span></a>
+  </div></section>`);
+  box.querySelector('[data-srs]').onclick = e => {
+    e.preventDefault(); S.srs = S.srs || {};
+    const day = Date.now() + 864e5; let n = 0;
+    ids.forEach(id => { if (!S.srs[id]) { S.srs[id] = { i: 0, e: 2.5, r: 0, due: day }; n++; } });
+    save(); const b = e.currentTarget; b.querySelector('b').textContent = tje(`已加入 ${n} 个（其余的已经在复习里）`, '', `Added ${n} (the rest were already in review)`); b.removeAttribute('data-srs'); b.onclick = ev => ev.preventDefault();
+  };
+  host.append(box);
 }
 
 /* ---------- 复习单元：每 5 课一个，把这 5 课的词、语法、会话混在一起练（不另写内容，用课里现成的） ---------- */

@@ -52,6 +52,7 @@ const enCoDone = (box, score, n, xp, links) => box.append(h(`<div class="feedbac
   <div class="row" style="margin-top:8px">${links}</div></div></div>`));
 
 /* ---------- 情景课程 ---------- */
+if (typeof nextStepsHTML === 'undefined') var nextStepsHTML = (title, rows) => `<section class="panel les-next"><h3>${esc(title)}</h3><div class="sh-list">${rows.map(([href, ic, t, sub]) => `<a class="sh-row" href="${href}"><span class="sh-ic" lang="ja">${esc(ic)}</span><span class="sh-row-t"><b>${esc(t)}</b><span class="small muted">${esc(sub)}</span></span><span class="sh-go">›</span></a>`).join('')}</div></section>`;
 const enCoMain = t => /^(a1|a2|b1)$/.test(t.id);   // 主线课程（A1–B1，按语法顺序）；其余是情景课程
 function enCoursePage([tid, lid] = []) {
   if (tid && lid) return enCoLesson(tid, lid);
@@ -152,6 +153,12 @@ function enCoLesson(tid, lid) {
       if (typeof actLog === 'function') actLog('c', 'en');
       if (xp) addXP(xp); else save();
       enCoDone(box, score, l.quiz.length, xp, `${next ? `<a class="btn pri" href="#en/course/${esc(tid)}/${esc(next.id)}">${'Next lesson'}</a>` : ''}<a class="btn" href="#en/course/${esc(tid)}">${'All lessons'}</a>`);
+      const lv = l.lv || 'A1', mainC = /^(a1|a2|b1)$/.test(tid);
+      box.append(h(nextStepsHTML(enNat('接下来可以做', '次にやること'), [
+        [`#en/words/${lv}`, '词', enNat('复习单词', '単語を復習'), enNat(`${lv} 的单词卡`, `${lv} の単語カード`)],
+        [`#en/read/${lv}`, '読', enNat(`读一篇 ${lv} 的文章`, `${lv} の読み物を読む`), enNat('在真实的文章里再见到学过的词和语法', '学んだ単語と文法に、本物の文章でもう一度出会う')],
+        mainC ? ['#en/course', '話', enNat('用情景会话练一练', '場面の会話で練習'), enNat('住房、购物、看病、工作……', '住まい・買い物・病院・仕事…')]
+          : ['#en/course', 'A', enNat('主线课程（A1–B1）', 'メインコース（A1–B1）'), enNat('按语法顺序一课一课学', '文法の順番に一課ずつ')]])));
     });
   }).catch(() => enCoFail(p, 'Scenario course'));
 }

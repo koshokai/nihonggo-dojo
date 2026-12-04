@@ -185,14 +185,15 @@ function zhWordQuiz(list, title) {
   });
   zhRunQuiz(qs, title || `${zhLevel()} 単語テスト`, 5, undefined, 'v');
 }
-function zhRunQuiz(qs, title, xpEach = 5, back, act = null) {
+function zhRunQuiz(qs, title, xpEach = 5, back, act = null, fin = null) {
   main.innerHTML = ''; const host = h('<div></div>'); main.append(host);
   runQuiz(host, qs, { title, noRecord: true, xpEach, act: act && [act, 'zh'], onDone: r => {
     if (!r) return back ? back() : render();
     // 答错的词进单词卡，今天复习
     r.res.forEach(x => { if (!x.ok && x.q.id && x.q.id.startsWith('zh|w|')) S.srs[x.q.id] = Object.assign({ i: 0, e: 2.5, r: 0 }, S.srs[x.q.id], { due: Date.now() }); });
+    if (fin) fin(r);
     save();
-    quizSummary(host, r, { title, again: () => zhRunQuiz(qs.map(q => Object.assign({}, q)), title, xpEach, back, act) });
+    quizSummary(host, r, { title, again: () => zhRunQuiz(qs.map(q => Object.assign({}, q)), title, xpEach, back, act, fin) });
   } });
 }
 
@@ -851,7 +852,7 @@ function zhArticle(id) {
 
 /* ---------- 场景会话（样课） ---------- */
 // 一課の行：会員課（lock）は会員ページへ
-const zhCoRow = (t, l, i) => `<a class="zh-art has-vip" href="${l.lock ? '#vip' : `#zh/course/${t.id}/${l.id}`}">${i ? vipTag() : ''}<div><b>${esc(l.title)}</b></div><span class="tag lv">${esc(l.lv || '')}</span></a>`;
+const zhCoRow = (t, l, i) => `<a class="zh-art has-vip" href="${l.lock ? '#vip' : `#zh/course/${t.id}/${l.id}`}">${i ? vipTag() : ''}<div><b>${esc(l.title)}</b></div>${(S.zhCourse || {})[l.id] != null ? '<span class="tag done">✓</span>' : ''}<span class="tag lv">${esc(l.lv || '')}</span></a>`;
 function zhCourseList() {
   const box = zhLoading(); main.append(box);
   zhCourse().then(idx => {
@@ -868,6 +869,8 @@ function zhCourseList() {
     box.replaceWith(p);
   }).catch(() => zhFail(box));
 }
+// 课后的「接下来可以做」（中文、英语课程共用）
+if (typeof nextStepsHTML === 'undefined') var nextStepsHTML = (title, rows) => `<section class="panel les-next"><h3>${esc(title)}</h3><div class="sh-list">${rows.map(([href, ic, t, sub]) => `<a class="sh-row" href="${href}"><span class="sh-ic" lang="ja">${esc(ic)}</span><span class="sh-row-t"><b>${esc(t)}</b><span class="small muted">${esc(sub)}</span></span><span class="sh-go">›</span></a>`).join('')}</div></section>`;
 function zhLesson(tid, lid) {
   const box = zhLoading(); main.append(box);
   zhTheme(tid).then(t => {
@@ -902,7 +905,16 @@ function zhLesson(tid, lid) {
     p.querySelector('[data-tg]').append(zhToggles(p));
     zhBindToks(p, l.gloss || {});
     const qb = p.querySelector('[data-q]');
-    if (qb) qb.onclick = () => zhRunQuiz(l.quiz.map(q => ({ kind: 'meaning', options: q.opts || q.options, answer: q.a != null ? q.a : q.answer, explain: q.why ? esc(q.why) : '', prompt: `<div class="eyebrow">${esc(l.title)}</div><div class="duel-m">${esc(q.q)}</div>` })), l.title, 10, () => go(`zh/course/${tid}/${l.id}`), 'c');
+    if (qb) qb.onclick = () => zhRunQuiz(l.quiz.map(q => ({ kind: 'meaning', options: q.opts || q.options, answer: q.a != null ? q.a : q.answer, explain: q.why ? esc(q.why) : '', prompt: `<div class="eyebrow">${esc(l.title)}</div><div class="duel-m">${esc(q.q)}</div>` })), l.title, 10, () => go(`zh/course/${tid}/${l.id}`), 'c', r => {
+      S.zhCourse = S.zhCourse || {}; S.zhCourse[l.id] = Math.max(S.zhCourse[l.id] || 0, r.res.filter(x => x.ok).length);
+      const J = (ja, en) => uiEn() ? en : ja, main1 = /^hsk\d$/.test(tid), lv = l.lv || '';
+      setTimeout(() => main.append(h(nextStepsHTML(J('次にやること', 'What to do next'), [
+        ...(nx ? [[nx.lock && !isMember('zh') ? '#vip' : `#zh/course/${tid}/${nx.id}`, '次', J(`次の課：${nx.title}`, `Next lesson: ${nx.title}`), J('同じコースの続き', 'Continue this course')]] : []),
+        ['#zh/words', '词', J('単語帳で復習', 'Review in Words'), J(`${lv} の単語をカードで`, `${lv} words with flashcards`)],
+        ['#zh/read', '読', J('読み物を一つ読む', 'Read a short article'), J('学んだ単語と文法に、本物の文章でもう一度出会う', 'Meet the words and grammar again in real text')],
+        main1 ? ['#zh/course', '话', J('場面別会話で練習', 'Practise a real-life scene'), J('住まい・買い物・旅行・仕事…', 'Housing, shopping, travel, work…')]
+          : ['#zh/course', '一', J('メインコース（HSK1–4）', 'Main course (HSK 1–4)'), J('文法の順番に一課ずつ', 'One lesson at a time, in grammar order')]]))), 0);
+    });
     box.replaceWith(p);
   }).catch(() => zhFail(box));
 }

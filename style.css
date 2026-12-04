@@ -2394,3 +2394,12 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .les-lvs .chip.on { background: var(--ai); color: #fff; }
 .les-mtext.hid-all .jp, .les-mtext.hid-all .les-tr { filter: blur(6px); user-select: none; }
 .les-mono, .les-read { margin-top: 14px; }
+/* 「学习」页：折叠分组（更多练习、游戏） */
+.sh-fold > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.sh-fold > summary::-webkit-details-marker { display: none; }
+.sh-fold > summary h3 { margin: 0; flex: 1; }
+.sh-fold > summary::after { content: '›'; font-size: 20px; color: var(--muted); transition: transform .2s; }
+.sh-fold[open] > summary::after { transform: rotate(90deg); }
+.sh-fold[open] > summary { margin-bottom: 8px; }
+.les-next { margin-top: 12px; }
+.les-next h3 { margin: 0 0 6px; }
