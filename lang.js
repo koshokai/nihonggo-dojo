@@ -638,7 +638,7 @@ function applyTrack(view) {
   buildNav(tr, view);
   if (typeof enUiStart === 'function') enUiStart();   // 英语母语的用户：界面文字换成英语（i18n.js）
 }
-// 导航只有 5 个主栏目：今天 / 学习 / 阅读听力 / 考试 / 我的（手机上固定在底部）。其余栏目在「学习」「阅读听力」分组页里
+// 导航只有 4 个主栏目：今天 / 学习 / 阅读听力 / 我的（手机上固定在底部）。考试（模拟考、阶段测试、水平测试）在「学习」页里
 const NAV_ICON = {
   home: '<path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/>',
   study: '<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h6z"/>',
@@ -648,9 +648,9 @@ const NAV_ICON = {
   me: '<path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.5-9 6v2h18v-2c0-3.5-4-6-9-6z"/>'
 };
 // 英语：单词、定级在「单词」；语法、阅读、听力都在「阅读听力」的总页里
-const EN_NAV = { home: 'home', words: 'study', placement: 'study', abc: 'study', dict: 'study', path: 'ri', ri: 'ri', study: 'ri', grammar: 'ri', read: 'ri', listen: 'ri', dictation: 'ri', trans: 'ri', course: 'ri', biz: 'ri', exam: 'exam' };
+const EN_NAV = { home: 'home', words: 'study', placement: 'study', abc: 'study', dict: 'study', path: 'ri', ri: 'ri', study: 'ri', grammar: 'ri', read: 'ri', listen: 'ri', dictation: 'ri', trans: 'ri', course: 'ri', biz: 'ri', exam: 'ri' };
 const NAV_GROUP = { vip: 'me', fav: 'me', calendar: 'me', offline: 'me', duel: 'study', commute: 'ri', home: 'home', study: 'study', game: 'study', kana: 'study', vocab: 'study', kanji: 'study', grammar: 'study', dict: 'study', biz: 'study',
-  abc: 'study', words: 'study', phrases: 'study', levels: 'study', quotes: 'study', course: 'study', duel: 'study', buddy: 'me', anime: 'study', trans: 'study', conj: 'study', placement: 'study', dictation: 'ri', ri: 'ri', read: 'ri', listen: 'ri', exam: 'exam', me: 'me' };
+  abc: 'study', words: 'study', phrases: 'study', levels: 'study', quotes: 'study', course: 'study', duel: 'study', buddy: 'me', anime: 'study', trans: 'study', conj: 'study', placement: 'study', dictation: 'ri', ri: 'ri', read: 'ri', listen: 'ri', exam: 'study', me: 'me' };
 const NAV_MOBILE = matchMedia('(max-width: 800px)');
 // 顶栏有毛玻璃效果（backdrop-filter），里面的 position: fixed 不会贴到屏幕底部，所以手机上把导航移到 body 末尾
 function placeNav() {
@@ -664,18 +664,48 @@ function buildNav(tr, view) {
   placeNav();
   const sub = (location.hash.slice(1).split('/')[1]) || '';
   // 三种语言共用的页面（收藏、会员、对战、通勤听力等）：亮对应的栏目，不亮「今天」
-  const SHARED = { vip: 'me', fav: 'me', calendar: 'me', offline: 'me', buddy: 'me', duel: 'study', commute: 'ri', check: 'exam', diag: 'me', path: 'study' };
+  const SHARED = { vip: 'me', fav: 'me', calendar: 'me', offline: 'me', buddy: 'me', duel: 'study', commute: 'ri', check: tr === 'en' ? 'ri' : 'study', diag: 'me', path: tr === 'en' ? 'ri' : 'study' };
   const cur = view === 'me' ? 'me' : SHARED[view] ? SHARED[view] : tr === 'ja' ? NAV_GROUP[view] || 'home' : tr === 'zh' ? ZH_NAV[sub.split('/')[0] || 'home'] || 'home' : tr === 'en' ? EN_NAV[sub.split('/')[0] || 'home'] || 'home' : NAV_GROUP[sub || 'home'] || 'home';
   const base = tr === 'ja' ? '#' : `#${tr}/`;
   const items = tr === 'en'
-    ? [['home', 'Today', '#en'], ['study', 'Words', '#en/words'], ['ri', 'Learn', '#en/ri'], ['exam', 'Tests', '#en/exam'], ['me', 'Me', '#me']]   // 英语板块的导航用英语
+    ? [['home', 'Today', '#en'], ['study', 'Words', '#en/words'], ['ri', 'Learn', '#en/ri'], ['me', 'Me', '#me']]   // 英语板块的导航用英语
     : tr === 'zh'
-    ? [['home', '今日', '#zh'], ['study', '学ぶ', '#zh/study'], ['ri', '読む・聴く', '#zh/ri'], ['exam', '試験', '#zh/exam'], ['me', 'マイページ', '#me']]
-    : [['home', '今天', tr === 'ja' ? '#home' : `#${tr}`], ['study', '学习', base + 'study'], ['ri', '阅读听力', base + 'ri'], ['exam', '考试', base + 'exam'], ['me', '我的', '#me']];
+    ? [['home', '今日', '#zh'], ['study', '学ぶ', '#zh/study'], ['ri', '読む・聴く', '#zh/ri'], ['me', 'マイページ', '#me']]
+    : [['home', '今天', tr === 'ja' ? '#home' : `#${tr}`], ['study', '学习', base + 'study'], ['ri', '阅读听力', base + 'ri'], ['me', '我的', '#me']];
   // 英语界面：「Read & Listen」在底部导航放不下一行，导航里用短的「Read·Listen」（页面标题不变）
   if (tr !== 'en' && typeof uiEn === 'function' && uiEn()) items.forEach(x => { if (x[0] === 'ri') x[1] = 'Read·Listen'; });
   nav.innerHTML = items.map(([k, label, href]) => `<a href="${href}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICON[tr === 'en' ? { study: 'words', ri: 'study' }[k] || k : k]}</svg><span>${label}</span></a>`).join('');
 }
+// 情景课程的主题分类（日语、中文、英语共用）：生活 / 出行与兴趣 / 人际与家庭 / 工作与学习，每个主题标上难度
+const TOPIC_CATS = [['日常生活', '暮らし', 'Daily life'], ['出行与兴趣', 'おでかけ・趣味', 'Going out & hobbies'], ['人际与家庭', '人間関係・家族', 'People & family'], ['工作与学习', '仕事・学校', 'Work & study']];
+const TOPIC_CAT = { food: 0, gourmet: 0, shop: 0, kurashi: 0, sumai: 0, housing: 0, okane: 0, money: 0, digital: 0, health: 0, kenko: 0, home: 0,
+  travel: 1, move: 1, drive: 1, menkyo: 1, hobby: 1, shumi: 1,
+  friend: 2, love: 2, kosodate: 2, family: 2, gyoji: 2, occasions: 2, culture: 2, bunka: 2,
+  office: 3, biz: 3, study: 3, ryugaku: 3, campus: 3, baito: 3, shushoku: 3, jobs: 3, pro: 3, gakujutsu: 3, toron: 3 };
+const TOPIC_LV = ['N5', 'N4', 'N3', 'N2', 'N1', 'HSK1', 'HSK2', 'HSK3', 'HSK4', 'HSK5', 'HSK6', 'A1', 'A2', 'B1', 'B2', 'C1'];
+// 一个主题的难度：最低–最高（公开目录里日语只有第 1 课，显示「N5+」）
+function topicLv(t) {
+  const lv = [...new Set((t.lessons || []).map(l => l.lv).filter(x => TOPIC_LV.includes(x)))].sort((a, b) => TOPIC_LV.indexOf(a) - TOPIC_LV.indexOf(b));
+  return !lv.length ? '' : lv.length === 1 ? lv[0] + '+' : `${lv[0]}–${lv[lv.length - 1]}`;
+}
+// 分组输出：tr 决定标题用哪种语言；card(t) 返回一个主题的 HTML；wrap 是每组外面的容器 class
+function topicGroups(list, tr, card, wrap = 'course-grid') {
+  const lab = c => tr === 'en' ? c[2] : tr === 'zh' ? (uiEn() ? c[2] : c[1]) : tje(c[0], c[1], c[2]);
+  const catOf = t => tr === 'zh' && t.id === 'home' ? 2 : TOPIC_CAT[t.id] ?? 0;   // 中文的 home 是「中国の家庭」
+  const first = t => { const l = (t.lessons || []).map(x => TOPIC_LV.indexOf(x.lv)).filter(i => i >= 0); return l.length ? Math.min(...l) : 99; };
+  const gs = TOPIC_CATS.map((c, i) => [c, i, list.filter(t => catOf(t) === i).sort((a, b) => first(a) - first(b))]).filter(g => g[2].length);
+  const all = tr === 'en' ? 'All' : tr === 'zh' ? (uiEn() ? 'All' : 'すべて') : tje('全部', 'すべて', 'All');
+  return `<div class="topic-chips" role="group">${[[all, -1], ...gs.map(([c, i]) => [lab(c), i])].map(([t, i]) => `<button type="button" class="pl-chip ${i < 0 ? 'on' : ''}" data-tcat="${i}" aria-pressed="${i < 0}">${esc(t)}</button>`).join('')}</div>`
+    + gs.map(([c, i, ts]) => `<div class="topic-g" data-tg="${i}"><h3 class="topic-cat">${esc(lab(c))} <span class="small muted">${ts.length}</span></h3><div class="${wrap}">${ts.map(card).join('')}</div></div>`).join('');
+}
+// 点分类：只显示这一类
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-tcat]'); if (!b) return;
+  const box = b.closest('.panel') || document, k = b.dataset.tcat;
+  box.querySelectorAll('[data-tcat]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+  box.querySelectorAll('[data-tg]').forEach(g => { g.hidden = k !== '-1' && g.dataset.tg !== k; });
+});
+const topicLvTag = t => { const v = topicLv(t); return v ? `<span class="tag lv topic-lv">${esc(v)}</span>` : ''; };
 // 查词框在韩语、英语模式下搜这门语言的单词和句子
 function langSearch(q, drop) {
   const tr = document.body.dataset.track;

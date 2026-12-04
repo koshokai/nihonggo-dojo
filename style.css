@@ -709,7 +709,7 @@ body.gated { overflow: hidden; }
 .tabs svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
 .tabs a[href$="exam"] svg path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 @media (max-width: 800px) {
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-width: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-width: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
     padding: 4px 0 calc(4px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--surface) 94%, transparent);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
   .tabs a { flex-direction: column; gap: 2px; padding: 6px 2px 4px; font-size: .72rem; justify-content: center; }
@@ -1687,7 +1687,7 @@ a.panel, a.wk-more, a.en-more { text-decoration: none; color: inherit; }
 .sh-row-t { flex: 1; min-width: 0; display: grid; }
 .sh-row-t .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-go { color: var(--muted); font-size: 1.2rem; }
-.sh-tool-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.sh-tool-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .sh-tool { display: grid; justify-items: center; gap: 4px; padding: 6px 0; text-decoration: none; color: inherit; text-align: center; }
 .sh-tool .small { font-size: .78rem; line-height: 1.25; }
 .sh-next { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; background: linear-gradient(135deg, var(--ai-soft), var(--surface) 70%); }
@@ -2403,3 +2403,10 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .sh-fold[open] > summary { margin-bottom: 8px; }
 .les-next { margin-top: 12px; }
 .les-next h3 { margin: 0 0 6px; }
+/* 情景课程的主题分类标题 */
+.topic-cat { margin: 18px 0 2px; font-size: .95rem; color: var(--ink-2, var(--ink)); }
+.topic-cat .small { font-weight: 400; }
+.topic-lv { font-size: .7rem; vertical-align: 2px; margin-left: 4px; }
+.welcome [data-whys] { margin-bottom: 6px; }
+.topic-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.topic-chips .pl-chip { padding: 6px 12px; font-size: .85rem; }

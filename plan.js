@@ -100,6 +100,7 @@ function planLeft(L, tr) {
 }
 // 预计什么时候学完目标级别的单词（按每周学的天数算）；中文、英语的词表还没加载时返回 null
 function planForecast(p, tr = planTr()) {
+  if (p.auto) p = Object.assign({}, p, { L: PLAN_CFG[tr].lv() });   // 新手流程排的方案：目标级别跟着现在的级别
   const left = planLeft(p.L, tr);
   if (left == null) return null;
   const perWeek = (p.it.new || 0) * (p.days || []).length;
@@ -134,6 +135,14 @@ const planItemProgress = (k, tr = planTr()) => {
   return need > 1 ? [Math.min(a[I.act] || 0, need), need] : null;
 };
 
+// 新手流程里自动排一个方案（欢迎页选的理由、每天几分钟）。auto：级别跟着分级测试走，打开方案页保存后变成普通方案
+function planAuto(tr, why, mins) {
+  const C = PLAN_CFG[tr], p = { why: why || 'fun', L: C.lv(), mins, days: [1, 2, 3, 4, 5, 6], motto: '', date: '', auto: true };
+  if (p.why === 'exam') { const ds = C.dates(); p.date = ds.find(d => new Date(d + 'T09:00:00').getTime() - Date.now() >= 42 * DAY) || ds[ds.length - 1] || ''; }
+  p.it = planRecommend(p.why, mins, p, tr);
+  planSet(tr, Object.assign(p, { since: dkey(), reviewed: dkey() }));
+  if (tr === 'ja') { S.newPerDay = Math.max(5, p.it.new || 5); if (p.why === 'exam' && p.date) S.exam = { L: p.L, date: p.date }; }
+}
 /* ---------- 方案页（#plan） ---------- */
 let planDraft = null, planDraftTr = '';
 function viewPlan() {
@@ -143,6 +152,7 @@ function viewPlan() {
     why: '', L: C.lv(), mins: 15, days: [1, 2, 3, 4, 5, 6], it: null, motto: '',
     date: tr === 'ja' && S.exam && S.exam.date || '',
   });
+  if (p.auto) { p.L = C.lv(); delete p.auto; }
   const box = h('<section class="panel plan"></section>');
   main.append(box);
   const paint = () => {

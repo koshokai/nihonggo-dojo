@@ -15,6 +15,9 @@ const lcHist = tr => ((S.lvChecks || {})[tr] || []);
 function lcSetLevel(tr, i) {
   const L = LC_LV[tr][Math.max(0, i)];
   if (tr === 'ja') S.level = L; else if (tr === 'en') S.enLevel = L; else S.zhLevel = L;
+  // 学习方案的目标级别不能比现在还低：跟着升上去（考试目标不动）
+  const P = typeof planOf === 'function' && planOf(tr);
+  if (P && !P.auto && P.why !== 'exam' && LC_LV[tr].indexOf(P.L) < LC_LV[tr].indexOf(L)) P.L = L;
   save();
 }
 
@@ -213,6 +216,7 @@ function lcResult(tr, hist) {
       <span>${tje('你现在的水平大约是', '今のレベルの目安', 'Your level is about')}</span><b class="lc-big">${esc(name)}</b></div></div>
     ${cmp ? `<p>${cmp}</p>` : ''}
     ${suggest}
+    ${typeof planOn === 'function' && !planOn(tr) ? `<p class="lc-pt">🗓 ${tje('按这个水平，让猫先生帮你排好每天的学习方案。', 'このレベルに合わせて、毎日の学習プランを猫先生が組み立てます。', 'Let Neko Sensei build a daily plan for this level.')} <a href="#plan">${tje('定学习方案 ›', '学習プランを作る ›', 'Make my plan ›')}</a></p>` : ''}
     <h3>${tje('详细报告', 'くわしいレポート', 'Detailed report')}</h3>
     <div class="lc-report ${member ? '' : 'locked'}" data-report></div>
     <div class="row"><button class="btn" type="button" data-share>${tje('分享我的学习页', '学習ページをシェア', 'Share my progress')}</button><button class="btn ghost" type="button" data-done>${tje('完成', '完了', 'Done')}</button></div>

@@ -2,7 +2,7 @@
 // 数据由 tools/build_zh.py 生成：lang/zh-hsk1..6.json、zh-pinyin.json、zh-read.json、zh-course*.json
 // 路由：#zh 首页 · #zh/pinyin 拼音和声调 · #zh/words 单词（HSK）· #zh/read 读物 · #zh/course 场景会话 · #zh/dict 辞书 · #zh/study 学习入口
 const ZH_LEVELS = [['HSK1', '入門', 'あいさつ・数字・家族'], ['HSK2', '初級', '買い物・道案内'], ['HSK3', '初級〜中級', '日常会話'], ['HSK4', '中級', '仕事・旅行の会話'], ['HSK5', '中上級', 'ニュース・文章'], ['HSK6', '上級', '新聞・専門的な話題']];
-const ZH_NAV = { home: 'home', placement: 'study', path: 'study', study: 'study', pinyin: 'study', words: 'study', course: 'study', biz: 'study', exam: 'exam', grammar: 'study', dict: 'study', trans: 'study', read: 'ri', listen: 'ri', dictation: 'ri', ri: 'ri' };
+const ZH_NAV = { home: 'home', placement: 'study', path: 'study', study: 'study', pinyin: 'study', words: 'study', course: 'study', biz: 'study', exam: 'study', grammar: 'study', dict: 'study', trans: 'study', read: 'ri', listen: 'ri', dictation: 'ri', ri: 'ri' };
 const ZH_CAT = { history: ['歴史・文化', '史'], city: ['都市めぐり', '都'], food: ['グルメ・屋台', '食'], tech: ['今どきの中国', '技'], life: ['人と暮らし', '人'], classic: ['漢詩・成語', '詩'] };
 const zhLevel = () => S.zhLevel || 'HSK1';
 const zhLvNum = (L = zhLevel()) => +String(L).replace(/\D/g, '') || 1;
@@ -863,8 +863,8 @@ function zhCourseList() {
       <div class="zh-arts">${mc.map(t => `<div class="zh-theme"><div class="row"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><div class="small muted">${esc(t.intro)}</div></div></div>
         ${zhCoRow(t, t.lessons[0], 0)}${t.lessons.length > 1 ? `<details class="zh-more"><summary class="small">全 ${t.lessons.length} 課を見る</summary>${t.lessons.slice(1).map((l, i) => zhCoRow(t, l, i + 1)).join('')}</details>` : ''}</div>`).join('')}</div><h2>場面別会話</h2>` : '<h2>場面別会話</h2>'}
       <p class="muted">旅行・食事・仕事・友達づくり……。実際の場面の会話を、ネイティブの言い回しと文化の解説つきで。${isMember('zh') ? '' : '各テーマの第1課は無料、続きのレッスンはメンバー向けです。'}</p>
-      ${idx.length ? `<div class="zh-arts">${idx.map(t => `<div class="zh-theme"><div class="row"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><div class="small muted">${esc(t.intro)}</div></div></div>
-        ${zhCoRow(t, t.lessons[0], 0)}${t.lessons.length > 1 ? `<details class="zh-more"><summary class="small">続きのレッスン</summary>${t.lessons.slice(1).map((l, i) => zhCoRow(t, l, i + 1)).join('')}</details>` : ''}</div>`).join('')}</div>` : '<p class="muted">レッスンを準備中です。</p>'}
+      ${idx.length ? topicGroups(idx, 'zh', t => `<div class="zh-theme"><div class="row"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(t.title)} ${topicLvTag(t)}</b><div class="small muted">${esc(t.intro)}</div></div></div>
+        ${zhCoRow(t, t.lessons[0], 0)}${t.lessons.length > 1 ? `<details class="zh-more"><summary class="small">続きのレッスン</summary>${t.lessons.slice(1).map((l, i) => zhCoRow(t, l, i + 1)).join('')}</details>` : ''}</div>`, 'zh-arts') : '<p class="muted">レッスンを準備中です。</p>'}
     </section>`);
     box.replaceWith(p);
   }).catch(() => zhFail(box));

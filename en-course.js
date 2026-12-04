@@ -67,11 +67,11 @@ function enCoursePage([tid, lid] = []) {
       ${list.some(enCoMain) ? `<h3>${'Main course'}</h3><p class="small muted">${enNat('从 A1 到 B1，按语法顺序一课一课往上学：每课一段对话，带出这一课的语法、生词和小测验。每个级别第 1 课免费。', 'A1 から B1 まで、文法の順番に一課ずつ進むメインコース。各課の会話で、その課の文法・単語・確認クイズを学びます。各レベルの第 1 課は無料。')}</p>
       <div class="course-grid">${list.filter(enCoMain).map(t => { const n = t.lessons.filter(l => l.id in S.enCourse).length; return `<a class="course-card" href="#en/course/${esc(t.id)}"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(enCoTitle(t))}</b><div class="small muted">${esc(enNat(t.intro_zh, t.intro_ja))}</div><div class="small muted">${n} / ${t.lessons.length}</div></div></a>`; }).join('')}</div>
       <h3>${'Scenario course'}</h3>` : ''}
-      <div class="course-grid">${list.filter(t => !enCoMain(t)).map(t => {
+      ${topicGroups(list.filter(t => !enCoMain(t)), 'en', t => {
         const n = t.lessons.filter(l => l.id in S.enCourse).length;
-        return `<a class="course-card" href="#en/course/${esc(t.id)}"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(enCoTitle(t))}</b><div class="small muted">${esc(enNat(t.intro_zh, t.intro_ja))}</div>
+        return `<a class="course-card" href="#en/course/${esc(t.id)}"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(enCoTitle(t))} ${topicLvTag(t)}</b><div class="small muted">${esc(enNat(t.intro_zh, t.intro_ja))}</div>
           ${n ? `<div class="small muted"><span class="tag done">${'Started'}</span></div>` : ''}</div></a>`;
-      }).join('')}</div>`;
+      })}`;
     p.prepend(enLangBar());
   }).catch(() => enCoFail(p, 'Scenario course'));
 }

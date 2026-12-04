@@ -48,11 +48,11 @@ function viewCourse(arg) {
 function courseHome(list) {
   const p = h(`<section class="panel"><h2>情景课程</h2>
     <p class="muted">在日本的校园、恋爱、打工、职场和生活里，日本人真的怎么说、为什么这样说、对方听了心里怎么想。每课一段语音对话，配生词、句型、场合讲解和情景测验。</p>
-    <div class="course-grid">${list.map(t => {
+    ${topicGroups(list, 'ja', t => {
       const n = t.lessons.filter(l => courseDone(l.id)).length;
-      return `<a class="course-card" href="#course/${esc(t.id)}"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><div class="small muted">${esc(t.intro)}</div>
+      return `<a class="course-card" href="#course/${esc(t.id)}"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(t.title)} ${topicLvTag(t)}</b><div class="small muted">${esc(t.intro)}</div>
         ${n ? `<div class="small muted">已学 ${n} 课</div>` : ''}</div></a>`;
-    }).join('')}</div></section>`);
+    })}</section>`);
   return p;
 }
 

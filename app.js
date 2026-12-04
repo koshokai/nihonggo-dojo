@@ -1203,7 +1203,7 @@ const LANG_START = {
 };
 function viewWelcome() {
   if (!welcomeNative && !welcomeLang) return main.append(welcomeNativePage());   // 第一步：先选母语
-  let pick = null, goal = S.goal;
+  let pick = null, goal = S.goal, why = '';
   const E = uiEn();   // 英语母语的用户（EN_UI_OPEN 打开以后才会出现）：日语、中文都用英语界面学
   const L = welcomeLang, J = !E && (L === 'zh' || (L === 'en' && uiJa()));   // 界面用日语：选了「中国語」（用户是日本人），或说日语的人选了英语
   const JA = J || (!E && !L && uiJa());   // 还没选：按手机语言（或注册页选的界面语言）显示
@@ -1225,7 +1225,10 @@ function viewWelcome() {
     <button type="button" class="btn soft" data-place>${E ? 'Not sure? Take a 2-minute placement test' : '不确定？做个 2 分钟分级小测试'}</button>`
     : `<h2>${E ? 'How much Chinese do you know?' : L === 'zh' ? '今の中国語レベルは？' : J ? '今の英語レベルは？' : '你现在的英语水平？'}</h2>
     <div class="lvl-opts">${LANG_START[L].map(o => `<button type="button" class="lvl-opt" data-pick="${o[0]}"><span class="lvl-badge">${o[1]}</span><b>${(L === 'en' && J) || (L === 'zh' && E) ? o[4] : o[2]}</b><span class="small muted">${(L === 'en' && J) || (L === 'zh' && E) ? o[5] : o[3]}</span></button>`).join('')}</div>${L === 'zh' ? `<button type="button" class="btn soft" data-zhplace>${E ? 'Not sure? Take a 2-minute placement test' : 'わからない場合は 2 分のレベル診断へ'}</button>` : L === 'en' ? `<button type="button" class="btn soft" data-enplace>${J ? 'わからない場合は 3 分のレベル診断へ' : '不确定？做个 3 分钟分级测试'}</button>` : ''}`}
-    ${L ? `<h2>${E ? 'How much do you want to study each day?' : J ? '1日にどれくらい学びますか？' : '每天想学多少？'}</h2>
+    ${L ? `<h2>${E ? 'Why are you learning?' : J ? '学ぶ理由は？' : '为什么学？'}</h2>
+    <p class="small muted">${E ? 'Neko Sensei builds your daily plan from this. You can change it any time.' : J ? 'これをもとに、毎日の学習プランを猫先生が組み立てます。あとから変えられます。' : '猫先生会按这个帮你排好每天的学习方案，以后随时可以改。'}</p>
+    <div class="pl-why" data-whys>${PLAN_CFG[L].why.map(([k, e, zh, ja]) => `<button type="button" class="pl-chip" data-why="${k}"><span aria-hidden="true">${e}</span>${E ? WHY_EN[k] || zh : J ? ja : zh}</button>`).join('')}</div>
+    <h2>${E ? 'How much do you want to study each day?' : J ? '1日にどれくらい学びますか？' : '每天想学多少？'}</h2>
     <div class="seg" data-goals>${goals.map(([v, t]) => `<button type="button" data-goal="${v}">${t}</button>`).join('')}</div>
     <div class="row"><button type="button" class="btn pri big" data-start disabled>${E ? 'Start learning' : J ? '学習をはじめる' : '开始学习'}</button><a class="btn ghost" href="#me">${E ? 'Restore progress from an account or backup' : J ? 'アカウントやバックアップから進み具合を復元' : '我有账号或备份，去恢复进度'}</a></div>` : ''}
   </section>`);
@@ -1247,18 +1250,28 @@ function viewWelcome() {
   const sync = () => {
     p.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('on', b.dataset.pick === pick));
     p.querySelectorAll('[data-goal]').forEach(b => b.classList.toggle('on', +b.dataset.goal === goal));
+    p.querySelectorAll('[data-why]').forEach(b => b.classList.toggle('on', b.dataset.why === why));
     p.querySelector('[data-start]').disabled = !pick;
   };
   p.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { pick = b.dataset.pick; sync(); }; });
   p.querySelectorAll('[data-goal]').forEach(b => { b.onclick = () => { goal = +b.dataset.goal; sync(); }; });
-  const pl = p.querySelector('[data-place]'); if (pl) pl.onclick = placementTest;
-  const zp = p.querySelector('[data-zhplace]'); if (zp) zp.onclick = () => { S.onboarded = true; S.track = 'zh'; S.goal = goal || S.goal; save(); go('zh/placement'); };
-  const ep = p.querySelector('[data-enplace]'); if (ep) ep.onclick = () => { S.onboarded = true; S.enNative = J ? 'ja' : 'zh'; S.track = 'en'; S.goal = goal || S.goal; save(); go('en/placement'); };
-  p.querySelector('[data-start]').onclick = () => { if (L === 'en') S.enNative = J ? 'ja' : 'zh'; return L === 'ja' ? finishOnboarding(pick, goal) : finishLangOnboarding(L, pick, goal); };
+  p.querySelectorAll('[data-why]').forEach(b => { b.onclick = () => { why = b.dataset.why; sync(); }; });
+  // 新手流程合成一件事：选了级别（或做完分级测试）、理由和每天多久，就自动排好学习方案，首页「今日任务」按方案出
+  const autoPlan = tr => { if (typeof planAuto === 'function') try { planAuto(tr, why, { 30: 5, 50: 10, 100: 20 }[goal] || 10); } catch (e) { /* 忽略 */ } };
+  const pl = p.querySelector('[data-place]'); if (pl) pl.onclick = () => { S.goal = goal || S.goal; autoPlan('ja'); placementTest(); };
+  const zp = p.querySelector('[data-zhplace]'); if (zp) zp.onclick = () => { S.onboarded = true; S.track = 'zh'; S.goal = goal || S.goal; autoPlan('zh'); save(); go('zh/placement'); };
+  const ep = p.querySelector('[data-enplace]'); if (ep) ep.onclick = () => { S.onboarded = true; S.enNative = J ? 'ja' : 'zh'; S.track = 'en'; S.goal = goal || S.goal; autoPlan('en'); save(); go('en/placement'); };
+  p.querySelector('[data-start]').onclick = () => {
+    if (L === 'en') S.enNative = J ? 'ja' : 'zh';
+    if (L === 'ja') S.level = pick === 'zero' ? 'N5' : pick; else if (L === 'zh') S.zhLevel = pick === 'pinyin' ? 'HSK1' : pick; else if (L === 'en' && typeof EN_LV !== 'undefined' && EN_LV.includes(pick)) S.enLevel = pick;
+    S.track = L; autoPlan(L);
+    return L === 'ja' ? finishOnboarding(pick, goal) : finishLangOnboarding(L, pick, goal);
+  };
   sync();
   main.append(p);
   p.querySelector('h2:nth-of-type(2)').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+const WHY_EN = { exam: 'Exams', travel: 'Travel', work: 'Work', anime: 'Anime & dramas', drama: 'Dramas & music', media: 'Movies & music', fun: 'Just for fun' };
 function finishLangOnboarding(tr, pick, goal) {
   S.onboarded = true; S.goal = goal || S.goal; S.track = tr;
   if (tr === 'zh') {   // 中国語：pinyin（はじめて）从 HSK1 + 拼音页开始
