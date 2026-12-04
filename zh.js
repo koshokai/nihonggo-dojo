@@ -495,6 +495,7 @@ function zhSearchAll(q) {
   if (!q) return Promise.resolve([]);
   return zhDictWords().then(all => {   // 辞書は HSK 以外の常用語も含める
     const s = zhJp2s(q), qn = zhNoTone(q).replace(/\s+/g, ''), latin = /^[a-zA-Züāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ\s]+$/.test(q);
+    const ql = q.toLowerCase().replace(/\s+/g, ' '), qre = ql.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), wb = new RegExp(`(^|[^a-z])${qre}([^a-z]|$)`), wp = new RegExp(`(^|[^a-z])${qre}`);
     const score = x => {
       if (x.w === q || x.w === s) return 0;
       if (latin && zhNoTone(x.py).replace(/\s+/g, '') === qn) return 1;
@@ -502,8 +503,14 @@ function zhSearchAll(q) {
       if (x.w.includes(s)) return 3;
       if (latin && zhNoTone(x.py).replace(/\s+/g, '').startsWith(qn)) return 4;
       if ((x.ja || '').split(/[；、（）〔〕]/).some(m => m === q)) return 5;
-      if ((x.ja || '').includes(q)) return 6;
-      if (latin && (x.en || '').toLowerCase().split(/[;,()\s]+/).includes(q.toLowerCase())) return 7;
+      if (!latin) return (x.ja || '').includes(q) ? 6 : 99;
+      // 英文查词（英文界面时 x.ja 也是英文）：按整个单词匹配，不让 car 匹配到 care
+      const gl = `${x.ja || ''};${x.en || ''}`.toLowerCase();
+      const same = m => [ql, `a ${ql}`, `an ${ql}`, `the ${ql}`, `to ${ql}`].includes(m.trim());
+      if ([x.ja, x.en].some(g => same((g || '').toLowerCase().split(/[;；,、]/)[0]))) return 5;   // 第一个意思就是它
+      if (gl.split(/[;；,、()（）]/).some(same)) return 5.5;
+      if (wb.test(gl)) return 6;
+      if (wp.test(gl)) return 8;
       return 99;
     };
     return all.map(x => [score(x), x]).filter(([k]) => k < 99).sort((a, b) => a[0] - b[0] || a[1].L - b[1].L).map(([, x]) => x);
