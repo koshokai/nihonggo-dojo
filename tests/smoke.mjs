@@ -150,7 +150,47 @@ await flow('后台页面', async () => {
   await page.goto(BASE + 'admin.html'); await page.waitForSelector('table', { timeout: 8000 });
 });
 
+// 版面检查：在最窄的手机（320px）上把所有页面再打开一遍，任何内容超出屏幕都算失败。
+// 用很长、没有空格的文字（弱项、收藏、学习方案的一句话、16 字的昵称）压一压，以前「我的弱项」就是这样被撑出页面的
+const LONG = 'これはとても長い説明文で画面の外まで伸びないかを確かめるためのテキスト superlongwordwithoutanyspaces_abcdefghijklmnopqrstuvwxyz0123456789';
+const NICK = 'abcdefghijklmnop';
+const wkLong = Object.fromEntries(['v', 'g', 'r', 'l', 'k'].map((sk, i) => ['x' + i, { n: 5 - i, c: 0, t: Date.now(), sk, l: LONG, m: LONG, href: '#read' }]));
+const stress = { onboarded: true, xp: 4000, track: 'ja', petals: false, uiV2: 1, installHint: 1, level: 'N5', tips: { dict: 1, read: 1, winfo: 1 }, wk: { ja: wkLong, zh: wkLong, en: wkLong }, lb: { on: true, nick: NICK },
+  fav: [{ k: 'w', t: LONG, s: LONG, l: 'ja', at: Date.now() }, { k: 's', t: LONG, s: LONG, l: 'en', at: Date.now() }, { k: 's', t: LONG, s: LONG, l: 'zh', at: Date.now() }],
+  plan: { why: 'travel', L: 'N5', mins: 15, days: [1, 2, 3, 4, 5, 6], it: { new: 10, rev: 1, gram: 1, read: 1, listen: 1, course: 1, anime: 0, biz: 0, game: 0 }, since: '2026-11-01', reviewed: '2026-11-01', motto: LONG } };
+const narrow = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 320, height: 640 } });
+await narrow.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: MOCK.replace(/'小林'|'ゆい'|'たけし'/g, `'${NICK}'`) }));
+await narrow.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+await narrow.addInitScript(s => { if (!localStorage.getItem('nihongo-dojo:v1')) localStorage.setItem('nihongo-dojo:v1', JSON.stringify(s)); localStorage.setItem('sb-test-auth-token', '1'); }, stress);
+const np = await narrow.newPage();
+np.on('pageerror', e => fails.push(`${cur}（320px）: JS 错误 ${e.message}`));
+// 每一页都重新载入（只改网址的 # 时，前一页可能还留在屏幕上）；等骨架屏消失再量
+const overflowAt = async (name, h, track) => {
+  cur = name;
+  if (track) await np.evaluate(t => { const s = JSON.parse(localStorage.getItem('nihongo-dojo:v1') || '{}'); s.track = t; localStorage.setItem('nihongo-dojo:v1', JSON.stringify(s)); }, track);
+  await np.goto(`${BASE}?n=${Math.random().toString(36).slice(2)}#${h}`);
+  await np.waitForTimeout(600);
+  for (let i = 0; i < 12 && await np.$('main .skel'); i++) await np.waitForTimeout(250);
+  const out = await np.evaluate(() => {
+    const W = document.documentElement.clientWidth, bad = [];
+    // 放在可以左右滑动（或本来就裁掉）的容器里的不算
+    const inScroller = e => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(a).overflowX) && a.getBoundingClientRect().right <= W + 1) return true; } return false; };
+    for (const e of document.querySelectorAll('body *')) {
+      const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden') continue;
+      if ((r.right > W + 1 || r.left < -1) && !inScroller(e)) bad.push(e);
+    }
+    return bad.filter(e => !bad.includes(e.parentElement)).slice(0, 3).map(e => `${e.tagName.toLowerCase()}.${String(e.className).trim().split(/\s+/).join('.')} 「${(e.innerText || '').slice(0, 20).replace(/\s+/g, ' ')}」`);
+  });
+  if (out.length) fails.push(`${name}: 窄屏（320px）上内容超出屏幕：${out.join('；')}`);
+};
+await np.goto(BASE + 'blank');
+for (const p of PAGES) await overflowAt('#' + p, p);
+// 三种语言共用的页面（「我的」里的各页、收藏、伙伴……）：日语、中文、英语各量一次
+const SHARED_PAGES = ['me', 'me/weak', 'fav', 'buddy', 'plan', 'calendar', 'me/exam', 'me/features', 'me/settings', 'me/inbox', 'me/account', 'me/device', 'path', 'check', 'commute', 'offline', 'duel'];
+for (const t of ['ja', 'zh', 'en']) for (const p of SHARED_PAGES) await overflowAt(`#${p}（${t}）`, p, t);
+await narrow.close();
+
 await browser.close();
 server.close();
 if (fails.length) { console.error(`失败 ${fails.length} 项：\n` + fails.map(f => ' - ' + f).join('\n')); process.exit(1); }
-console.log(`全部通过：${PAGES.length} 个页面 + ${nFlow} 个流程`);
+console.log(`全部通过：${PAGES.length} 个页面 + ${nFlow} 个流程 + 窄屏版面检查`);

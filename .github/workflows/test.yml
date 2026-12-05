@@ -23,7 +23,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25   # 含窄屏（320px）版面检查，约多 4 分钟
     steps:
       - uses: actions/checkout@v4
         with:
