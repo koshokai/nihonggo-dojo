@@ -84,6 +84,54 @@
   if (typeof save === 'function') { const save0 = save; window.save = function () { const r = save0.apply(this, arguments); replan(false); return r; }; }
   const CapApp0 = P.App;
   if (CapApp0) CapApp0.addListener('appStateChange', ({ isActive }) => { if (isActive) replan(true); });
+  // 远程推送（APNs，@capacitor/push-notifications）：新内容通知、后台发的站内消息。学习提醒仍是上面的本地通知。
+  //   允许过通知 → 向苹果要设备令牌 → 登录着就交给服务器（apns_register，带时区和提醒时间：新内容在提醒时间推送）
+  //   退出登录、关掉开关 → apns_unregister（这台 iPhone 不再收）。服务器的发送在 supabase/functions/notify
+  const { PushNotifications } = P;
+  if (PushNotifications) {
+    const LS = 'apnsTok';
+    let tok = null, sentSig = '';
+    try { tok = localStorage.getItem(LS); } catch (e) { /* 忽略 */ }
+    const user = () => (typeof sbUser !== 'undefined' && sbUser) ? sbUser.id : '';
+    const send = async (force) => {
+      if (!tok || typeof cloudClient !== 'function' || typeof cloudOn !== 'function' || !cloudOn()) return;
+      const uid = S.appNews === false ? '' : user();
+      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Tokyo').slice(0, 60), hr = S.appRemind != null ? S.appRemind : 20;
+      const sig = `${tok}|${uid}|${tz}|${hr}`;
+      if (!force && sig === sentSig) return;
+      let reg = false; try { reg = localStorage.getItem(LS + 'Reg') === '1'; } catch (e) { /* 忽略 */ }
+      if (!uid && !reg) { sentSig = sig; return; }   // 没登记过：不用注销（不用账号的人也不加载登录 SDK）
+      const c = await cloudClient();
+      const { error } = uid ? await c.rpc('apns_register', { tok, tzname: tz, hr }) : await c.rpc('apns_unregister', { tok });
+      if (!error) { sentSig = sig; try { localStorage.setItem(LS + 'Reg', uid ? '1' : '0'); } catch (e) { /* 忽略 */ } }
+    };
+    PushNotifications.addListener('registration', t => {
+      if (!t || !/^[0-9a-f]{64,200}$/i.test(t.value || '')) return;
+      tok = t.value.toLowerCase(); try { localStorage.setItem(LS, tok); } catch (e) { /* 忽略 */ }
+      send(true).catch(() => {});
+    });
+    PushNotifications.addListener('pushNotificationActionPerformed', ev => {
+      const d = ev && ev.notification && ev.notification.data, u = d && d.url;
+      if (u && /^#[\w/%.-]*$/.test(u)) location.hash = u;
+    });
+    const register = () => PushNotifications.checkPermissions().then(p => { if (p.receive === 'granted') return PushNotifications.register(); }).catch(() => {});
+    window.appPush = {
+      async ask() {
+        let p = await PushNotifications.checkPermissions();
+        if (p.receive !== 'granted') p = await PushNotifications.requestPermissions();
+        if (p.receive !== 'granted') throw new Error(tt('没有允许通知。可以在 iPhone「设置 → 通知 → 猫先生」里打开。', '通知が許可されていません。iPhone の「設定 → 通知 → 猫先生」でオンにしてください。'));
+        await PushNotifications.register();
+      },
+      sync(force) { if (force) register(); send(force).catch(() => {}); }
+    };
+    register();
+    // 登录、退出、改提醒时间时重新登记（save 和回到 App 时检查，有变化才发请求）
+    let lastU = user();
+    const tick = () => { const u = user(); if (u !== lastU) { lastU = u; send(true).catch(() => {}); } else send(false).catch(() => {}); };
+    setTimeout(tick, 4000);
+    if (typeof save === 'function') { const save1 = window.save; window.save = function () { const r = save1.apply(this, arguments); tick(); return r; }; }
+    if (CapApp0) CapApp0.addListener('appStateChange', ({ isActive }) => { if (isActive) { register(); setTimeout(tick, 1500); } });
+  }
   // 「我的」页面的学习提醒面板（代替网页的推送提醒）
   window.appReminderPanel = () => {
     const cur = S.appRemind;
@@ -91,12 +139,19 @@
       <p class="small muted">${tt('每天在这个时间提醒你（iPhone 本地通知，不需要联网）。今天学过就不打扰；每天的内容不一样：连续天数、要复习的卡片、学习路线进度。', '毎日この時間にお知らせします（iPhone のローカル通知・通信なし）。その日に学習済みなら通知しません。連続日数、復習カード、ロードマップの進み具合など、毎日ちがう内容です。')}</p>
       <div class="row"><select data-hr>${[7, 8, 9, 12, 18, 19, 20, 21, 22].map(x => `<option value="${x}" ${cur === x ? 'selected' : ''}>${x}:00</option>`).join('')}</select>
       <button class="btn pri" type="button" data-on>${cur != null ? tt('更新时间', '時間を変更') : tt('打开提醒', 'オンにする')}</button>${cur != null ? `<button class="btn ghost" type="button" data-off>${tt('关闭', 'オフ')}</button>` : ''}</div>
-      <label class="row small" style="margin-top:10px;gap:8px"><input type="checkbox" data-tip ${S.appRemindTip !== false ? 'checked' : ''}> ${tt('提醒里附带「今日一句」', '通知に「今日のひとこと」をつける')}</label></section>`);
+      <label class="row small" style="margin-top:10px;gap:8px"><input type="checkbox" data-tip ${S.appRemindTip !== false ? 'checked' : ''}> ${tt('提醒里附带「今日一句」', '通知に「今日のひとこと」をつける')}</label>
+      ${window.appPush ? `<label class="row small" style="margin-top:8px;gap:8px"><input type="checkbox" data-news ${S.appNews !== false ? 'checked' : ''}> ${tt('新内容和站内消息也推送到这台 iPhone（需要登录）', '新しいコンテンツやお知らせもこの iPhone に通知（ログインが必要）')}</label>` : ''}</section>`);
     p.querySelector('[data-on]').onclick = async () => {
       const hr = +p.querySelector('[data-hr]').value;
-      try { S.appRemind = hr; await setReminder(hr); save(); toast(tt(`每天 ${hr}:00 提醒你学习`, `毎日 ${hr}:00 にお知らせします`)); render(); } catch (e) { S.appRemind = cur; toast(e.message || tt('设置失败', '設定できませんでした')); }
+      try { S.appRemind = hr; await setReminder(hr); save(); if (window.appPush) window.appPush.sync(true); toast(tt(`每天 ${hr}:00 提醒你学习`, `毎日 ${hr}:00 にお知らせします`)); render(); } catch (e) { S.appRemind = cur; toast(e.message || tt('设置失败', '設定できませんでした')); }
     };
     p.querySelector('[data-tip]').onchange = e => { S.appRemindTip = e.target.checked; save(); if (S.appRemind != null) setReminder(S.appRemind).catch(() => {}); };
+    const nw = p.querySelector('[data-news]');
+    if (nw) nw.onchange = async e => {
+      S.appNews = e.target.checked; save();
+      if (S.appNews) { try { await window.appPush.ask(); } catch (err) { S.appNews = false; e.target.checked = false; save(); toast(err.message); return; } }
+      window.appPush.sync(true);
+    };
     const off = p.querySelector('[data-off]');
     if (off) off.onclick = async () => { await setReminder(null); S.appRemind = null; save(); toast(tt('已关闭学习提醒', '学習リマインダーをオフにしました')); render(); };
     return p;
