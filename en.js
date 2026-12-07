@@ -23,10 +23,11 @@ const enMember = name => memberData('en', `lang/${name}.json`).catch(() => null)
   if (lk) for (const x of m) if (lk.get(x.id) || !lk.has(x.id)) x.vip = 1;
   return m;
 }));
+const EN_WAIT = {};   // 正在下载的：同一个文件同时被要两次时只下载一次
 const enFetch = name => EN_DATA[name] ? Promise.resolve(EN_DATA[name])
-  : (/^en-[grl]-/.test(name) && typeof memberData === 'function' ? enMember(name)
+  : EN_WAIT[name] || (EN_WAIT[name] = (/^en-[grl]-/.test(name) && typeof memberData === 'function' ? enMember(name)
     : /^en-(B2|C1)$/.test(name) && typeof memberJson === 'function' ? memberJson('en', `lang/${name}.json`)   // B2、C1 的单词例句是会员内容
-    : enPub(name)).then(d => (EN_DATA[name] = d));
+    : enPub(name)).then(d => { delete EN_WAIT[name]; return (EN_DATA[name] = d); }, e => { delete EN_WAIT[name]; throw e; }));
 const enLevel = () => EN_LV.includes(S.enLevel) ? S.enLevel : 'A1';
 const enJa = () => S.enNative === 'ja';
 const enT = (zh, ja) => enJa() ? ja : zh;
@@ -98,10 +99,10 @@ function enDailyCard(list) {
   const x = r.length >= 10 ? { en: r[0], m: enNat(r[1], r[2]), note: enNat(r[3], r[4]), kind: enNat(r[5], r[6]), ex: r[7], exm: enNat(r[8], r[9]) }
     : { en: r[0], m: r[2], note: enJa() ? '' : r[3] };   // 旧格式（只有中文）
   return h(`<div class="proverb daily en-daily">
-    <div class="row between"><span class="row"><span class="eyebrow">${enNat('今日一句', '今日のひとこと')}</span>${x.kind ? `<span class="tag">${esc(x.kind)}</span>` : ''}<span class="small muted">${day.getMonth() + 1}月${day.getDate()}日</span></span></div>
+    <div class="row between"><span class="row"><span class="eyebrow">Phrase of the day</span>${x.kind ? `<span class="tag">${esc(x.kind)}</span>` : ''}<span class="small muted">${day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span></div>
     <div class="row"><span class="en-big" lang="en">${enTap(x.en)}</span><span class="row daily-btns">${sayBtn(x.en, 'en-US')}${typeof shadowBtn === 'function' ? shadowBtn(x.en, x.en, x.m, 'en') : ''}</span></div>
     <b>${esc(x.m)}</b>
-    ${dailyMore(`${x.note ? `<span class="small muted">${esc(x.note)}</span>` : ''}${x.ex ? `<div class="ex"><div style="flex:1;min-width:0"><div lang="en">${enTap(x.ex)}</div><div class="small muted">${esc(x.exm)}</div></div>${exSayBtn(x.ex, 'en-US')}</div>` : ''}`, enNat('用法和例句', '解説と例文'))}
+    ${dailyMore(`${x.note ? `<span class="small muted">${esc(x.note)}</span>` : ''}${x.ex ? `<div class="ex"><div style="flex:1;min-width:0"><div lang="en">${enTap(x.ex)}</div><div class="small muted">${esc(x.exm)}</div></div>${exSayBtn(x.ex, 'en-US')}</div>` : ''}`, 'Usage & example')}
   </div>`);
 }
 
@@ -124,8 +125,8 @@ function enHome() {
   Promise.all([enFetch(`en-r-${lv}`).catch(() => []), enFetch('en-daily').catch(() => [])]).then(([rs, daily]) => {
     if (!top.isConnected) return;
     const fr = enFree(rs), a = fr.length && fr[dailySlot(new Date()) % fr.length];
-    if (a && !(S.enRead && a.id in S.enRead)) top.append(h(`<a class="today-art" href="#en/read/${a.id}"><div class="ta-img">${enArtImg(a)}</div><div><span class="tag done">${enNat('今日阅读', '今日の読み物')}</span> <span class="tag lv">${lv}</span><div class="rc-title" lang="en">${esc(a.title)}</div><div class="small muted">${esc(enNat(a.title_zh, a.title_ja))}</div></div></a>`));
-    const dc = daily.length && enDailyCard(daily); if (dc) top.append(dc);
+    if (a && !(S.enRead && a.id in S.enRead)) top.append(h(`<a class="today-art" href="#en/read/${a.id}"><div class="ta-img">${enArtImg(a)}</div><div><span class="tag done">Today's read</span> <span class="tag lv">${lv}</span><div class="rc-title" lang="en">${esc(a.title)}</div><div class="small muted">${esc(enNat(a.title_zh, a.title_ja))}</div></div></a>`));
+    const dc = daily.length && enDailyCard(daily); if (dc) top.append(dailyFold(dc));
   });
   const box = h('<div><section class="panel"><div class="skel" role="status"><i></i><i></i></div></section></div>');
   main.append(box);

@@ -262,14 +262,14 @@ function planTasks(tr = planTr(), ctx = {}) {
 // 中文、英语首页的今日任务面板：有方案就按方案出任务（标题行加「调整方案」），没有就显示原来的任务 + 定制方案的入口
 function planTaskPanel(tr, title, tasks, note = '', ctx = {}) {
   const on = planOn(tr);
-  const tp = taskPanel(on ? tj('今日任务 · 我的方案', '今日のタスク・マイプラン') : title, on ? planTasks(tr, ctx) : tasks, on ? '' : note);
+  const tp = taskPanel(on ? tje('今日任务 · 我的方案', '今日のタスク・マイプラン', "Today's tasks · My plan") : title, on ? planTasks(tr, ctx) : tasks, on ? '' : note);
   tp.querySelector('.tasks').insertAdjacentHTML('beforebegin', `<div class="pl-head">${planHead()}</div>`);
-  if (on) tp.querySelector('.row.between').insertAdjacentHTML('beforeend', `<a class="small" href="#plan">${tj('调整方案', 'プランを調整')}</a>`);
+  if (on) tp.querySelector('.row.between').insertAdjacentHTML('beforeend', `<a class="small" href="#plan">${tje('调整方案', 'プランを調整', 'Adjust plan')}</a>`);
   return tp;
 }
 // 今日任务的标题行：方案 / 休息日 / 去定制方案
 function planHead() {
-  if (!planOn()) return `<a class="pl-cta" href="#plan"><span class="task-ic" lang="ja">案</span><span><b>${tj('定制我的学习方案', '自分の学習プランを作る')}</b><span class="small muted">${tj('回答 3 个问题（1 分钟），每天学什么由你决定', '3 つの質問に答えるだけ（1 分）。毎日の内容を自分で決められます')}</span></span><span aria-hidden="true">›</span></a>`;
+  if (!planOn()) return `<a class="pl-cta" href="#plan"><span class="task-ic" lang="ja">案</span><span><b>${tje('定制我的学习方案', '自分の学習プランを作る', 'Make my study plan')}</b><span class="small muted">${tj('回答 3 个问题（1 分钟），每天学什么由你决定', '3 つの質問に答えるだけ（1 分）。毎日の内容を自分で決められます')}</span></span><span aria-hidden="true">›</span></a>`;
   const P = planOf(), rest = !P.days.includes(new Date().getDay());
   return `${P.motto ? `<div class="pl-motto-show">🎯 ${esc(P.motto)}</div>` : ''}${rest ? `<div class="pl-rest">🌿 ${tj('今天是休息日，不学也不会断连续打卡。想学的话下面随便挑。', '今日はお休みの日。学ばなくても連続記録は途切れません。やりたいものだけどうぞ。')}</div>` : ''}`;
 }

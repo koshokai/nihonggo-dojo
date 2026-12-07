@@ -61,21 +61,30 @@ function hubExams(tr) {
     { ic: '関', t: L(`${lv} 阶段测试`, `${lv} ステージテスト`, `${lv} stage tests`), href: `#path/${lv}`, sub: sub('按单元检查，全部通过后挑战毕业测试', '単元ごとに確認し、最後は卒業テスト', 'Check each unit, then take the graduation test') },
     { ic: '測', t: L('水平测试', 'レベルチェック', 'Level check'), href: '#check', sub: sub('测一下现在的水平，自动调整级别和学习方案', '今のレベルを測って、級と学習プランを調整', 'Find your level; your plan adjusts to it') }], 'rows');
 }
-// 中文、英语的主线课程卡片（HSK1–4 / A1–B1）：显示下一课，一键接着学
+// 首页的「接下来」：有主线课程的级别直接显示下一课（一键接着学）；日语 N5 假名还没认全、或这一级还没有课程时，仍然显示学习路线
+function homeNextCard() {
+  const tr = S.track || 'ja', path = pathCard();   // pathCard 还会记下路线进度（学习提醒要用），所以总是算一次
+  try {
+    if (tr === 'ja') return typeof LES_LEVELS !== 'undefined' && LES_LEVELS.includes(S.level) && typeof lesHubCard === 'function' && !(S.level === 'N5' && (S.kanaRight || 0) < 80) ? lesHubCard() : path;
+    return typeof hubMainCard === 'function' ? hubMainCard(tr) : path;
+  } catch (e) { return path; }
+}
+
+// 中文、英语的主线课程卡片（HSK1–6 / A1–C1）：显示下一课，一键接着学
 function hubMainCard(tr) {
   const en = tr === 'en', lv = ptCurLv(tr);
-  const J = (ja, enT) => uiEn() ? enT : ja, L = (zh, ja) => en ? enNat(zh, ja) : J(ja, zh);
-  const tid = en ? ({ A1: 'a1', A2: 'a2' }[lv] || 'b1') : `hsk${Math.max(1, Math.min(4, +String(lv).replace(/\D/g, '') || 1))}`;
-  const head = en ? enNat('主线课程', 'メインコース') : J('メインコース', 'Main course');
-  const card = h(`<a class="panel les-card" href="#${tr}/course/${tid}"><div class="eyebrow">${esc(head)} · ${esc(tid.toUpperCase())}</div><div class="les-card-t" data-t><b>${esc(L('一课一课，循序渐进', '一課ずつ、順番に'))}</b></div><span class="btn pri" data-go>${esc(L('打开课程', 'コースを開く'))}</span></a>`);
+  const J = (ja, enT) => uiEn() ? enT : ja, L = (zh, ja, e) => en ? (e || enNat(zh, ja)) : J(ja, zh);
+  const tid = en ? ({ A1: 'a1', A2: 'a2', B1: 'b1', B2: 'b2', C1: 'c1' }[lv] || 'b1') : `hsk${Math.max(1, Math.min(6, +String(lv).replace(/\D/g, '') || 1))}`;
+  const head = en ? 'Main course' : J('メインコース', 'Main course');
+  const card = h(`<a class="panel les-card" href="#${tr}/course/${tid}"><div class="eyebrow">${esc(head)} · ${esc(tid.toUpperCase())}</div><div class="les-card-t" data-t><b>${esc(L('一课一课，循序渐进', '一課ずつ、順番に', 'Step by step, lesson by lesson'))}</b></div><span class="btn pri" data-go>${esc(L('打开课程', 'コースを開く', 'Open the course'))}</span></a>`);
   const load = en ? enCoGet('lang/en-course.json') : zhCourse();
   load.then(idx => {
     const t = (idx || []).find(x => x.id === tid); if (!t || !card.isConnected) return;
     const st = (en ? S.enCourse : S.zhCourse) || {}, done = t.lessons.filter(l => l.id in st).length, i = t.lessons.findIndex(l => !(l.id in st)), next = t.lessons[i];
     const title = x => en ? `<span lang="en">${esc(x.title_en)}</span>` : esc(x.title), sub = x => en ? esc(enCoTitle(x)) : '';
     card.href = next ? (next.lock && !(en ? enCoMem() : isMember('zh')) ? '#vip' : `#${tr}/course/${tid}/${next.id}`) : `#${tr}/course/${tid}`;
-    card.querySelector('[data-t]').innerHTML = next ? `<b>${i + 1}. ${title(next)}</b>${sub(next) ? `<span class="small muted">${sub(next)}</span>` : ''}` : `<b>${esc(L(`${tid.toUpperCase()} 全部学完了`, `${tid.toUpperCase()} 全課修了`))}</b>`;
-    card.querySelector('[data-go]').textContent = next ? (done ? L('继续学习', '続きから') : L('开始第 1 课', '第 1 課から')) : L('查看课程', 'コースを見る');
+    card.querySelector('[data-t]').innerHTML = next ? `<b>${i + 1}. ${title(next)}</b>${sub(next) ? `<span class="small muted">${sub(next)}</span>` : ''}` : `<b>${esc(L(`${tid.toUpperCase()} 全部学完了`, `${tid.toUpperCase()} 全課修了`, `${tid.toUpperCase()} complete`))}</b>`;
+    card.querySelector('[data-go]').textContent = next ? (done ? L('继续学习', '続きから', 'Continue') : L('开始第 1 课', '第 1 課から', 'Start lesson 1')) : L('查看课程', 'コースを見る', 'View the course');
     card.append(h(`<div class="row between les-prog"><span class="small muted">${done} / ${t.lessons.length}</span><div class="bar"><i style="width:${Math.round(done / t.lessons.length * 100)}%"></i></div></div>`));
   }).catch(() => {});
   return card;
@@ -142,7 +151,7 @@ const hubRatio = (list, f) => list.length ? list.filter(f).length / list.length 
 function studyHubLang(tr) {
   const T = (zh, ja) => ptT(tr, zh, ja), lv = ptCurLv(tr), frag = document.createDocumentFragment(), en = tr === 'en';
   const J = (ja, enT) => uiEn() ? enT : ja;
-  // ① 主线课程（HSK1–4 / A1–B1）放最上面
+  // ① 主线课程（HSK1–6 / A1–C1）放最上面
   frag.append(hubMainCard(tr));
   frag.append(hubLater(tr, D => {
     const wp = hubRatio(D.words, ptWordDone), gp = hubRatio(D.gram, g => ptGramDone(tr, g));
@@ -152,13 +161,13 @@ function studyHubLang(tr) {
       const base = [{ ic: '词', t: 'Words', href: `#en/words/${lv}`, p: wp, sub: `${lv} · ${hubPct(wp)}%`, done: wp >= 1 }, { ic: '文', t: 'Grammar', href: `#en/grammar/${lv}`, p: gp, sub: `${lv} · ${hubPct(gp)}%`, done: gp >= 1 },
         { ic: '読', t: 'Reading', href: `#en/read/${lv}`, p: rp, sub: rp == null ? enNat('会员内容', 'メンバー限定') : `${lv} · ${hubPct(rp)}%`, done: rp >= 1 }, { ic: '聴', t: 'Listening', href: `#en/listen/${lv}`, p: lp, sub: lp == null ? enNat('会员内容', 'メンバー限定') : `${lv} · ${hubPct(lp)}%`, done: lp >= 1 }];
       base.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
-      out.push(hubSection(enNat('基础与阅读听力', '基礎・読む・聴く'), 'g-base', base, 'tiles'));
+      out.push(hubSection('Basics, reading & listening', 'g-base', base, 'tiles'));
       const course = { ic: '話', t: 'Scenario course', href: '#en/course', sub: enNat('住房、购物、看病、工作……生活和工作的场景', '住まい・買い物・病院・仕事…暮らしと仕事の場面') };
       const biz = { ic: '商', t: 'Business English', href: '#en/biz', sub: enNat('商务邮件和商务词汇', 'ビジネスメールとビジネス単語') };
-      out.push(hubSection(enNat('场景与拓展', '場面・テーマ'), 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course] : [course, biz], 'rows'));
+      out.push(hubSection('Scenes & topics', 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course] : [course, biz], 'rows'));
       out.push(hubExams('en'));
       const st = (S.enPath || {})[lv] || {}, ns = D.words.length ? Math.min(Math.ceil(D.words.length / 10), Object.keys(st).length + 1) : 1;
-      out.push(hubFold(enNat('更多练习与游戏', 'もっと練習・ゲーム'), [
+      out.push(hubFold('More practice & games', [
         { ic: 'Aa', t: 'Letters & sounds', href: '#en/abc', sub: enNat('字母、音标和发音', 'アルファベットと発音記号') },
         { ic: '写', t: 'Dictation', href: '#en/dictation', sub: enNat('听一句，写一句，自动比对', '1 文聞いて書き取る・自動で答え合わせ') },
         { ic: '通', t: 'Commute listening', href: '#commute', sub: enNat('不用看屏幕，自动连续播放', '画面を見ずに聞き流し') },

@@ -230,7 +230,7 @@ function matchGame(L) {
   main.innerHTML = '';
   const box = h(`<section class="panel">
     <div class="row between"><h2>配对消除 · ${L}</h2><button class="btn ghost" type="button" data-exit>退出</button></div>
-    <div class="progress-top"><span>第 <b data-round>1</b> / 3 轮</span><div class="bar"><i data-bar style="width:0"></i></div><b class="timer" data-time>0:00</b></div>
+    <div class="progress-top"><span>${uiEn() ? 'Round <b data-round>1</b> / 3' : '第 <b data-round>1</b> / 3 轮'}</span><div class="bar"><i data-bar style="width:0"></i></div><b class="timer" data-time>0:00</b></div>
     <div class="match" data-board></div>
   </section>`);
   main.append(box);

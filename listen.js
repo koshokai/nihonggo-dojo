@@ -76,7 +76,7 @@ function lsPlay(x, L, { slow = false, onend, onTTS } = {}) {
     }
     if (!file) return viaTTS();
     audio = lsPlayer(); audio.src = audUrl(file);
-    audio.playbackRate = slow ? .8 : 1;
+    audio.playbackRate = playRate() * (slow ? .8 : 1);
     audio.onended = done;
     audio.onerror = () => { audio = null; viaTTS(); };
     audio.play().catch(() => { if (!dead) { audio = null; viaTTS(); } });
@@ -258,7 +258,7 @@ function runListen(qs, L, { exam = false, title, again }) {
       <p class="muted">${pct >= 60 ? 'いいね！耳朵越来越灵了。' : '听力靠多听：点开下面的原文，跟着音频再听几遍。'}</p></div></div>
       <div class="breakdown">${Object.entries(by).map(([t, [a, n]]) => `<div class="bd-row"><span>${ltype(t, res[0].x.lang)[0]}</span><div class="bar"><i style="width:${a / n * 100}%"></i></div><span class="small">${a}/${n}</span></div>`).join('')}</div>
       <h3>逐题回顾</h3>
-      ${res.map((r, k) => `<details class="ls-details"><summary>${r.ok ? '<span class="tag done">对</span>' : '<span class="tag">错</span>'} ${k + 1}. ${ltype(r.x.t, r.x.lang)[0]}　<span lang="${r.x.lang || 'ja'}">${esc(r.x.c[r.x.a])}</span></summary>
+      ${res.map((r, k) => `<details class="ls-details"><summary>${r.ok ? '<span class="tag done">对</span>' : '<span class="tag">错</span>'} ${k + 1}. <span>${ltype(r.x.t, r.x.lang)[0]}</span>　<span lang="${r.x.lang || 'ja'}">${esc(r.x.c[r.x.a])}</span></summary>
         <div class="row"><button class="btn" type="button" data-replay="${k}">▶ 再听一次</button></div>
         <p class="small">正确答案：<b lang="${r.x.lang || 'ja'}">${r.x.a + 1}. ${esc(r.x.c[r.x.a])}</b>（${esc(r.x.cz[r.x.a])}）${r.ok ? '' : `　你的答案：<span lang="${r.x.lang || 'ja'}">${r.pick < 0 ? '未作答' : `${r.pick + 1}. ${esc(r.x.c[r.pick])}`}</span>`}</p>
         <ol class="small">${r.x.c.map((c, j) => `<li lang="${r.x.lang || 'ja'}">${esc(c)} <span class="muted">${esc(r.x.cz[j])}</span></li>`).join('')}</ol>

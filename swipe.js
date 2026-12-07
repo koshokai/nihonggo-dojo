@@ -6,11 +6,25 @@
   const curTab = () => { const t = tabs(); const i = t.findIndex(a => a.classList.contains('on')); return { t, i }; };
   // 当前是不是某个底部栏目的首页（子页面不滑，免得误触）
   const onTabRoot = () => { const { t, i } = curTab(); if (i < 0) return false; const href = t[i].getAttribute('href'), h0 = location.hash || '#home'; return h0 === href || (href === '#home' && (h0 === '' || h0 === '#')); };
+  // 子页面（文章、课程、设置里的各页……）：往右滑回到上一页（页面左上角的「← 返回」指向的地方；没有的话回到所在栏目的首页），
+  // 往左滑去下一页（页面里有「下一课 / 下一篇」时才有）
+  const backLink = () => [...document.querySelectorAll('#main a[href^="#"]')].find(a => /^\s*←/.test(a.textContent)) || null;
+  const NEXT_RE = /^\s*(下一|次の|Next\b)/;
+  const nextLink = () => [...document.querySelectorAll('#main a.btn[href^="#"], #main .cl-next a[href^="#"]')].find(a => NEXT_RE.test(a.textContent) && a.offsetParent) || null;
+  const subBack = () => { const b = backLink(); if (b) return b.getAttribute('href'); const { t, i } = curTab(); return i >= 0 ? t[i].getAttribute('href') : null; };
+  let sub = null;   // 在子页面滑动时：{ back, next }
+  window.pageBackLink = backLink;
   const blocked = el => el.closest('input, textarea, select, canvas, .pad-area, .list-wrap, .seg, .tr-bank, .tr-slot, .zh-syls, .kana-grid, .kanji-grid, .word-sheet, .ask-mask, .dict-layer, .secret, [data-noswipe]');
   addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || document.body.classList.contains('focus')) return;
     const t = e.touches[0];
-    if (t.clientX < 22 || t.clientX > innerWidth - 22 || blocked(e.target) || !onTabRoot()) { track = null; return; }
+    if (t.clientX < 22 || t.clientX > innerWidth - 22 || blocked(e.target)) { track = null; return; }
+    sub = null;
+    if (!onTabRoot()) {
+      if ((location.hash || '').startsWith('#welcome') || document.querySelector('.auth-gate')) { track = null; return; }
+      const nx = nextLink(); sub = { back: subBack(), next: nx && nx.getAttribute('href') };
+      if (!sub.back && !sub.next) { track = null; return; }
+    }
     sx = t.clientX; sy = t.clientY; st = Date.now(); track = document.getElementById('main'); moved = false; last = []; dxNow = 0;
   }, { passive: true });
   // 拖动时页面 1:1 跟手（没有下一页的方向加阻力）；松手后够远或够快就顺着方向滑出去、新页面从另一边接着滑进来，不够就平滑弹回。
@@ -29,7 +43,7 @@
     }
     if (e.cancelable) e.preventDefault();   // 已经确定是横滑：不让页面同时上下滚动
     const { t: list, i } = curTab();
-    const edge = dx < 0 && i >= list.length - 1;   // 最后一个栏目再往左：没有下一页，加阻力（第一个栏目往右是秘密抽屉，照常跟手）
+    const edge = sub ? (dx < 0 ? !sub.next : !sub.back) : dx < 0 && i >= list.length - 1;   // 最后一个栏目再往左：没有下一页，加阻力（第一个栏目往右是秘密抽屉，照常跟手）
     dxNow = edge ? dx * .25 : dx;
     last.push([Date.now(), t.clientX]); if (last.length > 6) last.shift();
     if (!raf) raf = requestAnimationFrame(paint);
@@ -45,10 +59,10 @@
     if (!moved) return;
     const { t: list, i } = curTab();
     const go = (Math.abs(dx) > w * .28 || (Math.abs(v) > .45 && Math.abs(dx) > 36)) && Math.abs(dx) > Math.abs(dy) && Math.sign(v || dx) === Math.sign(dx);
-    const target = !go ? null : dx < 0 ? (i < list.length - 1 ? ['l', list[i + 1]] : null) : (i > 0 ? ['r', list[i - 1]] : 'secret');
+    const target = !go ? null : sub ? (dx < 0 ? (sub.next ? ['l', sub.next] : null) : (sub.back ? ['r', sub.back] : null)) : dx < 0 ? (i < list.length - 1 ? ['l', list[i + 1]] : null) : (i > 0 ? ['r', list[i - 1]] : 'secret');
     if (!target) return reset();
     if (target === 'secret') { reset(); return openSecret(); }
-    const [dir, a] = target;
+    const [dir, a0] = target, a = typeof a0 === 'string' ? { getAttribute: () => a0 } : a0;
     if (reduce()) { el.style.transform = ''; el.style.opacity = ''; el.style.willChange = ''; return swipeGo(a.getAttribute('href'), dir); }
     // 顺着手指的方向滑出去，滑完再换页（新页面从另一边滑进来，见 style.css 的 swipeL / swipeR）
     const ms = Math.max(120, Math.min(220, (w - Math.abs(dx)) / Math.max(.9, Math.abs(v))));
@@ -62,6 +76,22 @@
     document.body.dataset.swipe = dir;   // fx.js 换页时按方向滑进来
     location.hash = href.slice(1);
   }
+
+  /* ---------- 右下角的「返回」按钮 ---------- */
+  // 页面往下翻、左上角的「← 返回」看不见了以后，在右下角浮出同一个出口，不用再翻回最上面
+  const fab = document.createElement('a'); fab.className = 'back-fab'; fab.hidden = true; document.body.append(fab);
+  let fabT = 0;
+  const fabSync = () => {
+    fabT = 0;
+    const b = document.body.classList.contains('focus') || document.querySelector('.ask-mask, .dict-layer, .secret, .auth-gate, .word-sheet') ? null : backLink();
+    const top = document.querySelector('.top'), th = top ? top.getBoundingClientRect().bottom : 0;
+    if (!b || b.getBoundingClientRect().bottom > Math.max(0, th)) { fab.hidden = true; return; }
+    fab.setAttribute('href', b.getAttribute('href')); fab.textContent = b.textContent.trim(); fab.hidden = false;
+  };
+  const fabAsk = () => { if (!fabT) fabT = setTimeout(fabSync, 80); };
+  addEventListener('scroll', fabAsk, { passive: true });
+  addEventListener('hashchange', () => { fab.hidden = true; setTimeout(fabSync, 400); });
+  addEventListener('resize', fabAsk);
 
   /* ---------- 秘密抽屉 ---------- */
   const OMIKUJI = [['大吉', '今天学什么都记得住！', '今日は何を学んでもすぐ覚えられる！'], ['中吉', '适合复习，旧卡片会对你微笑。', '復習日和。昔のカードがほほえんでくれる。'], ['小吉', '慢慢来，十分钟就很好。', 'ゆっくりでOK。10分で十分。'],

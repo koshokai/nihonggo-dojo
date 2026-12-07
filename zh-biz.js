@@ -95,7 +95,7 @@ function zhBizMail(d, i) {
   const qb = p.querySelector('[data-q]');
   if (qb) qb.onclick = () => {
     stop();
-    const qs = m.quiz.map(q => ({ kind: 'meaning', options: q.opts, answer: q.a, optLang: q.opts.some(o => /[一-鿿]/.test(o)) ? 'zh-CN' : '', explain: q.why ? esc(q.why) : '', prompt: `<div class="eyebrow">${esc(m.title_ja)}</div><div class="duel-m">${esc(q.q)}</div>` }));
+    const qs = m.quiz.map(q => { const ord = shuffle(q.opts.map((_, j) => j)); return Object.assign({}, q, { opts: ord.map(j => q.opts[j]), a: ord.indexOf(q.a) }); }).map(q => ({ kind: 'meaning', options: q.opts, answer: q.a, optLang: q.opts.some(o => /[一-鿿]/.test(o)) ? 'zh-CN' : '', explain: q.why ? esc(q.why) : '', prompt: `<div class="eyebrow">${esc(m.title_ja)}</div><div class="duel-m">${esc(q.q)}</div>` }));
     zhRunQuiz(qs, m.title_ja, 10, () => go(`zh/biz/m/${m.id}`));
     // 解き終わったら学習済みに（初回だけ経験値）
     const ob = new MutationObserver(() => { if (main.querySelector('[data-again]')) { ob.disconnect(); if (st.m[m.id] == null) { st.m[m.id] = Date.now(); addXP(10); save(); } } if (!document.body.contains(qb) && !main.querySelector('.quiz, [data-again]')) ob.disconnect(); });

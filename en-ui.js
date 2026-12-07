@@ -20,6 +20,7 @@ const EN_UI = {
 
   // ── 首页（今天）──
   '每天十分钟，从今天开始吧。': 'Ten minutes a day. Let’s start today.',
+  '今天的目标完成啦，给你盖个小红花。': 'Today’s goal is done. Here’s a gold star for you.', '今天也来学一点，别让连续打卡断掉哦。': 'Study a little today too, and keep your streak alive.',
   '今日上新': 'New today', '今日一句': 'Phrase of the day', '今日のひとこと': 'Phrase of the day',
   '用法和例句': 'Usage & example', '解説と例文': 'Notes & example',
   '学习路线': 'Roadmap', '继续 ›': 'Continue ›', '今日任务': 'Today’s tasks', '今日のタスク': 'Today’s tasks',
@@ -555,9 +556,49 @@ const EN_UI = {
   '回想': 'Recall', '例句': 'Example', '使用说明': 'How it works', '收起说明': 'Hide',
   // 声调说明（拼音页）
   '「あー」と高いまま': 'Stay high, like a long “ah”', '「えっ？」と聞き返す感じ': 'Rising, like asking “huh?”', '会話では低いままが基本': 'In speech it usually just stays low', '「あっ！」と気づく感じ': 'Falling sharply, like “oh!” when you notice something',
+  // ── 水平测试（中文）、准备中的提示 ──
+  'この単語の意味は？': 'What does this word mean?', '正しいものを選んでください': 'Choose the correct answer',
+  'この文の意味は？': 'What does this sentence mean?', '音声を聞いて、意味を選んでください': 'Listen and choose the meaning',
+  '単語データを準備中です': 'Word data is still loading', '準備中です。': 'Coming soon.',
+  '読み物を準備中です。もうしばらくお待ちください。': 'Readings are coming soon. Please check back shortly.',
+  'このレッスンは準備中です。': 'This lesson is coming soon.',
+  '超大': 'Largest', '最大': 'Largest',
+  // ── 听力练习、发音检查（跟读）、会员课提示（补漏）──
+  '先听问题，再听对话，选出接下来要做的事。': 'Listen to the question, then the conversation, and choose what the person will do next.', '先听问题，再听对话，抓住原因、重点。': 'Listen to the question, then the conversation, and catch the reason or key point.',
+  '听一段话，选出说话人想表达的主旨。选项只播放，不显示文字。': 'Listen to a short talk and choose the speaker’s main point. The options are audio only.',
+  '听情景说明，选出这时应该说的话。选项只播放，不显示文字。': 'Listen to the situation and choose what you should say. The options are audio only.',
+  '听一句话，选出最合适的回应。选项只播放，不显示文字。': 'Listen to one line and choose the best response. The options are audio only.', '听几个人比较几个方案，选出最后的决定。': 'Listen to people compare several options and choose the final decision.',
+  '听对话，选出接下来要做的事。': 'Listen to the conversation and choose what happens next.', '听对话或独白，抓住原因、细节。': 'Listen to a conversation or monologue and catch the reasons and details.',
+  '听一段话，选出主旨。选项只播放，不显示文字。': 'Listen to a short talk and choose the main point. The options are audio only.',
+  '听一段讲座、广播或新闻，选出主旨。选项只播放，不显示文字。': 'Listen to a lecture, broadcast or news item and choose the main point. The options are audio only.', '正在加载听力题…': 'Loading listening questions…',
+  '听力题加载失败，请检查网络': 'Couldn’t load the listening questions. Please check your connection.',
+  '按 JLPT 的题型顺序一口气做完，和考试一样每题只听一遍，交卷后看成绩、原文和解说。': 'Go through every JLPT question type in order. As in the real exam, each question plays only once. Afterwards you get your score, the scripts and explanations.',
+  '开始听力测验': 'Start listening test', '这个级别的听力题还在准备中。': 'Listening questions for this level are coming soon.', '最近成绩': 'Recent results', '日期': 'Date', '得分': 'Score', '结果': 'Result', '未合格': 'Not passed',
+  '今天的免费练习做完了，明天再来吧': 'You’ve used today’s free practice. Come back tomorrow.', '考试模式：只能听一遍': 'Exam mode: plays only once', '慢速': 'Slow', '■ 停止': '■ Stop', '已播放': 'Played', '↻ 再听一次': '↻ Listen again', '▶ 再听一次': '▶ Listen again',
+  '▶ 播放': '▶ Play', '答对了': 'Correct', '答错了': 'Incorrect', '下一题': 'Next question', '查看结果': 'See results', '退出': 'Exit', '再挑戦': 'Retry', '優': 'Great', '良': 'Good', '可': 'OK', '对': 'Right', '错': 'Wrong',
+  'いいね！耳朵越来越灵了。': 'Nice! Your ear is getting sharper.', '听力靠多听：点开下面的原文，跟着音频再听几遍。': 'Listening improves with repetition: open the scripts below and listen again along with the audio.', '逐题回顾': 'Review each question',
+  '正确答案：': 'Correct answer: ', '未作答': 'No answer', '听力原文和翻译': 'Script and translation', '再来一组': 'Another set', '返回听力': 'Back to listening', '跟读': 'Pronunciation check', '跟读练习': 'Pronunciation check', '原音': 'Model',
+  '开始跟读': 'Speak', '我的录音': 'My recording', '再说一遍': 'Try again', '先听原音，再点「开始跟读」说一遍，说完点「停止」。': 'Listen to the model first, then tap “Speak” and say it. Tap “Stop” when you finish.',
+  '这个浏览器不支持语音识别，可以录音后和原音对比着听（Chrome、Edge、Safari 支持自动打分）。': 'This browser doesn’t support speech recognition. You can still record yourself and compare with the model (Chrome, Edge and Safari support automatic scoring).',
+  '没有听清楚，请靠近麦克风再说一遍。': 'Couldn’t hear you clearly. Move closer to the microphone and try again.', 'すごい！发音很清楚。': 'Great! Your pronunciation is very clear.',
+  '不错！再注意一下标红的部分。': 'Nice! Watch the parts marked in red and try once more.', '多听几遍原音，跟着节奏再试一次。': 'Listen to the model a few more times, then try again following its rhythm.', '分': 'pts', '识别到：': 'Heard: ', '原句：': 'Target: ',
+  '请说……': 'Go ahead, speak…', '录好了，点「我的录音」和原音对比着听。': 'Recorded. Tap “My recording” to compare it with the model.', '没有麦克风权限。': 'Microphone access is not allowed.',
+  '请在 iPhone「设置 → 猫先生」里打开麦克风和语音识别。': 'Turn on Microphone and Speech Recognition in iPhone Settings → Neko Sensei.', '请在浏览器地址栏旁允许使用麦克风。': 'Allow microphone access next to the browser’s address bar.', '閉じる': 'Close',
+  'お手本': 'Model', '話してみる': 'Speak', '自分の声': 'My recording', 'もう一度': 'Try again', 'お手本を聞いてから「話してみる」を押して発音し、終わったら「停止」。': 'Listen to the model first, then tap “Speak” and say it. Tap “Stop” when you finish.',
+  'このブラウザは音声認識に対応していません。録音してお手本と聞き比べてください（Chrome・Edge・Safari は自動採点に対応）。': 'This browser doesn’t support speech recognition. You can still record yourself and compare with the model (Chrome, Edge and Safari support automatic scoring).',
+  'うまく聞き取れませんでした。マイクに近づいてもう一度どうぞ。': 'Couldn’t hear you clearly. Move closer to the microphone and try again.', '很好！発音がとてもクリアです。': 'Great! Your pronunciation is very clear.',
+  'いい感じ！赤い字に気をつけてもう一度。': 'Nice! Watch the parts marked in red and try once more.', 'お手本を何度か聞いて、リズムをまねしてもう一度。': 'Listen to the model a few more times, then try again following its rhythm.', '点': 'pts', '認識結果：': 'Heard: ',
+  'お手本：': 'Target: ', 'どうぞ話してください……': 'Go ahead, speak…', '録音しました。「自分の声」でお手本と聞き比べましょう。': 'Recorded. Tap “My recording” to compare it with the model.', 'マイクの使用が許可されていません。': 'Microphone access is not allowed.',
+  'iPhone の「設定 → 猫先生」でマイクと音声認識をオンにしてください。': 'Turn on Microphone and Speech Recognition in iPhone Settings → Neko Sensei.', 'ブラウザの設定でマイクを許可してください。': 'Allow microphone access in your browser settings.',
+  '这一课是会员内容，加入会员即可学习。': 'This lesson is for members. Join to unlock it.', 'この課は会員向けです。会員になると学べます。': 'This lesson is for members. Join to unlock it.', '了解会员': 'About membership', '会員について': 'About membership',
+  '这一课正在准备中，即将开放，敬请期待。先学学每个主题的第 1 课样课吧。': 'This lesson is coming soon. In the meantime, try the free first lesson of each topic.',
+  'この課は準備中です。まずは各テーマの第 1 課を試してみてください。': 'This lesson is coming soon. In the meantime, try the free first lesson of each topic.', '生活、职场、校园、旅行……真实场景的会话': 'Real conversations from daily life, work, school, travel and more',
+  '返回阅读': 'Back to reading', 'N2、N1 的文章是会员内容：更深入的话题、更长的文章，每句都能点读，读完有小测验。': 'N2 and N1 articles are for members: deeper topics and longer texts. Every sentence can be played, with a short quiz at the end.',
+  '职业日常': 'Jobs & daily work',
 };
 
 const EN_UI_PAT = [
+  ['再拿 {n} 经验就完成今天的目标。', '{n} more XP to reach today’s goal.'],
   ['{a} 词 · 掌握 {b} · 弱项 {c}', '{a} words · {b} mastered · {c} weak'],
   ['{lv} · 第 {n} 步：{name}（{p}）', '{lv} · Step {n}: {name} ({p})'],
   ['目标级别 {lv}', 'Target level {lv}'],
@@ -674,6 +715,10 @@ const EN_UI_PAT = [
   ['「{w}」已加入单词卡', '“{w}” added to your flashcards'],
 
   ['{lv} 模擬試験', '{lv} mock exam'],
+  // 听力练习的标题、回顾
+  ['{lv} 听力测验', '{lv} listening test'], ['{lv} {t}练习', '{lv} {t} practice'], ['（{x}） 你的答案：', '({x}) Your answer: '], ['开始第 {n} 课', 'Start lesson {n}'],
+  // 通用的短句放最后，只认数字（别把其他句子的结尾误翻）
+  ['{n} 经验', ({ n }) => /^[\d,]+$/.test(n) ? `${n} XP` : `${n} 经验`], ['{n} 题', ({ n }) => /^\d+$/.test(n) ? `${n} questions` : `${n} 题`],
 ];
 
 // 日语内容区域里夹着中文说明的固定文字（例如语法句型的标题）：整段对上才换
@@ -741,8 +786,8 @@ const EN_UI_FORCE = {
     '罗马字': 'Romaji', '假名还不熟？在「我的 → 设置」打开罗马字，读音下面会显示 kaimasu 这样的拼写。': 'Still learning kana? Turn on romaji in Me → Settings to see spellings like kaimasu under readings.',
     '变形、动词分类、自他、音调': 'Forms, verb groups, pairs, pitch',
     'メインコース': 'Main course', 'この課の文法：': 'Grammar in this lesson: ',
-    'HSK1 から HSK4 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。': 'From HSK1 to HSK4, one lesson at a time in grammar order. Each lesson teaches its grammar and words through a dialogue, then a check quiz.',
-    'HSK1 から HSK4 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。各レベルの第1課は無料です。': 'From HSK1 to HSK4, one lesson at a time in grammar order. Each lesson teaches its grammar and words through a dialogue, then a check quiz. The first lesson of each level is free.',
+    'HSK1 から HSK6 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。': 'From HSK1 to HSK6, one lesson at a time in grammar order. Each lesson teaches its grammar and words through a dialogue, then a check quiz.',
+    'HSK1 から HSK6 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。各レベルの第1課は無料です。': 'From HSK1 to HSK6, one lesson at a time in grammar order. Each lesson teaches its grammar and words through a dialogue, then a check quiz. The first lesson of each level is free.',
   };
   for (const k in ADD) if (!Object.prototype.hasOwnProperty.call(EN_UI, k)) EN_UI[k] = ADD[k];
   EN_UI_PAT.unshift(
@@ -755,5 +800,136 @@ const EN_UI_FORCE = {
     ['单词「{w}」的例句', 'Example for “{w}”'], ['单词「{w}」的例句 ›', 'Example for “{w}” ›'], ['阅读「{t}」', 'Reading: “{t}”'], ['阅读「{t}」 ›', 'Reading: “{t}” ›'],
     ['第 {n} 关通过，答对 {a} / {b}。', 'Stage {n} cleared — {a} / {b} correct.'], ['第 {n} 关通过，答对 {a} / {b}。{m} 个新词已加入单词卡。', 'Stage {n} cleared — {a} / {b} correct. {m} new words added to your cards.'],
     ['確認クイズ（{n}問）', 'Check quiz ({n} questions)'], ['全 {n} 課を見る', 'See all {n} lessons'], ['次の課：{t} →', 'Next: {t} →'], ['第{n}声 {m}', 'Tone {n} {m}'], ['累计答对 {n} 次', '{n} correct in total'],
+  );
+})();
+
+/* ---------- 交互页面第二轮补漏（2026-12）：反馈、伙伴、对战、学习计划、进阶专项、敬语练习、商务邮件、每周小结、中文板块的笔顺 / 四声 / 听力结算…… ----------
+   用随机点击把每一页的弹窗、提示、结算页都走了一遍找出来的。已有的词条不覆盖；带数字、名字的放 EN_UI_PAT 最前面。 */
+(() => {
+  const ADD = {
+    // 通用按钮、提示
+    '取消': 'Cancel', 'キャンセル': 'Cancel', '继续': 'Continue', '続ける': 'Continue', '发送': 'Send', '送信': 'Send', '已加入': 'Added', '追加しました': 'Added', '追加済み': 'Added',
+    '语速': 'Speed', '翻卡和答题后自动朗读': 'Read aloud after flipping a card or answering', '已收藏 ★': 'Saved ★', '已取消收藏': 'Removed from saved',
+    '这个级别还没有录音': 'No audio for this level yet', '复制失败，可以长按文字手动复制': 'Couldn’t copy. Press and hold the text to copy it yourself', '复制失败，请手动选择文字': 'Couldn’t copy. Please select the text yourself',
+    '已加入单词卡，今天就会复习': 'Added to your flashcards. They’ll come up for review today', '已加入单词卡，今天就会出现': 'Added to your flashcards. It’ll show up today',
+    '単語カードに追加しました。今日の復習に出てきます': 'Added to your flashcards. It’ll show up in today’s review', '能加的词都已经在单词卡里了（不在词库里的词可以点 ☆ 收藏）': 'Everything that can be added is already in your flashcards (tap ☆ to save words that aren’t in the word list)',
+    '这些词都已经在单词卡里了': 'These words are already in your flashcards', '已在复习': 'In review', '+ 加入复习': '+ Add to review', '已加入复习，今天就会出现': 'Added to review. It’ll show up today',
+    '没有符合条件的单词': 'No words match', '正在准备录音…': 'Preparing audio…',
+    // 反馈
+    '出错了': 'Something broke', '不具合': 'Something broke', '内容有误': 'Content error', '内容の誤り': 'Content error', '建议': 'Suggestion', '提案': 'Suggestion', '其他': 'Other', 'その他': 'Other',
+    '遇到了什么问题，或者希望增加什么？内容有误的话，请写上是哪个词或哪句话。': 'What went wrong, or what would you like added? For a content error, tell us which word or sentence.',
+    '联系方式（选填，邮箱或微信，方便我们回复你）': 'Contact (optional — an email address so we can reply)', '请先写点内容。': 'Please write something first.',
+    '谢谢你的反馈！': 'Thanks for your feedback!', '我们会认真看每一条。': 'We read every message.',
+    '这个词的释义有问题：': 'Problem with this word’s meaning: ', '这句有问题：': 'Problem with this sentence: ', '哪里不对：': 'What’s wrong: ',
+    // 分享
+    '分享我的学习页': 'Share my progress page', '生成打卡图': 'Make a share image',
+    '图上带二维码（带你的邀请码：朋友扫码注册送 3 天，学满 3 天你得一周会员）': 'Include a QR code (with your invite code: friends who sign up get 3 days, and you get a week of membership once they study for 3 days)',
+    '微信、小红书有时会限流带二维码的图片，发不出去时取消勾选再生成一次。': 'Some social apps limit images with QR codes. If it won’t post, untick the box and make the image again.',
+    '「学习页」是一个链接：朋友打开就能看到你学了多少（连续天数、级别、最近 4 周的记录），不用注册。': 'Your progress page is a link: friends can open it to see how much you’ve studied (streak, level, the last 4 weeks) without signing up.',
+    // 伙伴、收件箱
+    '解除伙伴': 'Remove buddy', '拉黑（对方不能再申请你）': 'Block (they can’t send you requests again)', '已解除伙伴': 'Buddy removed',
+    '已点赞': 'Cheered', '已戳': 'Nudged', '点赞 👍': 'Cheer 👍', '戳一下': 'Nudge', '点了个赞，对方会收到': 'Cheer sent. They’ll get it', '戳了一下，对方会收到提醒': 'Nudge sent. They’ll get a reminder', '今天已经发过了，明天再来': 'Already sent today. Try again tomorrow',
+    '收到，谢谢你的回复': 'Got it. Thanks for replying', '马上去': 'On my way', '内容太难': 'Too hard',
+    '备份已下载，换设备时在「我的」里导入': 'Backup downloaded. Import it under Me when you switch devices', '导入失败：这不是猫先生的备份': 'Import failed: this isn’t a Neko Sensei backup',
+    // 对战
+    '现在只有你在线，可以先开始匹配等一等': 'You’re the only one online right now. You can start matching and wait a bit', '道场对手': 'Dojo opponent', '系统对手': 'Computer opponent',
+    '请多指教': 'Nice to play with you', '厉害': 'Impressive', '我不会输的': 'I won’t lose', '漂亮': 'Nice one', '辛苦了': 'Good game', '再来一局': 'One more round', '确定退出这一局吗？': 'Leave this match?',
+    // 敬语练习
+    '变形练习 · 敬语': 'Conjugation practice · Keigo', '题目会故意把方向弄反当干扰项，这是最常见的错误。': 'The questions deliberately use the wrong direction as distractors. That’s the most common mistake.',
+    '尊敬语抬高对方（客户、上司的动作）：いらっしゃる、おっしゃる、ご覧になる、お待ちになる……': 'Honorific forms raise the other person (what a client or boss does): いらっしゃる, おっしゃる, ご覧になる, お待ちになる…',
+    '谦让语放低自己（自己和自己公司的动作）：参る、申す、拝見する、お待ちする……': 'Humble forms lower yourself (what you and your company do): 参る, 申す, 拝見する, お待ちする…',
+    '尊敬语・谦让语练习': 'Honorific & humble practice', '换成商务说法练习': 'Rewrite in business style', '查看敬语表 ›': 'See the keigo table ›', '免费可以练常用的一部分，完整的敬语表是会员内容。': 'The common ones are free to practice. The full keigo table is for members.',
+    '敬语规则速查': 'Keigo rules at a glance', '尊敬语的一般形': 'Regular honorific form', '谦让语的一般形': 'Regular humble form', '特殊形': 'Special forms',
+    '：お＋ます形去掉ます＋になる（待つ→お待ちになる），汉语动词用 ご＋名词＋になる / なさる（説明する→ご説明になる）。': ': お + ます-stem + になる (待つ → お待ちになる). For する-verbs of Chinese origin, ご + noun + になる / なさる (説明する → ご説明になる).',
+    '：お＋ます形去掉ます＋する / いたす（持つ→お持ちします），汉语动词用 ご＋名词＋する（連絡する→ご連絡します）。只用在和对方有关的自己的动作上。': ': お + ます-stem + する / いたす (持つ → お持ちします). For する-verbs of Chinese origin, ご + noun + する (連絡する → ご連絡します). Use it only for your own actions that involve the other person.',
+    '：行く・来る・いる→いらっしゃる / 参る・おる；言う→おっしゃる / 申す；見る→ご覧になる / 拝見する；食べる・飲む→召し上がる / いただく；する→なさる / いたす。': ': 行く・来る・いる → いらっしゃる / 参る・おる; 言う → おっしゃる / 申す; 見る → ご覧になる / 拝見する; 食べる・飲む → 召し上がる / いただく; する → なさる / いたす.',
+    // 路线、进阶专项
+    '去练': 'Practice', '这一阶段还没学完。已经会了的话可以直接挑战，80% 就算通过。': 'You haven’t finished this stage yet. If you already know it, take the test now: 80% is a pass.',
+    'このステージはまだ学習途中です。もう分かっているなら、このまま挑戦できます（80% で合格）。': 'You haven’t finished this stage yet. If you already know it, take the test now: 80% is a pass.',
+    '先去学': 'Study first', '先に学習する': 'Study first', '开始测试': 'Start the test', 'テストを始める': 'Start the test',
+    '入门': 'Beginner', '入門': 'Beginner', '中级': 'Intermediate', '中級': 'Intermediate', '高级': 'Advanced', '上級': 'Advanced',
+    '进阶专项 · 中级：加大输入、开始输出': 'Focus areas · Intermediate: more input, start output', '进阶专项 · 高级：实战冲刺': 'Focus areas · Advanced: real-world practice',
+    '入門：基礎づくり': 'Beginner: the foundations', '中級：インプットを増やし、アウトプットへ': 'Intermediate: more input, start output', '上級：実戦と仕上げ': 'Advanced: real-world practice',
+    '中级要把阅读和听力的量加上去，并开始练输出：翻译、听写。': 'At the intermediate level, read and listen a lot more, and start producing: translation and dictation.',
+    '中級は読む・聞く量を増やし、翻訳や書き取りでアウトプットも始めましょう。': 'At the intermediate level, read and listen a lot more, and start producing: translation and dictation.',
+    '高级重在实战：按考试题型练、接触自然语速和真实场景的材料。': 'The advanced level is about real use: exam-style practice, natural speed and real-life material.',
+    '上級は実戦：HSK の形式、ビジネス中国語、自然な速さ。': 'The advanced level is about real use: HSK format, business Chinese and natural speed.',
+    '入門期はピンインと声調、よく使う単語とあいさつから。': 'Start with pinyin and tones, common words and greetings.',
+    '每天一篇阅读': 'One reading a day', '培养读长句的耐力': 'Build stamina for long sentences', '中日互译，检验会不会用': 'Translate both ways to check you can really use it',
+    '听一句写一句，耳朵和书写一起练': 'Hear a sentence, write it down: ears and writing together', '按 JLPT 题型限时练习': 'Timed practice in JLPT format',
+    '模拟考与题型专项': 'Mock exams & question-type drills', '找出失分最多的题型重点突破': 'Find the question types that cost you most and focus there', '邮件、敬语、会议，职场马上用得上': 'Email, keigo, meetings: ready for work',
+    '动漫·日剧台词': 'Anime & drama lines', '自然语速和口语表达': 'Natural speed and spoken expressions', '高级听力的细节靠听写打磨': 'Polish advanced listening detail with dictation',
+    'ピンインと声調': 'Pinyin & tones', '4 つの声調を聞き分けて真似する': 'Tell the four tones apart and imitate them', 'シーン別会話': 'Situational conversations', '実際の場面で使う会話': 'Conversations for real situations',
+    '学習ルート': 'Roadmap', '1 ステージ 1 セット、ライフ 3 つ': 'One set per stage, three lives', '読み物': 'Reading', '毎日 1 本、読んだら問題も': 'One a day, with questions after reading',
+    '翻訳練習': 'Translation practice', '日本語の文を中国語で言ってみる': 'Say sentences in Chinese', '書き取り': 'Dictation', '聞いて書く。ピンインと漢字を一緒に': 'Listen and write: pinyin and characters together',
+    '模擬試験': 'Mock exam', 'HSK の形式で時間を計って': 'Timed, in HSK format', 'いちばん失点する形式を重点的に': 'Focus on the format that costs you most', 'ビジネス中国語': 'Business Chinese', 'メール・会議・商談の表現': 'Phrases for email, meetings and negotiations',
+    '書き取りで聞き取りの細部を磨く': 'Polish listening detail with dictation', 'より自然な表現の練習': 'Practice more natural phrasing', 'あとで': 'Later',
+    // 语法、闯关
+    '句型意思 8 题': 'Pattern meanings · 8 questions', '点开看接续。加入复习的句型会按遗忘曲线安排复习，填空答错的也会自动加入。': 'Tap a pattern to see how it connects. Patterns you add are scheduled by the forgetting curve; ones you miss in fill-in-the-blank are added automatically.',
+    '每个句型都有例句，点开看接续和例句。加入复习的句型会按遗忘曲线安排复习，填空答错的也会自动加入。': 'Every pattern has examples. Tap to see how it connects. Patterns you add are scheduled by the forgetting curve; ones you miss in fill-in-the-blank are added automatically.',
+    '这个句型的例句和配音是会员内容': 'Examples and audio for this pattern are for members', '这个句型是什么意思？': 'What does this pattern mean?',
+    // 商务邮件
+    '✉️ 商务邮件': '✉️ Business email', '✉️ 商务邮件 · 🔒 会员': '✉️ Business email · 🔒 Members', '← 返回商务邮件': '← Back to business email',
+    '🔒 这封邮件的完整范文、常用句和练习是会员内容，加入会员即可学习。': '🔒 The full sample, key phrases and practice for this email are for members.', '先看免费范文': 'Read the free sample first',
+    '什么时候用': 'When to use it', '复制邮件': 'Copy email', '件名': 'Subject', '关键表达': 'Key phrases', '小测验': 'Quick quiz', '下一封：': 'Next: ', '回到列表': 'Back to the list', '已复制，可以粘贴到邮件里修改': 'Copied. Paste it into your email and edit',
+    // 每周小结
+    '经验': 'XP', '新学': 'New words', '复习卡片': 'Cards reviewed', '复习记住率': 'Review recall', '明天要复习': 'Due tomorrow', '学习天数': 'Days studied', '本周小结': 'This week',
+    '每天打开一次、哪怕只做 5 分钟复习，比周末突击记得牢得多。': 'Opening the app once a day, even for 5 minutes of review, sticks far better than cramming at the weekend.',
+    '箭头和上周比较。只用这台设备上的记录计算，不会上传。': 'Arrows compare with last week. Calculated only from records on this device; nothing is uploaded.',
+    '复习几乎全对，可以把每天新词数调高一点。': 'Your reviews are almost all correct. You could raise your daily new words a little.', '节奏很好，继续保持！': 'Great pace. Keep it up!',
+    // 翻译练习
+    '这个组合没有句子，换个级别或长短试试': 'No sentences for this combination. Try another level or length', '没关系，看看正确的顺序': 'No problem. Here’s the right order', '排对了！': 'Correct order!', '顺序不太对': 'Not quite the right order',
+    '中国語に訳してみよう': 'Translate into Chinese', '答えを見る': 'Show answer', '訳を書いてみよう（書かなくても OK）': 'Write your translation (optional)', '写下你的译文（可以不写）': 'Write your translation (optional)',
+    'このレベルの文は準備中です。ほかのレベルを試してみてください。': 'Sentences for this level are coming soon. Try another level.', 'このレベルの音声は準備中です。ほかのレベルを試してみてください。': 'Audio for this level is coming soon. Try another level.',
+    // 学习计划
+    '想学到哪一级': 'Target level', '要考的级别': 'Exam level', '④ 每天学什么': '④ What to study each day', '按我的回答重新推荐': 'Reset to recommended',
+    '猫先生按你的目标配好了。想多一点、少一点，或者不要哪一项，都可以自己调。': 'Neko Sensei set this up for your goal. Add more, cut back or drop any item as you like.',
+    '复习到期的卡片': 'Review due cards', '声调练习 1 组': 'Tone practice · 1 set', '语法练习 1 组': 'Grammar practice · 1 set', '阅读 1 篇': 'Reading · 1 text', '听力 1 组': 'Listening · 1 set', '情景会话 1 课': 'Situational conversation · 1 lesson',
+    '动漫·日剧台词 1 段': 'Anime & drama lines · 1 clip', '商务日语 1 段': 'Business Japanese · 1 item', '商务中文 1 段': 'Business Chinese · 1 item', '不学': 'Off', '个': 'words',
+    '个单词没学，大约': 'unlearned words, about', '⑤ 写一句给自己的话（可选）': '⑤ A note to yourself (optional)', '会显示在首页，学不动的时候看一眼。': 'Shown on your home screen, for the days you don’t feel like studying.',
+    '就按这个来': 'Start with this plan', '保存修改': 'Save changes', '少一点': 'Less', '多一点': 'More', '比如：明年去京都，自己点菜、问路': 'e.g. Order food and ask directions by myself in Kyoto next year',
+    '考前三周能学完，留出时间复习和做模拟考。': 'You’ll finish three weeks before the exam, leaving time for review and mock exams.', '✓ 考前三周能学完，留出时间复习和做模拟考。': '✓ You’ll finish three weeks before the exam, leaving time for review and mock exams.',
+    // 中文板块：每周精选、单词、笔顺、四声、听力
+    'あなたのレベル向け': 'Your level', 'ほかの号': 'Other issues', 'バックナンバー': 'Past issues', '意味を選ぼう': 'Choose the meaning',
+    '✍ 書き順・手書き': '✍ Stroke order & writing', '▶ 書き順を見る': '▶ Watch stroke order', '✍ なぞって練習': '✍ Trace to practice', '書き順': 'Stroke order',
+    '1 画ずつ、正しい順番でなぞってください（3 回まちがえるとヒント）': 'Trace one stroke at a time in the right order (a hint appears after 3 misses)', 'この字の書き順データはまだありません': 'No stroke order data for this character yet',
+    '繁体字': 'Traditional', '量詞：': 'Measure word: ', '聞く': 'Listen', 'スクリプト': 'Script', '結果を見る': 'See results', '今日へ': 'Go to Today', 'もう一度': 'Again', '戻る': 'Back',
+    '完璧！耳がどんどん中国語に慣れてきています。': 'Perfect! Your ear is getting used to Chinese.', '聞き取れなかった問題は、スクリプトを見ながらもう一度聞くと効果的です。': 'For the ones you missed, listen again while reading the script. It really helps.',
+    '← ビジネス中国語': '← Business Chinese', 'この文例の全文・ピンイン・日本語訳・使えるフレーズ・確認クイズはメンバー向けです。最初の文例は無料で読めます。': 'The full text, pinyin, translation, useful phrases and check quiz for this sample are for members. The first sample is free.',
+    'メンバーについて': 'About membership',
+    '写一句给自己的话（可选）': 'A note to yourself (optional)', '每天学什么': 'What to study each day', '打基础': 'the foundations', '加大输入、开始输出': 'more input, start output', '实战冲刺': 'real-world practice',
+    '前面的阶段还没全部通过。已经有把握的话可以直接考毕业测试。': 'You haven’t passed all the earlier stages yet. If you’re confident, you can take the graduation test now.',
+    '题目为本站原创，按 JLPT 官方题型编写（真题有版权，不能直接收录），难度略高于考试，干扰项专门挑容易混淆的。': 'All questions are original, written in the official JLPT formats (real past papers are copyrighted and can’t be included). They’re slightly harder than the exam, with distractors picked to be easy to confuse.',
+    '挑战目标': 'Target to beat', '选出这个意思的单词': 'Choose the word with this meaning', '已取消考试目标': 'Exam goal cleared',
+    '間違えた単語は自動で復習カードに入ります。': 'Words you miss are added to your review cards automatically.', '答错的单词会自动加入复习卡。': 'Words you miss are added to your review cards automatically.',
+    '書き順・手書き': 'Stroke order & writing', '読み込み中……': 'Loading…', '完璧です！': 'Perfect!', '読み込めませんでした。通信状況を確認してください。': 'Couldn’t load. Please check your connection.',
+  };
+  for (const k in ADD) if (!Object.prototype.hasOwnProperty.call(EN_UI, k)) EN_UI[k] = ADD[k];
+  const isDate = d => /^\d{2}-\d{2}$/.test(d);
+  EN_UI_PAT.unshift(
+    ['音调：{t}型（{n}）', ({ t, n }) => `Pitch accent: ${({ 平板: 'flat (heiban)', 头高: 'head-high (atamadaka)', 頭高: 'head-high (atamadaka)', 中高: 'middle-high (nakadaka)', 尾高: 'tail-high (odaka)' })[t] || t} (${n})`],
+    ['{n} 个词加入了单词卡', '{n} words added to your flashcards'], ['{n} 个生词已加入单词卡，今天就会复习', '{n} new words added to your flashcards. They’ll come up for review today'],
+    ['「{w}」を単語カードに追加しました', 'Added “{w}” to your flashcards'], ['已发送：{s}', 'Sent: {s}'], ['你的回复：{r}', 'Your reply: {r}'],
+    ['生成一张打卡图，可以发朋友圈、小红书。图上有「{b}」和你的学习数据；可以选择带上你的邀请二维码。', 'Make an image to share on social media. It shows “{b}” and your study stats, and can include your invite QR code.'],
+    ['「{x}」是会员玩法。免费可以玩单词速答。', '“{x}” is a members’ mode. Word sprint is free to play.'],
+    ['{L} 的模拟考（按 JLPT 试卷的题型和顺序、限时、交卷后统一批改）和题型专项练习是会员内容。N5、N4 可以免费练。', 'The {L} mock exam (JLPT question types and order, timed, graded when you submit) and the question-type drills are for members. N5 and N4 are free.'],
+    ['去练 {L}', 'Practice {L}'], ['{L} 的动词和形容词', '{L} verbs and adjectives'],
+    ['免费可以闯前 {n} 关。后面的关卡是会员内容，加入会员可以一直闯下去。', 'The first {n} stages are free. Later stages are for members.'],
+    ['{d} 起', ({ d }) => isDate(d) ? `from ${d}` : `${d} 起`],
+    ['约 {n} 分钟', 'about {n} min'], ['合计约 {n} 分钟', 'About {n} min in total'], ['你定的是每天 {n} 分钟', 'Your target is {n} min a day'],
+    ['比你定的 {n} 分钟多不少，坚持不下来的话可以减一点', 'Well over your {n}-minute target. Cut back a little if it’s hard to keep up'],
+    ['按这个节奏：{L} 以内还有', 'At this pace, up to {L} you have'], ['周学完（{d}）。', 'weeks to finish ({d}).'],
+    ['考前来不及：要在考前三周学完，每个学习日需要约 {n} 个新词。', 'Not enough time before the exam: to finish three weeks ahead, you need about {n} new words per study day.'], ['调到 {n} 个', 'Set to {n}'],
+    ['错题里「{t}」最多（{n} 道），可以去错题本集中订正。', 'Most of your mistakes are in “{t}” ({n}). Review them together in your mistake book.'],
+    ['{c} {py} 全 {n} 画（部首は色つき）', '{c} {py} · {n} strokes (radical in color)'], ['{c} 全 {n} 画（部首は色つき）', '{c} · {n} strokes (radical in color)'],
+    ['書けました！（まちがい {n} 回）', 'Done! ({n} mistakes)'],
+    ['进阶专项 · {b}：{n}', 'Focus areas · {b}: {n}'], ['目标：{L}（{d}）', 'Goal: {L} ({d})'], ['{L} 単語テスト', '{L} word test'],
+    ['按 JLPT 试卷的题型和顺序出题：文字・语汇（汉字读法、表记、文脉、近义替换、用法）→ 语法（语法形式、★排序题）→ 读解。约 30 题，限时 {n} 分钟，考试中不显示对错，交卷后统一批改。正确率 60% 以上盖「合格」章。', 'Questions follow the JLPT paper’s types and order: vocabulary (kanji reading, orthography, context, paraphrase, usage) → grammar (grammar forms, ★ ordering) → reading. About 30 questions in {n} minutes. Answers aren’t shown during the exam; everything is graded when you submit. Score 60% or more to earn the “Pass” stamp.'],
+    ['{s} の四声（タップで再生）', 'The four tones of {s} (tap to play)'], ['第{k}声なし', 'No tone {k}'],
+    ['{a} / {b} 問正解', '{a} / {b} correct'], ['{L} 以上の例文と音声はメンバー向けです', 'Examples and audio for {L} and above are for members'],
+    ['「{x}」の単語（ピンイン・例文・音声つき）はメンバー向けです。', 'The “{x}” words (with pinyin, examples and audio) are for members.'],
+    ['ステージ {n} 以降は中国語メンバー向けです。ここまでの単語は復習カードでいつでも練習できます。', 'Stage {n} onward is for Chinese members. You can practice the words so far with review cards at any time.'],
+    ['1 日 {n} 個のペースで、あと約 {d} 日', 'At {n} a day, about {d} more days'], ['按每天 {n} 个新词，大约还要 {d} 天', 'At {n} new words a day, about {d} more days'],
+    ['1 日 {n} 個ずつ新しい単語を覚え、翌日からはまず復習カードを片付けましょう。「学習ルート」のステージで同じ単語をもう一度。文法は解説と例文を開いて読むと進み具合に入ります。80% まで来たらステージテストへ。', 'Learn {n} new words a day, and from the next day clear your review cards first. Meet the same words again in the Roadmap stages. Grammar counts once you open and read the explanation and examples. At 80%, take the stage test.'],
   );
 })();

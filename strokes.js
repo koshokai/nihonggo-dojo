@@ -19,15 +19,19 @@ function strokeInto(el, k) {
 }
 
 let ACCENT = null;
-setTimeout(() => fetch('lang/ja-accent.json').then(r => r.ok ? r.json() : {}).then(d => { ACCENT = d; }).catch(() => {}), 1500);
+// 在学中文、英语的人先不下载；换到日语板块（或打开日语页面，显示读音时）再取
+let ACCENT_ASKED = false;
+const accentLoad = () => { if (ACCENT_ASKED) return; ACCENT_ASKED = true; fetch('lang/ja-accent.json').then(r => r.ok ? r.json() : {}).then(d => { ACCENT = d; }).catch(() => { ACCENT_ASKED = false; }); };
+setTimeout(() => { let want = false; try { want = !!S.onboarded && (S.track || 'ja') === 'ja'; } catch (e) { /* app.js 还没加载完（慢网络）：等用到读音时再取 */ } if (want) accentLoad(); }, 1500);
 const SMALL_KANA = /[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]/;
 const morae = r => { const out = []; for (const c of r) { if (SMALL_KANA.test(c) && out.length) out[out.length - 1] += c; else out.push(c); } return out; };
 // 读音上画音调线：高的拍上面有横线，下降的地方有一个折角（0 平板、1 头高、n 第 n 拍后下降）
 function pitchHTML(w, r) {
+  if (!ACCENT_ASKED) accentLoad();
   const n = ACCENT && ACCENT[`${w}|${r}`];
   if (n == null || /[^ぁ-んァ-ンー]/.test(r)) return esc(r);
   const m = morae(r);
   const hi = i => n === 0 ? i > 0 : n === 1 ? i === 0 : i > 0 && i < n;
   const type = n === 0 ? '平板' : n === 1 ? '头高' : n === m.length ? '尾高' : '中高';
-  return `<span class="pitch" title="音调：${type}型（${n}）">${m.map((x, i) => `<span class="${hi(i) ? 'hi' : 'lo'}${n > 0 && i === n - 1 ? ' dn' : ''}${i > 0 && hi(i) && !hi(i - 1) ? ' up' : ''}">${esc(x)}</span>`).join('')}<sup class="pitch-n">${n}</sup></span>`;
+  return `<span class="pitch" title="${uiEn() ? `Pitch accent: ${({ 平板: 'flat (heiban)', 头高: 'head-high (atamadaka)', 尾高: 'tail-high (odaka)', 中高: 'middle-high (nakadaka)' })[type]} (${n})` : `音调：${type}型（${n}）`}">${m.map((x, i) => `<span class="${hi(i) ? 'hi' : 'lo'}${n > 0 && i === n - 1 ? ' dn' : ''}${i > 0 && hi(i) && !hi(i - 1) ? ' up' : ''}">${esc(x)}</span>`).join('')}<sup class="pitch-n">${n}</sup></span>`;
 }

@@ -14,7 +14,7 @@ function w2Card(tr) {
   w2Load(tr).then(list => {
     const x = w2Cur(list)[0];
     if (!x || !el.isConnected) return el.remove();
-    el.replaceWith(h(`<a class="week-card" href="#${tr}/week"><span class="wc-ic" aria-hidden="true">週</span><div><div class="row" style="gap:6px"><b>${w2T(tr, '本周精选', '今週のピックアップ', 'Weekly picks')}</b><span class="tag done">${w2T(tr, `第 ${x.no} 期`, `第 ${x.no} 号`)}</span></div>
+    el.replaceWith(h(`<a class="week-card" href="#${tr}/week"><span class="wc-ic" aria-hidden="true">週</span><div><div class="row" style="gap:6px"><b>${w2T(tr, '本周精选', '今週のピックアップ', 'Weekly picks')}</b><span class="tag done">${w2T(tr, `第 ${x.no} 期`, `第 ${x.no} 号`, `No. ${x.no}`)}</span></div>
       <div class="small muted"><span lang="${tr === 'zh' ? 'zh-CN' : 'en'}">${esc(x.t)}</span> · ${w2T(tr, '阅读、单词、听力、会话，每周一更新', '読み物・単語・リスニング・会話、毎週月曜更新')}</div></div><span class="wc-go" aria-hidden="true">›</span></a>`));
   });
   return el;

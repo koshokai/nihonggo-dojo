@@ -33,6 +33,11 @@ const zhPlus = (pub, mem) => Promise.all([pub, memberData('zh', mem).catch(() =>
 // 写真（Wikimedia Commons、lang/zh-photos.json：id → [画像, 作者, ライセンス, 元ページ]）は読み物データとは別に読み込んで合わせる
 const zhRead = () => ZH.read || (ZH.read = Promise.all([zhPlus(zhFetch('lang/zh-read.json').then(zhOvl('zh-read.json', 'zhread')).catch(() => []), 'lang/zh-read-member.json').then(zhOvl('zh-read-member.json', 'zhread')), fetch('lang/zh-photos.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))])
   .then(([d, ph]) => { d.forEach(a => { if (ph[a.id]) a.ph = ph[a.id]; }); return (window.__zhRead = d); }));
+// 首页只要「今天读哪一篇」的标题和照片：先取小目录（zh-read-home.json，约 20 KB），不等 1.3 MB 的全文。
+// 会员（要算上会员读物）和英语界面（标题要换成英文）照旧用全文
+const zhReadHome = () => ZH.read || ((typeof uiEn === 'function' && uiEn()) || (typeof isMember === 'function' && isMember('zh')) ? zhRead()
+  : ZH.readHome || (ZH.readHome = Promise.all([zhFetch('lang/zh-read-home.json'), fetch('lang/zh-photos.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))])
+    .then(([d, ph]) => { if (!Array.isArray(d) || !d.length) throw 0; d.forEach(a => { if (ph[a.id]) a.ph = ph[a.id]; }); return d; }).catch(() => zhRead())));
 const zhArtImg = a => a.ph ? `<img class="rc-photo" src="${esc(a.ph[0])}" alt="${esc(a.title_ja || '')}" loading="lazy" decoding="async">` : '';
 const zhPhotoCredit = a => a.ph ? `<div class="ph-credit small muted">写真：${esc(a.ph[1])} · ${esc(a.ph[2])} · <a href="${esc(a.ph[3])}" target="_blank" rel="noopener">Wikimedia Commons</a></div>` : '';
 const zhListen = () => ZH.listen || (ZH.listen = zhPlus(zhFetch('lang/zh-listen.json').then(zhOvl('zh-listen.json', 'zhlisten')).catch(() => []), 'lang/zh-listen-member.json').then(zhOvl('zh-listen-member.json', 'zhlisten')));
@@ -52,7 +57,7 @@ function zhDuelPool(L) {
   if (!ZH_DUEL[n]) { ZH_DUEL[n] = []; zhHsk(n).then(list => { ZH_DUEL[n] = list.filter(x => x.ja && x.ja.length <= 24).map(x => ({ id: x.id, w: x.w, r: x.py, m: x.ja.split('；')[0], q: true })); }).catch(() => {}); }
   return ZH_DUEL[n];
 }
-addEventListener('load', () => { if (S.track === 'zh') setTimeout(() => { zhDuelPool(zhLevel()); zhGrammar(); zhRead(); }, 1500); });
+addEventListener('load', () => { if (S.track === 'zh') { setTimeout(() => zhDuelPool(zhLevel()), 1500); setTimeout(() => { zhGrammar(); zhRead(); }, 7000); } });   // 语法、读物全文等首页出来以后再在后台取
 
 function zhLevelMenu() {
   askSheet('目標の級を選んでください（あとでいつでも変更できます）', [...ZH_LEVELS.map(([L, n, c]) => [L, `${L}　${n}・${c}`, L === zhLevel() ? 'pri' : '']), [null, 'キャンセル']]).then(v => {
@@ -115,7 +120,7 @@ function zhHub() {
 function zhHome() {
   const box = zhLoading(); main.append(box);
   const n = zhLvNum();
-  Promise.all([zhHsk(n), zhRead(), zhDaily()]).then(([list, arts, daily]) => {
+  Promise.all([zhHsk(n), zhReadHome(), zhDaily()]).then(([list, arts, daily]) => {
     if (!box.isConnected) return;
     const day = ((S.zhTask = S.zhTask || {})[dkey()] = S.zhTask[dkey()] || {});
     Object.keys(S.zhTask).filter(k => k < dkey(new Date(Date.now() - 14 * DAY))).forEach(k => delete S.zhTask[k]);
@@ -154,13 +159,15 @@ function zhHome() {
     // 今日の読み物（写真つき）：日本語・英語のホームと同じく、いちばん上に
     const artEl = art && !(S.zhRead || {})[art.id] ? h(`<a class="today-art ${art.ph ? '' : 'no-img'}" href="#zh/read/${art.id}">${art.ph ? `<div class="ta-img">${zhArtImg(art)}</div>` : ''}<div><span class="tag done">今日の読み物</span> <span class="tag lv">${esc(art.lv)}</span><div class="rc-title" ${ZHL}>${esc(art.title)}</div><div class="small muted">${esc(art.title_ja || '')}</div></div></a>`) : null;
     const rv = typeof planReviewCard === 'function' && planReviewCard();   // 学習プランの週ふりかえり（日曜）
-    frag.append(homeHead(hiEl, artEl, dailyEl), ...(rv ? [rv] : []), typeof planTaskPanel === 'function' ? planTaskPanel('zh', '今日のタスク', tasks, '終わったら自由に', { list }) : taskPanel('今日のタスク', tasks, '終わったら自由に'));
+    frag.append(homeHead(hiEl, artEl, dailyFold(dailyEl)), ...(rv ? [rv] : []), typeof planTaskPanel === 'function' ? planTaskPanel('zh', '今日のタスク', tasks, '終わったら自由に', { list }) : taskPanel('今日のタスク', tasks, '終わったら自由に'));
     if (typeof w2Card === 'function') frag.append(w2Card('zh'));   // 今週のピックアップはタスクの下に
     if (typeof buddyStrip === 'function') frag.append(buddyStrip());
     // 進み具合・学習記録・スタンプ（日本語・英語のホームと同じ折りたたみ）
     frag.append(...homeBanners());
     frag.append(homeFold([homeProgress(), homeRecords(`<p class="small muted">覚えた単語 ${Object.keys(S.srs).filter(id => id.startsWith('zh|w|') && S.srs[id].r > 0).length} 語 · 今の目標 ${esc(zhLevel())}</p><a class="btn soft" href="#zh/words">単語帳を開く</a>`, '単語の進み具合'), homeStamps()]));
+    const extra = []; for (let x = box.nextElementSibling; x; x = x.nextElementSibling) extra.push(x);   // 首页框架在加载时插进来的卡片（下一课、诊断……）：放回问候区下面
     box.replaceWith(frag);
+    if (extra.length && main.firstElementChild) main.firstElementChild.after(...extra);
   }).catch(() => zhFail(box));
 }
 // 复习到期的卡片（所有级别）
@@ -465,6 +472,7 @@ function zhStrokes(word, py) {
   const info = m.querySelector('[data-info]'), box = m.querySelector('[data-box]');
   const load = c => fetch(`vendor/hanzi/${c.codePointAt(0).toString(16)}.json`).then(r => { if (!r.ok) throw 0; return r.json(); });
   const show = i => {
+    if (!window.HanziWriter) return;   // 笔顺库还没加载完就点了字：等加载完会自动显示第一个字
     k = i;
     m.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
     box.innerHTML = ''; info.textContent = '読み込み中……';
@@ -669,7 +677,7 @@ function zhPlayLines(lines, onDone) {
   };
   const playLine = file => {
     if (!file) return noVoice(next);   // 没有录音：不用手机朗读，接下一句
-    el.src = audUrl(file); el.defaultPlaybackRate = el.playbackRate = 1;
+    el.src = audUrl(file); el.defaultPlaybackRate = el.playbackRate = playRate();
     el.onended = () => setTimeout(next, 350);
     el.play().catch(() => { el.onended = null; });
   };
@@ -857,9 +865,9 @@ function zhCourseList() {
   const box = zhLoading(); main.append(box);
   zhCourse().then(idx => {
     if (!box.isConnected) return;
-    const mc = idx.filter(t => /^hsk\d$/.test(t.id)); idx = idx.filter(t => !/^hsk\d$/.test(t.id));   // 主线课程（HSK1–4，按语法顺序）放在最上面
+    const mc = idx.filter(t => /^hsk\d$/.test(t.id)); idx = idx.filter(t => !/^hsk\d$/.test(t.id));   // 主线课程（HSK1–6，按语法顺序）放在最上面
     const p = h(`<section class="panel">${mc.length ? `<h2>メインコース</h2>
-      <p class="muted">HSK1 から HSK4 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。${isMember('zh') ? '' : '各レベルの第1課は無料です。'}</p>
+      <p class="muted">HSK1 から HSK6 まで、文法の順番に一課ずつ進みます。各課の会話でその課の文法・単語を学び、確認クイズで仕上げ。${isMember('zh') ? '' : '各レベルの第1課は無料です。'}</p>
       <div class="zh-arts">${mc.map(t => `<div class="zh-theme"><div class="row"><span class="course-ic">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><div class="small muted">${esc(t.intro)}</div></div></div>
         ${zhCoRow(t, t.lessons[0], 0)}${t.lessons.length > 1 ? `<details class="zh-more"><summary class="small">全 ${t.lessons.length} 課を見る</summary>${t.lessons.slice(1).map((l, i) => zhCoRow(t, l, i + 1)).join('')}</details>` : ''}</div>`).join('')}</div><h2>場面別会話</h2>` : '<h2>場面別会話</h2>'}
       <p class="muted">旅行・食事・仕事・友達づくり……。実際の場面の会話を、ネイティブの言い回しと文化の解説つきで。${isMember('zh') ? '' : '各テーマの第1課は無料、続きのレッスンはメンバー向けです。'}</p>
@@ -905,7 +913,7 @@ function zhLesson(tid, lid) {
     p.querySelector('[data-tg]').append(zhToggles(p));
     zhBindToks(p, l.gloss || {});
     const qb = p.querySelector('[data-q]');
-    if (qb) qb.onclick = () => zhRunQuiz(l.quiz.map(q => ({ kind: 'meaning', options: q.opts || q.options, answer: q.a != null ? q.a : q.answer, explain: q.why ? esc(q.why) : '', prompt: `<div class="eyebrow">${esc(l.title)}</div><div class="duel-m">${esc(q.q)}</div>` })), l.title, 10, () => go(`zh/course/${tid}/${l.id}`), 'c', r => {
+    if (qb) qb.onclick = () => zhRunQuiz(l.quiz.map(q => { const o = q.opts || q.options, a0 = q.a != null ? q.a : q.answer, ord = shuffle(o.map((_, j) => j)); return { o: ord.map(j => o[j]), a: ord.indexOf(a0), q }; }).map(({ o, a, q }) => ({ kind: 'meaning', options: o, answer: a, explain: q.why ? esc(q.why) : '', prompt: `<div class="eyebrow">${esc(l.title)}</div><div class="duel-m">${esc(q.q)}</div>` })), l.title, 10, () => go(`zh/course/${tid}/${l.id}`), 'c', r => {
       S.zhCourse = S.zhCourse || {}; S.zhCourse[l.id] = Math.max(S.zhCourse[l.id] || 0, r.res.filter(x => x.ok).length);
       const J = (ja, en) => uiEn() ? en : ja, main1 = /^hsk\d$/.test(tid), lv = l.lv || '';
       setTimeout(() => main.append(h(nextStepsHTML(J('次にやること', 'What to do next'), [
@@ -913,7 +921,7 @@ function zhLesson(tid, lid) {
         ['#zh/words', '词', J('単語帳で復習', 'Review in Words'), J(`${lv} の単語をカードで`, `${lv} words with flashcards`)],
         ['#zh/read', '読', J('読み物を一つ読む', 'Read a short article'), J('学んだ単語と文法に、本物の文章でもう一度出会う', 'Meet the words and grammar again in real text')],
         main1 ? ['#zh/course', '话', J('場面別会話で練習', 'Practise a real-life scene'), J('住まい・買い物・旅行・仕事…', 'Housing, shopping, travel, work…')]
-          : ['#zh/course', '一', J('メインコース（HSK1–4）', 'Main course (HSK 1–4)'), J('文法の順番に一課ずつ', 'One lesson at a time, in grammar order')]]))), 0);
+          : ['#zh/course', '一', J('メインコース（HSK1–6）', 'Main course (HSK 1–6)'), J('文法の順番に一課ずつ', 'One lesson at a time, in grammar order')]]))), 0);
     });
     box.replaceWith(p);
   }).catch(() => zhFail(box));

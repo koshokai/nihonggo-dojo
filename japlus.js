@@ -2,7 +2,7 @@
 // 依赖 app.js 的 S、VOCAB、GRAM、KANJI、LEVELS、ITEMS、h、esc、save、render、go、toast、tj（运行时才调用）。
 
 /* ---------- 字体大小 ---------- */
-const FONT_SCALE = { m: 1, l: 1.12, xl: 1.25 };
+const FONT_SCALE = { m: 1, l: 1.12, xl: 1.25, xxl: 1.4 };
 function applyFontSize() { document.documentElement.style.setProperty('--fs', FONT_SCALE[S.fontSize] || 1); }
 
 /* ---------- 注音：全部 / 只标没学过的字 / 不标 ---------- */
@@ -103,7 +103,7 @@ function examPanel() {
     <p class="muted">设定要考的级别和日期，首页会显示倒计时、每天该学多少，考前一个月自动进入冲刺模式。</p>
     <div class="row between"><span>目标级别</span><div class="seg">${LEVELS.map(L => `<button type="button" data-el="${L}" class="${(e.L || S.level) === L ? 'on' : ''}">${L}</button>`).join('')}</div></div>
     <div class="row between"><span>考试日期</span><div class="seg">${next.map(d => `<button type="button" data-ed="${fmtD(d)}" class="${e.date === fmtD(d) ? 'on' : ''}">${d.getFullYear()} 年 ${d.getMonth() + 1} 月</button>`).join('')}</div></div>
-    <div class="row between"><span class="small muted">其他日期（例如 J.TEST、NAT-TEST）</span><input type="date" class="lb-input" data-edate value="${esc(e.date || '')}" style="max-width:170px"></div>
+    <div class="row between"><span class="small muted">其他日期（例如 J.TEST、NAT-TEST）</span><input type="date" class="lb-input" data-edate aria-label="${tj('考试日期', '試験日', 'Exam date')}" value="${esc(e.date || '')}" style="max-width:170px"></div>
     <div class="row"><button class="btn pri" type="button" data-esave>保存</button>${S.exam ? '<button class="btn ghost" type="button" data-eclear>取消目标</button>' : ''}</div>
     <p class="small muted">JLPT 一般在每年 7 月和 12 月的第一个周日举行，具体以官网公布为准。</p></section>`);
   let L = e.L || S.level, d = e.date || fmtD(next[0]);

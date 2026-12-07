@@ -68,7 +68,7 @@ function courseThemePage(t) {
         <div class="course-t"><b>${esc(l.title)}</b><span class="small muted">${COURSE_TYPE_IC[l.type] || ''} ${esc(l.type)} · ${esc(l.lv)}</span></div>
         ${l.soon ? '<span class="tag">即将开放</span>' : l.vip ? '<span class="tag">会员</span>' : locked ? '<span class="tile-lock" title="注册后解锁">🔒</span>' : d ? '<span class="tag done">✓</span>' : l.id.endsWith('-01') && t.lessons.length === 1 ? '<span class="tag done">样课</span>' : ''}</a>`;
     }).join('')}</div>
-    ${t.lessons.length === 1 && !(typeof isMember === 'function' && isMember('ja')) ? `<a class="panel wk-more" href="#vip"><div class="wk-more-t">✨ ${tj('这个主题后面还有更多课', 'このテーマにはまだ続きがあります')}</div><div class="small">${tj('同一个主人公的故事继续展开，难度一步步提高。', '同じ主人公の物語が続き、少しずつレベルアップしていきます。')}</div><div class="wk-more-go">${tj('加入会员即可学习', 'メンバーになると学べます')} ›</div></a>` : ''}</section>`);
+    ${t.lessons.filter(l => !l.vip).length === 1 && !(typeof isMember === 'function' && isMember('ja')) ? `<a class="panel wk-more" href="#vip"><div class="wk-more-t">✨ ${tj('这个主题后面还有更多课', 'このテーマにはまだ続きがあります')}</div><div class="small">${tj('同一个主人公的故事继续展开，难度一步步提高。', '同じ主人公の物語が続き、少しずつレベルアップしていきます。')}</div><div class="wk-more-go">${tj('加入会员即可学习', 'メンバーになると学べます')} ›</div></a>` : ''}</section>`);
   return p;
 }
 
@@ -98,7 +98,7 @@ function coursePlay(x, onend) {
   if (!file) return speak(x.kana || x.jp, { onend });
   const a = coursePlayer(), fb = () => { a.onerror = null; speak(x.kana || x.jp, { onend }); };
   a.src = audUrl(file);
-  a.playbackRate = Math.min(1.5, Math.max(0.5, S.rate + 0.2));
+  a.playbackRate = playRate();
   a.onended = () => { if (onend) onend(); };
   a.onerror = fb;
   a.play().catch(fb);
@@ -106,6 +106,10 @@ function coursePlay(x, onend) {
 const copyText = (text, msg = '已复制') => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(msg), () => toast('复制失败，可以长按文字手动复制'));
 
 function courseLesson(t, l) {
+  if (l.soon || l.vip) {
+    return h(`<section class="panel lock-panel"><a class="an-back" href="#course/${esc(t.id)}">← ${esc(t.title)}</a><div class="lock-ic" aria-hidden="true">✨</div>
+      <h2>${esc(l.title)}</h2><p class="muted">${l.soon ? tj('这一课正在准备中，即将开放，敬请期待。先学学每个主题的第 1 课样课吧。', 'この課は準備中です。まずは各テーマの第 1 課を試してみてください。') : tj('这一课是会员内容，加入会员即可学习。', 'この課は会員向けです。会員になると学べます。')}</p>${l.soon ? '' : `<a class="btn pri" href="#vip">${tj('了解会员', '会員について')}</a>`}</section>`);
+  }
   const who = Object.fromEntries(l.who.map(w => [w.k, w]));
   const idx = t.lessons.indexOf(l), next = t.lessons[idx + 1];
   const keyset = new Map(l.words.map(([w, r, zh]) => [w, [w, r, zh]]));
@@ -113,10 +117,6 @@ function courseLesson(t, l) {
   if (COURSE_AUD && typeof AUDIO_IDX !== 'undefined' && l.lines) {
     for (const x of l.lines) { const f = COURSE_AUD[x.id]; if (f) { AUDIO_IDX[x.jp] = AUDIO_IDX[x.jp] || f; if (x.kana) AUDIO_IDX[x.kana] = AUDIO_IDX[x.kana] || f; } }
     for (const pt of l.patterns) for (const [jp, kana, , , id] of pt.eg) { const f = COURSE_AUD[id]; if (f) { AUDIO_IDX[jp] = AUDIO_IDX[jp] || f; AUDIO_IDX[kana] = AUDIO_IDX[kana] || f; } }
-  }
-  if (l.soon || l.vip) {
-    return h(`<section class="panel lock-panel"><a class="an-back" href="#course/${esc(t.id)}">← ${esc(t.title)}</a><div class="lock-ic" aria-hidden="true">✨</div>
-      <h2>${esc(l.title)}</h2><p class="muted">${l.soon ? '这一课正在准备中，即将开放，敬请期待。先学学每个主题的第 1 课样课吧。' : '这一课是会员内容，加入会员即可学习。'}</p></section>`);
   }
   const p = h(`<article class="panel course-lesson">
     <a class="an-back" href="#course/${esc(t.id)}">← ${esc(t.title)}</a>
@@ -200,7 +200,7 @@ function courseLesson(t, l) {
       const a = coursePlayer();
       let cur = -1;
       a.src = audUrl(whole.f);
-      a.playbackRate = Math.min(1.5, Math.max(0.5, S.rate + 0.2));
+      a.playbackRate = playRate();
       a.ontimeupdate = () => {
         if (seq !== courseSeq || !p.isConnected) { courseStop(); return; }
         let i = 0; while (i + 1 < whole.t.length && a.currentTime >= whole.t[i + 1] - 0.05) i++;
@@ -260,7 +260,7 @@ function courseQuiz(box, l) {
     }
     const q = l.quiz[i];
     box.innerHTML = `<div class="small muted">${i + 1} / ${l.quiz.length}</div><p class="cl-q">${esc(q.q)}</p>
-      <div class="an-opts">${q.opts.map((o, k) => `<button class="btn" type="button" data-k="${k}"><span lang="ja">${esc(o)}</span></button>`).join('')}</div><div data-why role="status" aria-live="polite"></div>`;
+      <div class="an-opts">${shuffle(q.opts.map((o, k) => [o, k])).map(([o, k]) => `<button class="btn" type="button" data-k="${k}"><span lang="ja">${esc(o)}</span></button>`).join('')}</div><div data-why role="status" aria-live="polite"></div>`;
     box.querySelectorAll('[data-k]').forEach(b => {
       b.onclick = () => {
         const ok = +b.dataset.k === q.a;

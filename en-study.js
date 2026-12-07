@@ -29,7 +29,7 @@ function enSetLevel(lv) { if (lv !== S.enLevel) { S.enLevel = lv; save(); const 
 
 /* ---------- 连续播放：一句一句读（阅读全文、听力对话没有整段录音时） ---------- */
 let enSeqTok = 0;
-const enRate = () => Math.min(1.3, Math.max(.6, (S.rate || .8) + .2));
+const enRate = () => playRate();
 function enStop() { enSeqTok++; try { stopSpeech(); } catch (e) { /* 忽略 */ } const el = langPlayer(); el.onended = el.onerror = null; el.pause(); }
 window.addEventListener('hashchange', () => enStop());
 // 没有录音的句子：不用手机朗读，跳过（接着播下一句）

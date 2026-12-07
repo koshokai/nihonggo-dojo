@@ -71,7 +71,7 @@ function viewCommute() {
   if (o.src === 'due' && !hasDue && !o.userSet) o.src = 'new';
   const seg = (k, items) => `<div class="seg">${items.map(([v, t]) => `<button type="button" data-${k}="${v}" class="${String(o[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   meanIdx(meanLang());   // 释义录音目录先下载
-  const p = h(`<section class="panel commute"><h2>🎧 ${T2('通勤听力', '通勤リスニング')}</h2>
+  const p = h(`<section class="panel commute"><a class="an-back" href="#me">← ${T2('我的', 'マイページ')}</a><h2>🎧 ${T2('通勤听力', '通勤リスニング')}</h2>
     <p class="muted" data-tip="commute">${T2('戴上耳机按开始：单词 → 停顿让你回想 → 意思 → 例句，自动一个接一个播放，不用看屏幕。', 'イヤホンをつけてスタート。単語 → 思い出す間 → 意味 → 例文の順に自動で流れます。画面を見なくてOK。')}</p>
     <div class="row between"><span>${T2('内容', '内容')}</span>${seg('src', [['due', T2('今天要复习', '今日の復習')], ['new', T2('新单词', '新しい単語')], ...(isZh() || isEn() ? [] : [['wrong', T2('错题', '間違えた単語')]]), ['fav', T2('收藏', 'お気に入り')], ['all', isZh() ? zhLevel() : isEn() ? enLevel() : S.level]])}</div>
     <div class="row between"><span>${T2('数量', '数')}</span>${seg('n', [[10, '10'], [20, '20'], [50, '50']])}</div>
@@ -309,7 +309,7 @@ function viewFav() {
   const all = (S.fav || []).filter(f => (f.l || 'ja') === lang || (lang === 'ja' && !['zh', 'en'].includes(f.l)));
   const list = all.filter(f => !favFilter || f.k === favFilter);
   const name = { w: T2('单词', '単語'), s: T2('句子', '文'), g: T2('语法', '文法') };
-  const p = h(`<section class="panel"><h2>★ ${T2('收藏夹', 'お気に入り')}</h2>
+  const p = h(`<section class="panel"><a class="an-back" href="#me">← ${T2('我的', 'マイページ')}</a><h2>★ ${T2('收藏夹', 'お気に入り')}</h2>
     <p class="muted">${T2('在单词卡片、例句、语法、读物旁边点 ☆ 就能收藏到这里。', '単語カード・例文・文法・読み物の ☆ をタップすると、ここに集まります。')}</p>
     <div class="row zh-cats"><button type="button" class="chip-btn ${favFilter ? '' : 'on'}" data-ff="">${T2('全部', 'すべて')} ${all.length}</button>${Object.entries(name).map(([k, n]) => `<button type="button" class="chip-btn ${favFilter === k ? 'on' : ''}" data-ff="${k}">${n} ${all.filter(f => f.k === k).length}</button>`).join('')}</div>
     ${list.length ? `<div class="fav-list">${list.map(f => `<div class="fav-item"><div><b lang="${zh ? 'zh-CN' : en ? 'en' : 'ja'}" class="${zh || en ? '' : 'furi'}">${zh || en ? esc(f.t) : f.f ? furiHTML(f.t, f.f) : f.k === 'w' && f.s && /^[ぁ-ゟァ-ヿー]+/.test(f.s) ? jrWord(f.t, f.s.split(/\s/)[0]) : jr(f.t)}</b>${f.s ? `<div class="small muted">${esc(f.s)}</div>` : ''}</div>
@@ -357,7 +357,7 @@ function viewOffline() {
   const J = uiJa(), zh = isZh(), en = isEn(), app = !!window.DOJO_APP;
   if (S.offlineCache !== AUDIO_CACHE) { S.offline = {}; S.offlineCache = AUDIO_CACHE; save(); }   // 录音缓存换过名字：以前下载的已经清掉了，要重新下载
   const lvs = zh ? ZH_LEVELS.map(x => x[0]) : en ? EN_LV : LEVELS, done = (S.offline = S.offline || {});
-  const p = h(`<section class="panel"><h2>⬇ ${T2('离线录音', 'オフライン音声')}</h2>
+  const p = h(`<section class="panel"><a class="an-back" href="#me">← ${T2('我的', 'マイページ')}</a><h2>⬇ ${T2('离线录音', 'オフライン音声')}</h2>
     <p class="muted">${T2('把一个级别的单词和例句录音下载到这台设备，地铁里、没网的时候也能听。', 'レベルごとに単語と例文の音声をこの端末に保存します。電波のない場所でも聞けます。')}</p>
     ${app ? `<p class="small">${T2('App 版的离线下载正在准备中，目前请在浏览器版使用。', 'アプリ版は準備中です。現在はブラウザ版でご利用ください。')}</p></div>` : ''}
     <div class="off-list">${lvs.map(L => `<div class="off-row"><b>${L}</b><span class="small muted" data-st="${L}">${done[L] ? T2(`已下载 ${done[L]} 个`, `${done[L]} 件 保存済み`) : ''}</span><button class="btn ${done[L] ? 'ghost' : 'pri'}" type="button" data-dl="${L}" ${app ? 'disabled' : ''}>${done[L] ? T2('更新', '更新') : T2('下载', 'ダウンロード')}</button></div>`).join('')}</div>
@@ -440,11 +440,12 @@ function viewCalendar() {
   const missed = [y, y2].find(d => !(days[d] > 0) && Object.keys(days).some(k => k < d && days[k] > 0));
   const lastRepair = S.repairAt || 0, canRepair = missed && Date.now() - lastRepair > 7 * DAY && (S.xp || 0) >= REPAIR_COST;
   const months = J ? ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'] : ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
-  const p = h(`<section class="panel cal"><h2>📅 ${T2('学习日历', '学習カレンダー')}</h2>
-    <div class="row cal-stat small"><span>${T2('学习天数', '学習日数')} <b>${studied}</b></span><span>${T2('连续', '連続')} <b>${streak()}</b> ${T2('天', '日')}</span><span>${T2('最长', '最長')} <b>${S.best || 0}</b> ${T2('天', '日')}</span></div>
+  const p = h(`<section class="panel cal"><a class="an-back" href="#me">← ${T2('我的', 'マイページ')}</a><h2>📅 ${T2('学习日历', '学習カレンダー')}</h2>
+    <div class="row cal-stat small"><span>${T2('学习天数', '学習日数')} <b>${studied}</b></span><span>${T2('连续', '連続')} <b>${streak()}</b> ${uiEn() ? 'days' : T2('天', '日')}</span><span>${T2('最长', '最長')} <b>${S.best || 0}</b> ${uiEn() ? 'days' : T2('天', '日')}</span></div>
     <div class="cal-wrap" data-noswipe><div class="cal-grid">${cells.map(d => `<button type="button" class="cal-d l${lvl(days[d])} ${d === today ? 'today' : ''} ${(S.repaired || {})[d] ? 'rep' : ''}" data-d="${d}" title="${d}" aria-label="${d} ${days[d] || 0} XP">${new Date(d + 'T12:00').getDay() === 0 && new Date(d + 'T12:00').getDate() <= 7 ? `<i>${months[new Date(d + 'T12:00').getMonth()]}</i>` : ''}</button>`).join('')}</div></div>
     <div class="row cal-legend small muted">${T2('少', '少')} <span class="cal-d l0"></span><span class="cal-d l1"></span><span class="cal-d l2"></span><span class="cal-d l3"></span><span class="cal-d l4"></span> ${T2('多', '多')}</div>
     <div data-info class="cal-info small"></div>
+    ${days[today] > 0 ? '' : `<div class="row cal-cta"><a class="btn pri" href="#${homeView()}">${tje('今天还没学，去做今日任务 →', '今日はまだです。今日のタスクへ →', "Nothing yet today. Go to today's tasks →")}</a></div>`}
     ${missed ? `<div class="cal-repair"><b>${T2(`${missed.slice(5)} 断签了`, `${missed.slice(5)} が抜けています`)}</b><p class="small muted">${T2(`用 ${REPAIR_COST} 经验补签这一天，连续记录就能接上（每周一次）。`, `${REPAIR_COST} XP で補えば、連続記録がつながります（週 1 回まで）。`)}</p>
       <button class="btn pri" type="button" data-repair ${canRepair ? '' : 'disabled'}>${canRepair ? T2(`补签（-${REPAIR_COST} 经验）`, `補う（-${REPAIR_COST} XP）`) : (S.xp || 0) < REPAIR_COST ? T2('经验不够', 'XP が足りません') : T2('这周已经补过了', '今週は使用済み')}</button></div>` : ''}
   </section>`);

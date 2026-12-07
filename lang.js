@@ -167,13 +167,13 @@ function speakLang(text, lang, rate, retried) {
     // 会员内容的录音在私有存储里：取临时地址再放（同一个播放器之前被点击解锁过，异步播放也不会被拦）
     if (typeof memberTextAudio === 'function' && (code === 'zh' || code === 'en') && isMember(code)) {
       langUnlock();
-      memberTextAudio(code, text).then(u => { if (!u) return speakLangTTS(text, lang, rt); el.src = u; el.defaultPlaybackRate = el.playbackRate = Math.min(1.3, Math.max(.5, rt + .2)); el.play().catch(() => speakLangTTS(text, lang, rt)); }).catch(() => speakLangTTS(text, lang, rt));
+      memberTextAudio(code, text).then(u => { if (!u) return speakLangTTS(text, lang, rt); el.src = u; el.defaultPlaybackRate = el.playbackRate = Math.min(1.5, Math.max(.5, rt + .2)); el.play().catch(() => speakLangTTS(text, lang, rt)); }).catch(() => speakLangTTS(text, lang, rt));
       return;
     }
     return speakLangTTS(text, lang, rt);
   }
   el.src = audUrl(file);
-  el.defaultPlaybackRate = el.playbackRate = Math.min(1.3, Math.max(.5, rt + .2));
+  el.defaultPlaybackRate = el.playbackRate = Math.min(1.5, Math.max(.5, rt + .2));
   const seq = langSeq;
   el.play().catch(() => {   // 网络抖一下没放出来：隔一会儿再试一次
     setTimeout(() => {
@@ -340,8 +340,9 @@ function langCards(items, title, tr) {
 
 /* ---------- 分级词库（英语：ECDICT 考试标签；韩语：国立国语院《한국어기초사전》等级） ---------- */
 const LV_DATA = {};      // 'en' → [[key, 名称, 词数]]；'en-cet4' → [[词, 发音, 中文]]
+const LV_WAIT = {};
 const lvFetch = name => LV_DATA[name] ? Promise.resolve(LV_DATA[name])
-  : fetch(`lang/${name}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => (LV_DATA[name] = d));
+  : LV_WAIT[name] || (LV_WAIT[name] = fetch(`lang/${name}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { delete LV_WAIT[name]; return (LV_DATA[name] = d); }, e => { delete LV_WAIT[name]; throw e; }));
 let lvSel = {}, lvQuery = {}, lvShown = 100;
 function langLevels(tr) {
   const T = TRACKS[tr];
@@ -754,6 +755,20 @@ function homeWelcomeBack() {
       : tje(`${gap} 天没见啦，欢迎回来！先做一个小任务热热身吧。`, `${gap} 日ぶりだね、おかえり！ まずは小さなタスクでウォーミングアップ。`, `Welcome back after ${gap} days! Warm up with one small task.`);
     return h(`<section class="welcome-back">${neko('happy', 'mini')}<div class="bubble">${esc(msg)}</div></section>`);
   } catch (e) { return null; }
+}
+// 首页的今日一句收成一行（标签 + 这句话），点开才显示整张卡片；开合状态记住。这样第一屏就能看到「下一课」和今日任务
+function dailyFold(card) {
+  if (!card) return card;
+  try {
+    const big = card.querySelector('.jp-big, .en-big, .zh-daily-zh'), lab = card.querySelector('.eyebrow');
+    if (!big) return card;
+    const c = big.cloneNode(true); c.querySelectorAll('rt, rp').forEach(x => x.remove());
+    const lang = (big.closest('[lang]') || big).getAttribute('lang') || '';
+    const d = h(`<details class="daily-fold"${S.dailyOpen ? ' open' : ''}><summary><span class="eyebrow">${esc(lab ? lab.textContent : '')}</span><span class="df-t"${lang ? ` lang="${esc(lang)}"` : ''}>${esc(c.textContent.trim())}</span></summary></details>`);
+    d.append(card);
+    d.addEventListener('toggle', () => { S.dailyOpen = d.open; save(); });
+    return d;
+  } catch (e) { return card; }
 }
 // 今日一句的说明（用法、例句）：收起来，点开才显示
 const dailyMore = (html, label = tj('用法和例句', '解説')) => html ? `<details class="daily-more"><summary>${esc(label)}</summary><div class="daily-more-b">${html}</div></details>` : '';

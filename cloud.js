@@ -20,7 +20,57 @@ function cloudClient() {
 
 /* ---------- 同步 ---------- */
 // 进度整份存成一行 JSON：progress(user_id, data, xp, updated_at)。
-// 登录后：云端没有 → 上传本机；本机没学过 → 用云端；两边都有且不是同一份 → 让用户选。
+// 登录后：云端没有 → 上传本机；本机没学过 → 用云端；同一个账号两边都改过 → 自动合并（不再整份覆盖）；
+// 换了账号且两边都有进度 → 让用户选（可以合并）。上传前先看云端有没有别的设备的新进度，有就先合并再传。
+
+// 合并两份进度：学过的东西两边都留下。单词卡按「上次复习时间」取新的；每天的学习量取大的；
+// 其他对象按键合并；同一个设置两边不一样时，用最近改过的那一边。错题本、收藏会删条目，整份用较新的一边。
+const MERGE_MAX = ['xp', 'best', 'fixed', 'kanaRight', 'lastBackupXp', 'demonBest'];
+const MERGE_NEWER = ['wrong', 'fav'];
+function mergeProgress(a, b, aNewer) {
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const deep = (x, y, top) => {
+    if (x === undefined) return y;
+    if (y === undefined) return x;
+    if (isObj(x) && isObj(y)) { const o = {}; for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) o[k] = deep(x[k], y[k]); return o; }
+    if (Array.isArray(x) && Array.isArray(y)) {   // 记录列表（考试成绩等）：两边的都留下，不重复
+      const [p, q] = aNewer ? [x, y] : [y, x], seen = new Set(p.map(v => JSON.stringify(v)));
+      return p.concat(q.filter(v => !seen.has(JSON.stringify(v))));
+    }
+    return aNewer ? x : y;
+  };
+  const o = {};
+  for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+    const x = a[k], y = b[k];
+    if (x === undefined || y === undefined) o[k] = x === undefined ? y : x;
+    else if (MERGE_MAX.includes(k)) o[k] = Math.max(+x || 0, +y || 0);
+    else if (MERGE_NEWER.includes(k)) o[k] = aNewer ? x : y;
+    else if (k === 'srs' && isObj(x) && isObj(y)) {
+      o[k] = Object.assign({}, x);
+      for (const [id, c] of Object.entries(y)) {
+        const m = x[id];
+        if (!m) o[k][id] = c;
+        else if ((c.lr || 0) > (m.lr || 0) || ((c.lr || 0) === (m.lr || 0) && (c.r || 0) > (m.r || 0))) o[k][id] = c;
+      }
+    } else if (['days', 'goalDays', 'newLog'].includes(k) && isObj(x) && isObj(y)) {
+      o[k] = Object.assign({}, x); for (const [d, v] of Object.entries(y)) o[k][d] = Math.max(+v || 0, +x[d] || 0);
+    } else if (k === 'revLog' && isObj(x) && isObj(y)) {
+      o[k] = Object.assign({}, x); for (const [d, v] of Object.entries(y)) { const m = x[d]; o[k][d] = Array.isArray(m) && Array.isArray(v) ? [Math.max(m[0], v[0]), Math.max(m[1], v[1])] : (m || v); }
+    } else o[k] = deep(x, y);
+  }
+  return o;
+}
+// 把云端那份合并进本机，然后上传合并结果
+async function mergeRemote(data, remoteAt) {
+  const keep = localKeep(), member = S.member, memberUser = S.memberUser;
+  const mine = Object.assign({}, S); delete mine.syncedAt; delete mine.syncUser; delete mine.member; delete mine.memberUser;
+  const merged = mergeProgress(mine, data.data || {}, (S.modAt || 0) >= remoteAt);
+  S = cleanState(Object.assign(blank(), merged, keep, { syncUser: sbUser.id, syncedAt: remoteAt, modAt: Date.now(), member, memberUser }));
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 忽略 */ }
+  render(); updateTop();
+  await cloudPush(true);
+  syncNote = tj('已和其他设备的进度合并', '他の端末の記録とまとめました');
+}
 const localKeep = () => ({ theme: S.theme, accent: S.accent, voice: S.voice, rate: S.rate, petals: S.petals, voiceSrc: S.voiceSrc });   // 这些是设备偏好，不跟着账号走
 async function cloudPull(interactive) {
   const c = await cloudClient();
@@ -33,24 +83,27 @@ async function cloudPull(interactive) {
   const localChanged = (S.modAt || 0) > (S.syncedAt || 0);
   const remoteChanged = remoteAt > (S.syncedAt || 0) + 1000;
   if (sameAccount && !remoteChanged) return localChanged ? cloudPush() : null;
-  if (!interactive && !(sameAccount && remoteChanged && !localChanged) && !(!sameAccount && !(S.xp > 0))) return null;
+  if (!interactive && !(sameAccount && remoteChanged) && !(!sameAccount && !(S.xp > 0))) return null;
   const { data, error: e2 } = await c.from('progress').select('data, xp, updated_at').eq('user_id', sbUser.id).maybeSingle();
   if (e2) throw e2;
   if (!data) return cloudPush();
   if (sameAccount && remoteChanged && !localChanged) return useRemote(data, remoteAt);
   if (!sameAccount && !(S.xp > 0)) return useRemote(data, remoteAt);
+  if (sameAccount) return mergeRemote(data, remoteAt);   // 同一个账号在两台设备上都学过：合并，谁的进度都不丢
   if (!interactive) return null;
   // 两边都有进度：让用户决定
   return new Promise(resolve => {
     const d = h(`<div class="word-sheet" role="dialog" aria-label="${tj('选择进度', '学習記録の選択')}">
       <b>${tj('这个账号在云端已经有学习进度', 'このアカウントにはクラウド上の学習記録があります')}</b>
       <div class="small">${tj('云端', 'クラウド')}：${data.xp} ${tj('经验', 'XP')}，${new Date(remoteAt).toLocaleString(uiJa() ? 'ja-JP' : 'zh-CN')}<br>${tj('这台设备', 'この端末')}：${S.xp} ${tj('经验', 'XP')}</div>
-      <div class="row"><button class="btn pri" type="button" data-r>${tj('用云端的进度', 'クラウドの記録を使う')}</button><button class="btn" type="button" data-l>${tj('用这台设备的进度', 'この端末の記録を使う')}</button></div>
-      <div class="small muted">${tj('另一份会被覆盖。拿不准的话，选经验多的那份。', 'もう一方は上書きされます。迷ったら XP が多いほうを選んでください。')}</div>
+      <div class="row"><button class="btn pri" type="button" data-m>${tj('两份合并（推荐）', '両方をまとめる（おすすめ）')}</button></div>
+      <div class="row"><button class="btn" type="button" data-r>${tj('只用云端的进度', 'クラウドの記録だけ使う')}</button><button class="btn" type="button" data-l>${tj('只用这台设备的进度', 'この端末の記録だけ使う')}</button></div>
+      <div class="small muted">${tj('合并会把两边学过的单词、学习日历和成绩都留下。只用一份的话，另一份会被覆盖。', 'まとめると、両方で学んだ単語・学習カレンダー・成績がすべて残ります。片方だけを使うと、もう片方は上書きされます。')}</div>
     </div>`);
     document.body.append(d);
     d.querySelector('[data-r]').onclick = () => { d.remove(); resolve(useRemote(data, remoteAt)); };
-    d.querySelector('[data-l]').onclick = () => { d.remove(); resolve(cloudPush()); };
+    d.querySelector('[data-l]').onclick = () => { d.remove(); resolve(cloudPush(true)); };
+    d.querySelector('[data-m]').onclick = () => { d.remove(); resolve(mergeRemote(data, remoteAt)); };
   });
 }
 function useRemote(data, remoteAt) {
@@ -61,11 +114,22 @@ function useRemote(data, remoteAt) {
   syncNote = tj('已从云端恢复进度', 'クラウドから学習記録を復元しました');
   applyTheme(); render(); updateTop();
 }
-async function cloudPush() {
+async function cloudPush(force) {
   if (!sbUser || syncBusy) return;
   syncBusy = true;
+  let merge = null;
   try {
     const c = await cloudClient();
+    // 上传前看一眼云端：别的设备在这之后传过新进度的话，先合并再传（不然会把那边的进度盖掉）
+    if (!force && S.syncUser === sbUser.id) {
+      const { data: head } = await c.from('progress').select('updated_at').eq('user_id', sbUser.id).maybeSingle();
+      const at = head ? Date.parse(head.updated_at) : 0;
+      if (at > (S.syncedAt || 0) + 1000) {
+        const { data } = await c.from('progress').select('data, xp, updated_at').eq('user_id', sbUser.id).maybeSingle();
+        if (data) merge = [data, at];
+      }
+    }
+    if (merge) return;
     const now = new Date();
     const data = Object.assign({}, S); delete data.syncedAt; delete data.syncUser; delete data.member;   // 会员身份不上传
     const { error } = await c.from('progress').upsert({ user_id: sbUser.id, data, xp: S.xp, updated_at: now.toISOString() });
@@ -78,8 +142,16 @@ async function cloudPush() {
   } catch (e) {
     syncNote = tj('同步失败，稍后会再试：', '同期に失敗しました。あとで再試行します：') + (e.message || e);
   } finally { syncBusy = false; }
+  if (merge) return mergeRemote(...merge);
   const el = document.querySelector('[data-sync-note]'); if (el) el.textContent = syncNote;
 }
+// 回到这个页面 / App 时（另一台设备可能刚学过）：超过 1 分钟没看过云端就拉一次
+let lastPullAt = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !sbUser || Date.now() - lastPullAt < 60000) return;
+  lastPullAt = Date.now();
+  cloudPull(false).catch(() => {});
+});
 // save() 每次都会调用这里：停止操作 8 秒后再上传，避免频繁请求
 // 服务器记「今天学过」（邀请奖励按服务器的日期算，见 docs/SUPABASE_SETUP.md 第 23 节）：每天第一次有学习记录时报一次
 function cloudTouchDay() {
@@ -215,7 +287,7 @@ function feedbackSheet(kind = 'idea', context = '') {
 const reportBtn = (text, zh) => cloudOn() ? `<button class="report-btn" type="button" data-report="${esc(text)}" data-report-zh="${esc(zh || '')}" aria-label="${tj('报告这句有错误', 'この文の誤りを報告')}" title="${tj('这句有错误？告诉我们', 'この文に誤りがありますか？お知らせください')}">⚑</button>` : '';
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-report]');
-  if (r) { e.preventDefault(); e.stopPropagation(); feedbackSheet('content', `${r.dataset.reportKind === 'word' ? tj('这个词的释义有问题：', 'この語の意味に問題があります：') : tj('这句有问题：', 'この文に問題があります：')}${r.dataset.report}${r.dataset.reportZh ? tj('（', '（') + r.dataset.reportZh + tj('）', '）') : ''}\n${tj('哪里不对：', 'どこが違うか：')}`); }
+  if (r) { e.preventDefault(); e.stopPropagation(); feedbackSheet('content', `${r.dataset.reportKind === 'word' ? tj('这个词的释义有问题：', 'この語の意味に問題があります：') : tj('这句有问题：', 'この文に問題があります：')}${r.dataset.report}${r.dataset.reportZh ? tj('（', '（', ' (') + r.dataset.reportZh + tj('）', '）', ')') : ''}\n${tj('哪里不对：', 'どこが違うか：')}`); }
 }, true);
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-feedback-link]');
@@ -569,3 +641,16 @@ function authScreen(mode = 'login') {
   };
   const first = form.querySelector('input'); if (first && !gate) setTimeout(() => first.focus(), 50);
 }
+// 同一台设备开了两个页面（两个标签页）：另一边存了进度，这边马上合并进来，不再互相覆盖。
+// 只合并到内存，不立刻写回（下次这边保存时一起写进去），所以两边不会来回触发。
+addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try {
+    const other = JSON.parse(e.newValue);
+    const keep = localKeep();
+    const merged = mergeProgress(S, other, (S.modAt || 0) >= (other.modAt || 0));
+    for (const k of Object.keys(S)) if (!(k in merged)) delete S[k];
+    Object.assign(S, merged, keep);
+    if (typeof updateTop === 'function') updateTop();
+  } catch (err) { /* 忽略 */ }
+});

@@ -170,7 +170,7 @@ function animeDaily(id) {
       ${(m.words || []).length ? `<h3>关键词</h3><div class="an-words">${m.words.map(([w, r2, zh]) => `<span class="an-w"><b lang="ja" class="furi">${jrWord(w, r2)}</b> ${speakBtn(r2)} <span class="small">${esc(zh)}</span></span>`).join('')}</div>` : ''}
       ${(m.quiz || []).length ? `<h3>小测验</h3><div class="an-dquiz">${m.quiz.map((q, qi) => `<div class="an-dq" data-q="${qi}"><p>${jrNote(q.q)}</p><div class="opts">${q.opts.map((o, oi) => `<button type="button" class="opt" data-o="${oi}"><span lang="ja">${esc(o)}</span></button>`).join('')}</div></div>`).join('')}</div>` : ''}
     </article>`);
-    p.querySelectorAll('[data-ap]').forEach(b => { b.onclick = e => { e.stopPropagation(); stopSpeech(); const a = new Audio(m.lines[+b.dataset.ap].a); a.playbackRate = Math.min(1.5, Math.max(.5, S.rate + .2)); a.play().catch(() => speak(m.lines[+b.dataset.ap].kana || m.lines[+b.dataset.ap].jp)); }; });
+    p.querySelectorAll('[data-ap]').forEach(b => { b.onclick = e => { e.stopPropagation(); stopSpeech(); const a = new Audio(m.lines[+b.dataset.ap].a); a.playbackRate = playRate(); a.play().catch(() => speak(m.lines[+b.dataset.ap].kana || m.lines[+b.dataset.ap].jp)); }; });
     p.querySelectorAll('.an-dq').forEach(d => {
       const q = m.quiz[+d.dataset.q];
       d.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => {

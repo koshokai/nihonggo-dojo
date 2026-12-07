@@ -488,6 +488,8 @@ document.addEventListener('click', e => {
 
 /* ---------- 小部件 ---------- */
 let toastTimer;
+// 全站统一的播放速度（录音）：设置里的「语速」0.6×–1.4×，所有播放器都用它（以前听力、中文对话固定 1×）
+const playRate = () => Math.min(1.5, Math.max(.5, (+S.rate || .8) + .2));
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.hidden = false;
@@ -584,6 +586,8 @@ function updateTop() {
   document.getElementById('xp-goal').textContent = '/' + S.goal;
   document.getElementById('chip-xp').classList.toggle('lit', todayXP() >= S.goal);
   const tr = document.body.dataset.track || 'ja';
+  // 装到手机主屏幕的网页版：图标右上角显示今天要复习的卡片数（支持的浏览器才有；复习完自动消失）
+  try { if (navigator.setAppBadge) { const now = Date.now(), n = Object.values(S.srs || {}).filter(c => c && c.due <= now).length; (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } } catch (e) { /* 忽略 */ }
   document.getElementById('chip-lv').textContent = tr === 'ja' ? S.level : tr === 'en' && typeof enLevel === 'function' ? enLevel() : tr === 'zh' && typeof zhLevel === 'function' ? zhLevel() : typeof l2CurLevel === 'function' ? l2CurLevel(tr) : '';
 }
 // 主题颜色：[色块颜色, 中文, 日文, 英文]；'' 是默认的紫色
@@ -603,9 +607,55 @@ const levelSeg = (cur, attr = 'data-level') => `<div class="seg lv-seg" role="gr
 
 let keyHandler = null;
 document.addEventListener('keydown', e => {
+  // 按「/」直接跳到顶部的查词框（电脑上用键盘的人方便）
+  if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.matches('input, textarea, select, [contenteditable]') && !topDialog()) {
+    const q = document.getElementById('gs-q');
+    if (q && q.getClientRects().length) { e.preventDefault(); q.focus(); q.select(); return; }
+  }
   if (!keyHandler || e.target.matches('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   keyHandler(e);
 });
+// 弹窗的键盘操作（全站通用）：Esc 关掉最上面的弹窗；遮罩式弹窗里 Tab 只在弹窗内循环；弹窗打开时焦点移进去，关掉后回到原来的按钮
+const topDialog = () => [...document.querySelectorAll('[role="dialog"]')].filter(d => d.getClientRects().length).pop();
+document.addEventListener('keydown', e => {
+  const d = topDialog();
+  if (!d || d.id === 'auth-gate') return;
+  if (e.key === 'Escape') {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const x = d.querySelector('[data-close], .ws-x, [data-x], [aria-label="关闭"], [aria-label="閉じる"], [aria-label="Close"]');
+    if (x) x.click();
+    else if (d.classList.contains('ask-mask')) d.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    else d.remove();
+  } else if (e.key === 'Tab' && d.getAttribute('aria-modal') === 'true') {
+    const f = [...d.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.getClientRects().length);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  }
+}, true);
+const dlgReturn = new WeakMap();
+new MutationObserver(ms => {
+  for (const m of ms) {
+    m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1 || n.getAttribute('role') !== 'dialog') return;
+      dlgReturn.set(n, document.activeElement);
+      if (n.getAttribute('aria-modal') === 'true') requestAnimationFrame(() => { if (!n.contains(document.activeElement)) { const f = n.querySelector('button, [href], input'); if (f) f.focus({ preventScroll: true }); } });
+    });
+    m.removedNodes.forEach(n => {
+      const back = n.nodeType === 1 && dlgReturn.get(n);
+      if (back && back.isConnected && !topDialog() && (document.activeElement === document.body || !document.activeElement)) back.focus({ preventScroll: true });
+    });
+  }
+}).observe(document.body, { childList: true });
+// 手机锁屏、耳机、车载显示：播放任何录音时显示「猫先生 · 当前页面标题」（通勤听力自己会设成当前单词）
+document.addEventListener('play', () => {
+  try {
+    if (!navigator.mediaSession || !window.MediaMetadata || location.hash.startsWith('#commute')) return;
+    const t = document.querySelector('#main h2');
+    navigator.mediaSession.metadata = new MediaMetadata({ title: (t && t.textContent.trim()) || BRAND, artist: BRAND, artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] });
+  } catch (e) { /* 忽略 */ }
+}, true);
 let examTimer = null;
 
 /* ---------- SRS（间隔重复）：FSRS 算法 ----------
@@ -698,12 +748,26 @@ function startCards(host, ids, title, onExit) {
   let queue = ids.slice(), done = 0, revealed = false;
   host.innerHTML = '';
   const box = h(`<section class="panel deck">
-    <div class="row between"><h2>${esc(title)}</h2><button class="btn ghost" type="button" data-exit>${tj('结束', '終了')}</button></div>
+    <div class="row between"><h2>${esc(title)}</h2><span class="row" style="gap:6px"><button class="btn ghost" type="button" data-undo hidden title="${tje('撤销上一张（Z）', '1 枚前に戻す（Z）', 'Undo last card (Z)')}">↶ ${tje('撤销', '戻す', 'Undo')}</button><button class="btn ghost" type="button" data-exit>${tj('结束', '終了')}</button></span></div>
     <div class="progress-top"><span class="small muted" data-left></span><div class="bar"><i data-bar style="width:0"></i></div></div>
     <div data-stage></div>
   </section>`);
   host.append(box);
   box.querySelector('[data-exit]').onclick = finish;
+  // 撤销：手滑按错了评分，可以退回上一张（只记最近一张）
+  let last = null;
+  const undoBtn = box.querySelector('[data-undo]');
+  function undo() {
+    if (!last) return;
+    const L = last; last = null; undoBtn.hidden = true;
+    if (L.card) S.srs[L.id] = L.card; else delete S.srs[L.id];
+    const put = (o, k, v) => { if (v === undefined) delete o[k]; else o[k] = v; };
+    put(S.newLog, L.k, L.newLog); put(S.days, L.k, L.day); put(S.goalDays, L.k, L.goal);
+    if (S.revLog) put(S.revLog, L.k, L.rev);
+    S.xp = L.xp; queue = L.queue; done = L.done;
+    save(); updateTop(); show();
+  }
+  undoBtn.onclick = undo;
   const stage = box.querySelector('[data-stage]');
   focusMode(true);
   function finish() { keyHandler = null; focusMode(false); onExit(done); }
@@ -758,9 +822,13 @@ function startCards(host, ids, title, onExit) {
     keyHandler = e => {
       if (!revealed && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal(); }
       else if (revealed && '1234'.includes(e.key)) rate(+e.key - 1);
+      else if ((e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') && last) { e.preventDefault(); undo(); }
     };
   }
   function rate(g) {
+    const id0 = queue[0], k = dkey(), rv = S.revLog && S.revLog[k];
+    last = { id: id0, k, card: S.srs[id0] ? JSON.parse(JSON.stringify(S.srs[id0])) : undefined, newLog: S.newLog[k], day: S.days[k], goal: S.goalDays[k], rev: rv ? rv.slice() : undefined, xp: S.xp, queue: queue.slice(), done };
+    undoBtn.hidden = false;
     const id = queue.shift();
     fxCardOut(stage, g === 0 ? -1 : 1);
     grade(id, g);
@@ -1025,6 +1093,9 @@ function quizSummary(host, r, { title, again, extraHTML = '' }) {
     <div class="row"><button class="btn pri" type="button" data-again>${tje('再来一组', 'もう一度', 'Another set')}</button><a class="btn" href="#${homeView()}">${tje('回到今天', '今日に戻る', 'Back to Today')}</a></div>
   </section>`);
   host.append(box);
+  // 做完一组：下面直接给出主线课程的下一课，不用回首页再找（结果里已经有「下一课」按钮的不重复）
+  if (S.onboarded && !/#(les|course|zh\/course|en\/course)\//.test(extraHTML) && typeof homeNextCard === 'function') { try { const c = homeNextCard(); if (c) host.append(c); } catch (e) { /* 没有也不影响结果页 */ } }
+  host.append(box);
   box.querySelector('[data-again]').onclick = again;
   keyHandler = e => { if (e.key === 'Enter') again(); };
 }
@@ -1095,7 +1166,7 @@ function render() {
     // 首页：学了一段时间没测过水平，提示一次（levelcheck.js）
     if (S.onboarded && !arg && view === homeView() && typeof lcBanner === 'function') { const b = lcBanner(); if (b) (main.firstElementChild ? main.firstElementChild.after(b) : main.append(b)); }
     if (S.onboarded && !arg && view === homeView() && typeof dgCard === 'function') { const c = dgCard(); if (c) (main.firstElementChild ? main.firstElementChild.after(c) : main.append(c)); }   // 学习诊断的小卡片（diagnose.js）
-    if (S.onboarded && !arg && view === homeView() && typeof pathCard === 'function') { const c = pathCard(); if (c) (main.firstElementChild ? main.firstElementChild.after(c) : main.append(c)); }   // 学习路线的下一步（path.js）
+    if (S.onboarded && !arg && view === homeView() && typeof pathCard === 'function') { const c = typeof homeNextCard === 'function' ? homeNextCard() : pathCard(); if (c) (main.firstElementChild ? main.firstElementChild.after(c) : main.append(c)); }   // 学习路线的下一步（path.js）
   }
   // 第一次打开：先放一遍使用介绍（tour.js，可以跳过）
   if (view === 'welcome' && typeof introShow === 'function' && !introSeen()) introShow();
@@ -1399,9 +1470,11 @@ function viewHome() {
   const top = [];
   const after = [];
   const ta = typeof todayArticle === 'function' && todayArticle();
-  if (ta && !(S.read || {})[ta.id]) top.push(h(`<a class="today-art" href="#read/${ta.id}"><div class="ta-img">${artImg(ta)}</div><div><span class="tag done">今日上新</span> <span class="tag lv">${ta.L}</span><div class="rc-title furi" lang="ja">${jr(ta.title)}</div><div class="small muted">${esc(ta.zh)} · ${tz('日本生活阅读，每天一篇', 'Life in Japan · a new article every day')}</div></div></a>`));
+  if (ta && !(S.read || {})[ta.id]) top.push(h(`<a class="today-art" href="#read/${ta.id}"><div class="ta-img">${artImg(ta)}</div><div><span class="tag done">今日上新</span> <span class="tag lv">${ta.L}</span><div class="rc-title furi" lang="ja">${jr(ta.title)}</div><div class="small muted"><span data-ta-zh>${esc(ta.zh)}</span> · ${tz('日本生活阅读，每天一篇', 'Life in Japan · a new article every day')}</div></div></a>`));
+  // 英语用户：文章的英文标题在 en/ja-reading.json 里（首页不等它），取到后换上
+  if (ta && uiEn() && !OVL_MAPS['en/ja-reading.json']) ovlReady('en/ja-reading.json').then(() => { const el = document.querySelector('.today-art [data-ta-zh]'); if (el) el.textContent = ta.zh; });
   if (typeof buddyStrip === 'function') after.push(buddyStrip());   // 学习伙伴今天的情况
-  top.push(dailyCard());
+  top.push(dailyFold(dailyCard()));
   const wc = typeof weekCard === 'function' && weekCard(); if (wc) after.unshift(wc);   // 本周精选放在今日任务下面（任务先出现在第一屏）   // 本周精选（每周一换新）
   const banners = homeBanners();
   const progress = homeProgress();
@@ -1438,8 +1511,11 @@ function homeBanners() {
     ib.querySelector('[data-x]').onclick = () => { S.installHint = 1; save(); ib.remove(); };
     banners.push(ib);
   }
-  if (needBackup()) {
-    const bn = h(`<section class="banner"><div><b>${tje('记得备份一下', 'バックアップしておきましょう', 'Back up your progress')}</b><div class="small">${tje(`你已经攒了 ${S.xp} 经验。进度存在这个浏览器里，清理浏览器数据或换设备前先备份，就不怕丢。`, `これまでに ${S.xp} XP たまりました。進み具合はこのブラウザに保存されています。ブラウザのデータを消す前や機種変更の前にバックアップしておけば安心です。`, `You've earned ${S.xp} XP so far. Your progress is stored in this browser, so back it up before clearing browser data or switching devices.`)}</div></div><div class="row"><button class="btn pri" type="button" data-bk>${tje('下载备份', 'バックアップを保存', 'Download backup')}</button><button class="btn ghost" type="button" data-later>${tje('过几天再说', 'あとで', 'Later')}</button></div></section>`);
+  // 备份提醒：登录了的人进度自动同步，不用提醒；游客顶部已经有「注册 / 登录」的小横条；其余的人只显示一行小横条
+  const synced = typeof sbUser !== 'undefined' && sbUser, guest = typeof isGuest === 'function' && isGuest();
+  if (needBackup() && !synced && !guest) {
+    const bn = h(`<section class="guest-bar bk-bar"><span class="gb-t"><b>${tje('备份进度', '進み具合をバックアップ', 'Back up your progress')}</b><span class="small muted">${tje(' · 进度只存在这个浏览器里', ' · 記録はこのブラウザだけに保存', ' · stored only in this browser')}</span></span>
+      <button class="btn pri small" type="button" data-bk>${tje('下载备份', '保存', 'Download')}</button><button class="btn ghost small" type="button" data-later aria-label="${tje('过几天再说', 'あとで', 'Later')}">✕</button></section>`);
     bn.querySelector('[data-bk]').onclick = () => { downloadBackup(); bn.remove(); };
     bn.querySelector('[data-later]').onclick = () => { S.snooze = Date.now(); save(); bn.remove(); };
     banners.push(bn);
@@ -1526,8 +1602,8 @@ function viewKana() {
       <label><input type="checkbox" id="kq-daku"> 浊音</label>
       <label><input type="checkbox" id="kq-yoon"> 拗音</label></div>
     <div class="row"><span class="small muted">文字</span>
-      <select id="kq-script"><option value="h">平假名</option><option value="k">片假名</option><option value="b">两种混合</option></select>
-      <select id="kq-mode"><option value="0">看假名选读音</option><option value="1">看读音选假名</option></select></div>
+      <select id="kq-script" aria-label="${tj('假名种类', 'かなの種類', 'Kana type')}"><option value="h">平假名</option><option value="k">片假名</option><option value="b">两种混合</option></select>
+      <select id="kq-mode" aria-label="${tj('出题方式', '出題形式', 'Question type')}"><option value="0">看假名选读音</option><option value="1">看读音选假名</option></select></div>
     <div class="row"><button class="btn pri" type="button" id="kq-go">开始 10 题</button><span class="small muted">累计答对 ${S.kanaRight} 次</span></div>
   </section>`);
   main.append(qz, p);
@@ -1599,8 +1675,9 @@ function viewVocab() {
   top.querySelector('[data-demon]').onclick = () => demonChallenge();
 
   const tbl = h(`<section class="panel">
+    <div class="v-tools"><div class="seg v-st" id="v-filter" role="group" aria-label="${tje('按学习状态筛选', '学習状況で絞り込む', 'Filter by status')}">${[['all', '全部', 'すべて', 'All'], ['new', '没学过', '未学習', 'New'], ['learn', '学习中', '学習中', 'Learning'], ['done', '已掌握', '習得済み', 'Mastered']].map(([k, zh, ja, en]) => `<button type="button" data-st="${k}">${tje(zh, ja, en)} <small data-n="${k}"></small></button>`).join('')}</div>
     <div class="row"><input type="search" id="v-search" placeholder="搜单词、读音或意思" value="${esc(vocabSearch)}" aria-label="搜索单词">
-      <select id="v-filter" aria-label="筛选"><option value="all">全部</option><option value="new">没学过</option><option value="learn">学习中</option><option value="done">已掌握</option></select><select id="v-pos" aria-label="${tje('按词性筛选', '品詞で絞り込む', 'Filter by word type')}">${POS_FILTERS.map(([k, zh, ja, en]) => `<option value="${k}">${tje(zh, ja, en)}${k !== 'all' && !isMember('ja') ? ' 🔒' : ''}</option>`).join('')}</select></div>
+      <select id="v-pos" aria-label="${tje('按词性筛选', '品詞で絞り込む', 'Filter by word type')}">${POS_FILTERS.map(([k, zh, ja, en]) => `<option value="${k}">${tje(zh, ja, en)}${k !== 'all' && !isMember('ja') ? ' 🔒' : ''}</option>`).join('')}</select></div></div>
     <p class="small muted">点一个单词展开例句，每句都能朗读。<span data-count></span></p>
     <div class="list-wrap"><table class="list vlist"><thead><tr><th>单词</th><th class="col-r">读音</th><th>意思</th><th class="col-st">状态</th><th></th></tr></thead><tbody></tbody></table></div>
     <button class="btn" type="button" data-more hidden>显示更多</button>
@@ -1631,9 +1708,14 @@ function viewVocab() {
   };
   tbl.querySelector('tbody').addEventListener('click', e => { const tr = e.target.closest('tr.vrow'); if (tr) toggle(tr); });
   tbl.querySelector('tbody').addEventListener('keydown', e => { const tr = e.target.closest('tr.vrow'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
-  tbl.querySelector('#v-filter').value = vocabFilter;
+  // 状态筛选：一排按钮，带各自的数量；筛选栏滚动时停在顶栏下面
+  const stCount = { all: list.length, new: 0, learn: 0, done: 0 };
+  list.forEach(v => { stCount[mastered(v) ? 'done' : learned(v) ? 'learn' : 'new']++; });
+  const stMark = () => tbl.querySelectorAll('[data-st]').forEach(b => { b.classList.toggle('on', b.dataset.st === vocabFilter); b.setAttribute('aria-pressed', b.dataset.st === vocabFilter); b.querySelector('small').textContent = stCount[b.dataset.st]; });
+  stMark();
+  const topEl = document.querySelector('.top'); if (topEl) tbl.querySelector('.v-tools').style.top = `${topEl.offsetHeight}px`;
   tbl.querySelector('#v-search').oninput = e => { vocabSearch = e.target.value; shown = 50; fill(); };
-  tbl.querySelector('#v-filter').onchange = e => { vocabFilter = e.target.value; shown = 50; fill(); };
+  tbl.querySelectorAll('[data-st]').forEach(b => { b.onclick = () => { vocabFilter = b.dataset.st; shown = 50; stMark(); fill(); }; });
   tbl.querySelector('#v-pos').value = vocabPos;
   tbl.querySelector('#v-pos').onchange = e => { if (e.target.value !== 'all' && !isMember('ja')) { e.target.value = vocabPos = 'all'; wiUpsell(tje('按词性筛选单词（动词、形容词、自他动词、敬语……）是会员功能。', '品詞での絞り込み（動詞・形容詞・自他動詞・敬語…）はメンバー限定です。', 'Filtering words by type (verbs, adjectives, verb pairs, keigo…) is a member feature.')); return; } vocabPos = e.target.value; shown = 50; fill(); };
   fill();
@@ -1878,7 +1960,7 @@ function viewMe(sec) {
     <div class="row between"><span>${tj('每天新单词', '1日の新しい単語')}</span><div class="seg">${opt([[5, '5'], [10, '10'], [20, '20'], [30, '30']], S.newPerDay, 'data-new')}</div></div>
     <div class="row between"><span>${tj('外观', 'テーマ')}</span><div class="seg">${opt([['', tj('跟随系统', '端末に合わせる')], ['light', tj('浅色', 'ライト')], ['dark', tj('深色', 'ダーク')]], S.theme, 'data-theme-set')}</div></div>
     <div class="row between"><span>${tj('主题颜色', 'テーマカラー', 'Theme color')}</span><div class="accent-sw" role="group" aria-label="${tj('主题颜色', 'テーマカラー', 'Theme color')}">${Object.entries(ACCENTS).map(([k, [c, zh, ja, en]]) => `<button type="button" data-accent-set="${k}" class="${(S.accent || '') === k ? 'on' : ''}" style="background:${c || ACCENT_DEFAULT[S.track || 'ja'] || '#3451D1'}" title="${tj(zh, ja, en)}" aria-label="${tj(zh, ja, en)}" aria-pressed="${(S.accent || '') === k}"></button>`).join('')}</div></div>
-    <div class="row between"><span>${tj('字体大小', '文字の大きさ')}</span><div class="seg">${opt([['m', tj('标准', '標準')], ['l', tj('大', '大')], ['xl', tj('特大', '特大')]], S.fontSize || 'm', 'data-fs')}</div></div>
+    <div class="row between"><span>${tj('字体大小', '文字の大きさ')}</span><div class="seg">${opt([['m', tj('标准', '標準')], ['l', tj('大', '大')], ['xl', tj('特大', '特大')], ['xxl', tj('超大', '最大')]], S.fontSize || 'm', 'data-fs')}</div></div>
     ${S.track === 'zh' ? `<div class="row between"><span>ピンイン</span><div class="seg">${opt(onOff, (S.zhShow || {}).py === false ? 0 : 1, 'data-zpy')}</div></div>
     <div class="row between"><span>日本語訳</span><div class="seg">${opt(onOff, (S.zhShow || {}).ja === false ? 0 : 1, 'data-zja')}</div></div>` : ''}
     ${S.track === 'en' ? `<div class="row between"><span>${tj('显示翻译（阅读、课程）', '訳を表示（読み物・コース）')}</span><div class="seg">${opt(onOff, S.enRT === false ? 0 : 1, 'data-ert')}</div></div>` : ''}
@@ -1911,7 +1993,7 @@ function viewMe(sec) {
   const cur = currentVoice();
   const VTR = S.track === 'zh' || S.track === 'en' ? S.track : 'ja';   // 正在学的语言
   const voiceP = h(`<section class="panel"><h2>${tj('发音', '発音')}</h2>
-    <div class="row between"><span>${tj('语速', '読み上げの速さ')}</span><div class="seg">${opt(J ? [[.6, 'とてもゆっくり'], [.8, 'ゆっくり'], [.95, 'ふつう']] : [[.6, '很慢'], [.8, '慢'], [.95, '正常']], S.rate, 'data-rate')}</div></div>
+    <div class="row between"><span>${tj('语速', '読み上げの速さ')}</span><div class="seg">${opt(J ? [[.4, '0.6×'], [.6, '0.8×'], [.8, '1.0×'], [1, '1.2×'], [1.2, '1.4×']] : [[.4, '0.6×'], [.6, '0.8×'], [.8, '1.0×'], [1, '1.2×'], [1.2, '1.4×']], Math.round(S.rate * 5) / 5, 'data-rate')}</div></div>
     <div class="row between"><span>${tj('翻卡和答题后自动朗读', 'カードをめくった時・解答後に自動で読み上げ')}</span><div class="seg">${opt(onOff, S.autoSpeak ? 1 : 0, 'data-auto')}</div></div>
     <div class="row"><button class="btn" type="button" data-try>${tje('试听', '試しに聞く', 'Listen')}</button></div>
     <p class="small muted">${tje('所有发音都是预先生成的人声录音（日语 VOICEVOX、中文 MeloTTS / Kokoro、英语 Kokoro），不使用手机自带的机器朗读。', '発音はすべて、あらかじめ用意した人の声の音声です（日本語 VOICEVOX・中国語 MeloTTS / Kokoro・英語 Kokoro）。端末の機械読み上げは使いません。', 'All audio is pre-generated natural voice recordings (Japanese: VOICEVOX, Chinese: MeloTTS / Kokoro, English: Kokoro). Your device\'s text-to-speech is never used.')}</p>
@@ -2107,7 +2189,32 @@ function installGuide() {
     edge: ['Edge', '点屏幕下方的 <b>≡</b> 菜单', '点 <b>添加到手机</b>（或「安装应用」）'],
     chrome: ['Chrome', '点右上角 <b>⋮</b> 菜单', '点 <b>安装应用</b>（或「添加到主屏幕」）']
   })[br];
-  const sh = h(J ? `<div class="word-sheet" role="dialog" aria-label="ホーム画面に追加">
+  // 英语界面：常见的几种浏览器分别说明，其余的给通用说法
+  const menuEn = ({
+    samsung: ['Samsung Internet', 'Open the <b>≡</b> menu at the bottom', 'Tap <b>Add page to</b> → <b>Home screen</b>'],
+    firefox: ['Firefox', 'Open the <b>⋮</b> menu at the top right', 'Tap <b>Install</b> (or “Add to Home screen”)'],
+    edge: ['Edge', 'Open the <b>≡</b> menu at the bottom', 'Tap <b>Add to phone</b> (or “Install app”)'],
+    chrome: ['Chrome', 'Open the <b>⋮</b> menu at the top right', 'Tap <b>Install app</b> (or “Add to Home screen”)']
+  })[br] || ['your browser', 'Open the browser menu (<b>≡</b> or <b>⋮</b>)', 'Tap <b>Add to Home screen</b>'];
+  const sh = h(uiEn() ? `<div class="word-sheet" role="dialog" aria-label="Add to Home screen">
+    <button class="ws-x" type="button" aria-label="Close">×</button>
+    <b>Add Neko Sensei to your phone</b>
+    ${inApp ? `<ol class="inst-steps">
+      <li>You can’t add to the Home screen from inside WeChat / QQ. Tap <b>…</b> at the top right and choose <b>Open in browser</b></li>
+      <li>Or copy the link with the button below and open it in your phone’s browser</li>
+      <li>Once it’s open in a browser, tap “Add to Home screen” again to see the steps for that browser</li></ol>
+      <div class="row"><button class="btn pri" type="button" data-copy>Copy link</button></div>`
+    : ios ? `<ol class="inst-steps">
+      <li>Open this site in <b>Safari</b></li>
+      <li>Tap the <b>Share</b> button <span class="inst-ic">⬆︎</span> at the bottom of the screen</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b></li>
+      <li>Tap <b>Add</b> at the top right. The icon appears on your Home screen</li></ol>`
+    : `<p class="small">You’re using <b>${menuEn[0]}</b>:</p>
+      <ol class="inst-steps"><li>${menuEn[1]}</li><li>${menuEn[2]}</li><li>Confirm, and the icon appears on your Home screen</li></ol>
+      <p class="small muted">Nothing happens, or no icon shows up? On Android, allow the browser to create shortcuts: <b>Settings → Apps → this browser → Permissions</b>, then turn on “Home screen shortcuts”.</p>
+      ${['chrome', 'edge', 'samsung'].includes(br) ? '' : '<p class="small muted">The easiest way is <b>Chrome</b> or <b>Edge</b>: open this site there and tap “Add to Home screen”.</p>'}`}
+    <div class="small muted">Once added, it opens full screen and works offline. Your progress is the same as on the web.</div>
+  </div>` : J ? `<div class="word-sheet" role="dialog" aria-label="ホーム画面に追加">
     <button class="ws-x" type="button" aria-label="閉じる">×</button>
     <b>猫先生をスマートフォンに追加</b>
     ${inApp ? `<ol class="inst-steps">
@@ -2147,7 +2254,7 @@ function installGuide() {
   document.body.append(sh);
   sh.querySelector('.ws-x').onclick = closeSheet;
   const cp = sh.querySelector('[data-copy]');
-  if (cp) cp.onclick = e => { e.stopPropagation(); navigator.clipboard.writeText(SITE_URL).then(() => toast(tj('链接已复制，去浏览器里粘贴打开', 'リンクをコピーしました。ブラウザに貼り付けて開いてください')), () => toast(SITE_URL)); };
+  if (cp) cp.onclick = e => { e.stopPropagation(); navigator.clipboard.writeText(SITE_URL).then(() => toast(tj('链接已复制，去浏览器里粘贴打开', 'リンクをコピーしました。ブラウザに貼り付けて開いてください', 'Link copied. Paste it into your browser')), () => toast(SITE_URL)); };
 }
 function installPanel() {
   const J = uiJa();
@@ -2183,7 +2290,8 @@ initTrackSwitch();
 { const v0 = (location.hash || '#home').slice(1).split('/')[0]; applyTrack(VIEWS[v0] && v0 !== 'zh' && v0 !== 'en' ? v0 : (document.body.dataset.track || 'ja')); }
 // 学中文、英语时没马上加载的日语文件（index.html）：页面出来以后在后台加载
 setTimeout(() => { if ((S.track || 'ja') === 'ja' || trackOf((location.hash || '#home').slice(1).split('/')[0]) === 'ja') ['verbinfo.js', ...(uiEn() ? [] : ['kanji-zh.js'])].forEach(f => loadScript(f).then(() => { LAZY_JS[f].done = true; }).catch(() => {})); }, 900);
-if (window.LAZY_JA) setTimeout(() => window.LAZY_JA.forEach(f => loadScript(f).then(() => { LAZY_JS[f].done = true; }).catch(() => {})), 2000);
+// 等页面和它自己的数据都下载完再在后台取（慢网络下 2 秒时首屏还没出来，会抢网速）
+if (window.LAZY_JA) { const lazyJa = () => setTimeout(() => window.LAZY_JA.forEach(f => loadScript(f).then(() => { LAZY_JS[f].done = true; }).catch(() => {})), 6000); if (document.readyState === 'complete') lazyJa(); else addEventListener('load', lazyJa); }
 cloudInit();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   // 新版本的离线缓存接管页面时不刷新：sw.js 有网时页面和脚本都先取最新版，打开的已经是新代码；
@@ -2210,7 +2318,10 @@ const EX_MEMBER_LV = ['N3', 'N2', 'N1'];   // 这几级的例句是会员内容
     const L = order[n++];
     exFetch(L).then(d => { EXAMPLES = Object.assign(EXAMPLES || {}, d); done(n === order.length); next(); });
   };
-  next();
+  // 在学中文、英语，或者还在欢迎页的人先不下载（约 800 KB，会和他们自己要用的数据抢网速）；换到日语、打开日语页面时再开始
+  const wantJa = () => S.onboarded && ((S.track || 'ja') === 'ja' || (/^#\w/.test(location.hash) && trackOf(location.hash.slice(1).split('/')[0]) === 'ja' && !/^#(me|path|check|diag|fav|calendar|offline|buddy|duel|vip|hi|about|commute|plan)\b/.test(location.hash)));
+  if (wantJa()) { next(); if (typeof accentLoad === 'function') setTimeout(accentLoad, 1500); }
+  else { const iv = setInterval(() => { if (wantJa()) { clearInterval(iv); next(); if (typeof accentLoad === 'function') accentLoad(); } }, 1500); }
 })();
 // N3–N1 的例句是会员内容（member.js 从服务器取；网站上的文件是空的）
 function exFetch(L) {
