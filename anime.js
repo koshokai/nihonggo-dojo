@@ -124,7 +124,7 @@ function animeQuiz(box, w, list) {
   next();
 }
 
-/* ---------- 动漫风台词 · 每日一课：每天一个模块 10 句（原创）。当天的所有人可看，往期给会员（服务器 daily_content 表，docs/SUPABASE_SETUP.md 18.5） ---------- */
+/* ---------- 动漫风、日剧风台词 · 每日一课：每天一个模块 10 句（原创）。当天的所有人可看，往期给会员（服务器 daily_content 表，docs/SUPABASE_SETUP.md 18.5） ---------- */
 let ANIME_DAILY = null;
 function animeDailyLoad() {
   if (ANIME_DAILY) return ANIME_DAILY;
@@ -141,9 +141,9 @@ function animeDailyBox() {
     if (!rows.length || !box.isConnected) return;
     const [today, ...past] = rows, member = typeof isMember === 'function' && isMember('ja');
     const card = (r, i) => `<a class="an-dcard has-vip" href="#anime/d/${esc(r.id)}"><span class="tag lv">${esc(r.data.lv)}</span> <span class="small muted">${esc(r.data.theme)}</span><b>${esc(r.data.title)}</b><span class="small furi" lang="ja">${jr(r.data.title_ja)}</span>${i ? vipTag() : ''}</a>`;
-    box.append(h(`<section class="panel"><div class="eyebrow">今日一课 · 动漫风台词</div>${card(today, 0)}
+    box.append(h(`<section class="panel"><div class="eyebrow">今日一课 · 动漫 · 日剧风台词</div>${card(today, 0)}
       ${member && past.length ? `<details class="an-past"><summary class="small">往期（会员）</summary><div class="an-dlist">${past.map(r => card(r, 1)).join('')}</div></details>`
-        : `<p class="small muted">每天一课，学动漫里常听到的说法，配讲解和真人风格配音。往期内容是会员专享 <a href="#vip">了解会员 ›</a></p>`}</section>`));
+        : `<p class="small muted">每天一课，学动漫、日剧里常听到的说法，配讲解和真人风格配音。往期内容是会员专享 <a href="#vip">了解会员 ›</a></p>`}</section>`));
   });
   return box;
 }
