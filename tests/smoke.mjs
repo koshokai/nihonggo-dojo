@@ -19,13 +19,15 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 const MOCK = await readFile(join(ROOT, 'tests/mock-supabase.js'), 'utf8');
 
 const PAGES = ['week', 'en', 'en/words/A1', 'en/words/C1', 'en/ri', 'en/grammar/A2', 'en/read/B1', 'en/read/r-B1-03', 'en/listen/A1', 'en/exam', 'en/exam/B2', 'zh/exam', 'zh/exam/HSK4', 'en/path/A1', 'en/course', 'en/course/food/food-01', 'en/biz', 'en/biz/vocab', 'en/placement', 'en/abc', 'en/dict', 'en/dictation', 'en/trans', 'zh/dictation', 'zh/trans', 'zh/week', 'en/week', 'me/features', 'calendar', 'commute', 'fav', 'offline', 'me/exam', 'me/weak', 'path', 'path/N4', 'zh', 'zh/grammar', 'zh/grammar/zg-041', 'zh/placement', 'zh/path', 'zh/ri', 'zh/listen', 'zh/pinyin', 'zh/words', 'zh/words/HSK4', 'zh/read', 'zh/read/zh-r01', 'zh/course', 'zh/biz', 'zh/biz/vocab', 'zh/dict', 'zh/study', 'home', 'duel', 'buddy', 'me/settings', 'me/inbox', 'me/device', 'me/account', 'conj', 'course', 'course/campus', 'course/campus/campus-01', 'course/biz', 'course/biz/biz-09', 'biz/s/s-b3', 'read/tp-c06', 'study', 'ri', 'game', 'kana', 'vocab', 'kanji', 'grammar', 'read', 'listen', 'exam', 'biz', 'anime', 'trans', 'conj', 'dictation', 'dict', 'me', 'plan', 'about',
-  'les', 'les/N5-01', 'les/N5-12', 'les/N4-01', 'les/N4-09', 'les/N3-01', 'les/N2-01', 'les/N1-01', 'les/N1-05', 'les/N3', 'les/N5-R1', 'les/N5-R1/quiz', 'les/N4-R2', 'zh/course/hsk1/hsk1-01', 'zh/course/sumai/sumai-01', 'en/course/a1/a1-01', 'en/course/housing/housing-01', 'bz', 'bz/neijuan', 'bz/pua', 'bz/q', 'wb', 'wb/s/cv', 'wb/s/col', 'wb/kiru', 'ko', 'conj/group', 'conj/jita', 'conj/pitch'];   // 韩语板块已删除：旧链接回首页
+  'les', 'les/N5-01', 'les/N5-12', 'les/N4-01', 'les/N4-09', 'les/N3-01', 'les/N2-01', 'les/N1-01', 'les/N1-05', 'les/N3', 'les/N5-R1', 'les/N5-R1/quiz', 'les/N4-R2', 'zh/course/hsk1/hsk1-01', 'zh/course/sumai/sumai-01', 'en/course/a1/a1-01', 'en/course/housing/housing-01', 'bz', 'bz/neijuan', 'bz/pua', 'bz/q', 'news', 'news/q', 'news/2026-12-01', 'wb', 'wb/s/cv', 'wb/s/col', 'wb/kiru', 'ko', 'conj/group', 'conj/jita', 'conj/pitch'];   // 韩语板块已删除：旧链接回首页
 
+const NEWS_SAMPLE = await readFile(new URL('./news-sample.json', import.meta.url), 'utf8');
 const fails = [];
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
 await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: MOCK }));
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());   // 不访问外网
+await ctx.route('**/nihonggo-dojo-audio/news/latest.json*', r => r.fulfill({ contentType: 'application/json', body: NEWS_SAMPLE }));   // 每日时事：用测试样本
 const page = await ctx.newPage();
 let cur = '';
 page.on('pageerror', e => fails.push(`${cur}: JS 错误 ${e.message}`));
@@ -161,6 +163,7 @@ const stress = { onboarded: true, xp: 4000, track: 'ja', petals: false, uiV2: 1,
 const narrow = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 320, height: 640 } });
 await narrow.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: MOCK.replace(/'小林'|'ゆい'|'たけし'/g, `'${NICK}'`) }));
 await narrow.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+await narrow.route('**/nihonggo-dojo-audio/news/latest.json*', r => r.fulfill({ contentType: 'application/json', body: NEWS_SAMPLE }));
 await narrow.addInitScript(s => { if (!localStorage.getItem('nihongo-dojo:v1')) localStorage.setItem('nihongo-dojo:v1', JSON.stringify(s)); localStorage.setItem('sb-test-auth-token', '1'); }, stress);
 const np = await narrow.newPage();
 np.on('pageerror', e => fails.push(`${cur}（320px）: JS 错误 ${e.message}`));

@@ -2359,6 +2359,27 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .bz-who { font-size: .75rem; font-weight: 800; color: #fff; padding: 4px 9px; border-radius: 999px; margin-top: 8px; } .bz-m .bz-who { background: #ff7fa3; } .bz-p .bz-who { background: #3c3c48; }
 .bz-bub { padding: 8px 12px; border-radius: 14px; background: var(--ai-soft); min-width: 0; } .bz-p .bz-bub { background: color-mix(in srgb, var(--muted) 12%, var(--surface)); } .bz-bub .jp { font-size: 1.1rem; line-height: 2.1; }
 .bz-opts { flex-direction: column; align-items: stretch; } .bz-opts .chip-btn { text-align: left; white-space: normal; }
+.nw-hero { background: linear-gradient(160deg, color-mix(in srgb, var(--ai) 12%, var(--surface)), var(--surface) 65%); }
+.nw-tr { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); }
+.nw-cats, .nw-days { display: flex; flex-wrap: wrap; gap: 6px; } .nw-cats .chip-btn.on { background: var(--ai); color: #fff; border-color: var(--ai); }
+.nw-list { display: grid; gap: 10px; }
+.panel.nw-item { padding: 14px 16px; } .nw-item > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.nw-item > summary::-webkit-details-marker { display: none; }
+.nw-item.done { background: color-mix(in srgb, var(--ai) 4%, var(--surface)); } .nw-done { margin-left: auto; color: var(--ai); font-weight: 800; }
+.nw-t { flex-basis: 100%; font-size: 1.2rem; font-weight: 700; line-height: 2.1; } .nw-tr-t { flex-basis: 100%; margin-top: -4px; }
+.nw-tag-life { background: #e7f6ec; color: #1f7a3f; } .nw-tag-culture { background: #fdeaf1; color: #b02a5b; } .nw-tag-econ { background: #fff3d6; color: #8a5a00; }
+.nw-tag-sci { background: #e6efff; color: #2a55b0; } .nw-tag-sports { background: #ffe9e0; color: #b04a1f; } .nw-tag-weather { background: #e3f6fb; color: #1d6f86; }
+.nw-tag-travel { background: #efe9ff; color: #5a3cb0; } .nw-tag-tech { background: #eceef2; color: #3c4250; }
+.nw-play { margin: 8px 0 2px; }
+.nw-body { display: grid; gap: 8px; margin-top: 6px; }
+.nw-s { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px dashed var(--line); }
+.nw-s .jp { font-size: 1.08rem; line-height: 2.2; }
+.nw-notr .nw-tr-s, .nw-notr .nw-tr-t { display: none; }
+.nw-kw { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.nw-k { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 12px; border-radius: 14px; background: var(--ai-soft); }
+.nw-k .jp { font-weight: 700; line-height: 2.1; }
+.nw-q { margin-top: 10px; } .nw-q .wb-opts { flex-direction: column; align-items: stretch; } .nw-q .chip-btn { text-align: left; white-space: normal; }
+.nw-src { margin: 10px 0 0; overflow-wrap: anywhere; }
 
 /* ---------- 主线课程（lessons.js） ---------- */
 .les-card { display: grid; gap: 8px; text-decoration: none; color: inherit; background: linear-gradient(135deg, var(--ai-soft), var(--surface) 75%); border-color: color-mix(in srgb, var(--ai) 35%, var(--line)); }
