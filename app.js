@@ -2066,6 +2066,11 @@ function viewMe(sec) {
     { id: 'check', ic: tj('测', '測'), t: tje('水平测试', 'レベルチェック', 'Level check'), d: tje('20 题测测现在是几级、进步了多少', '20 問で今のレベルと伸びをチェック', '20 questions: your level now and your progress'), href: '#check' },
     { id: 'line', ic: 'L', t: 'LINEで毎日ひとこと', d: '中国語・英語のひとことを毎週お届け。「今日」と送ればいつでも', href: lineOa, show: () => !!lineOa && uiJa() },
     { id: 'share', ic: tj('图', '図'), t: tj('分享学习成果', '学習の成果をシェア'), d: tj('生成打卡图发朋友圈、小红书', '記録画像を作って SNS でシェア'), show: () => typeof sharePanel === 'function', build: () => [sharePanel()] },
+    { id: 'stamps', ic: '印', t: tje('成就印章', 'スタンプ', 'Stamps'), d: tje('已经拿到的和下一个目标', '集めたスタンプと次の目標', 'Stamps you have and what is next'), build: () => [homeStamps()] },
+    { id: 'news', ic: '報', t: tje('每日时事', '今日の日本', 'Japan Today'), d: tje('每天 10 条日本新闻，用简单日语读', 'やさしい日本語で毎日 10 本のニュース', '10 stories from Japan a day in easy Japanese'), href: '#news', show: () => (S.track || 'ja') === 'ja', tag: 'NEW' },
+    { id: 'bz', ic: '熱', t: tje('热词翻译所', 'ことばラボ', 'Buzzword Lab'), d: tje('网络热词、AI 词、日本流行语怎么说', 'ネット流行語・AI 用語・日本の流行語', 'Internet slang, AI terms and Japanese buzzwords'), href: '#bz', show: () => (S.track || 'ja') === 'ja', tag: 'NEW' },
+    { id: 'les', ic: '課', t: tje('主线课程', 'メインコース', 'Main course'), d: tje('N5 到 N1，一课一课往前走', 'N5 から N1 まで 1 課ずつ', 'N5 to N1, one lesson at a time'), href: '#les', show: () => (S.track || 'ja') === 'ja' },
+    { id: 'wb', ic: '構', t: tje('构词专题', '語の組み立て', 'Word building'), d: tje('复合动词、后缀、口语缩约', '複合動詞・接尾辞・話し言葉の縮約', 'Compound verbs, suffixes, casual contractions'), href: '#wb', show: () => (S.track || 'ja') === 'ja' },
     { id: 'settings', ic: tj('设', '設'), t: tj('学习设置', '学習設定'), d: tj('学习的语言、目标级别、每日目标、外观', '学ぶ言語・1日の目標・テーマ'), build: () => [p] },
     { id: 'voice', ic: '音', t: tj('发音', '発音'), d: tj('语速、自动朗读', '読み上げの速さ・自動読み上げ'), build: () => [voiceP] },
     { id: 'device', ic: tj('机', '機'), t: tj('设备与备份', '端末とバックアップ'), d: tj('装到手机桌面、备份和换设备', 'ホーム画面に追加・バックアップ・機種変更'), build: () => [installPanel(), bk] },
@@ -2078,13 +2083,32 @@ function viewMe(sec) {
     return;
   }
   // 英语板块的界面以英语为主：「我的」的标题和说明也用英语
-  const EN_ME = { invite: ['Invite friends', 'A free week for you when a friend studies 3 days'], path: ['Learning roadmap', 'Where to start, where you are, stage tests'], vip: ['Membership', 'What members get, plans and prices'], buddy: ['Study buddies', 'Check in together and nudge each other'], inbox: ['Messages & reminders', 'In-app messages and daily study reminders'], features: ['Feature map', 'Handy features you might have missed'], calendar: ['Study calendar', 'What you studied each day, streak repair'], fav: ['Favorites', 'Saved words and sentences'], offline: ['Offline audio', 'Download audio to listen without a connection'], exam: ['Exam goal', 'Countdown and how many new words a day'], weak: ['Weak spots', 'Missed questions, accuracy by type, targeted practice'], weekly: ['This week', 'How much you studied, compared with last week'], rank: ['Weekly ranking', 'Optional; shows only your nickname and XP'], share: ['Share your progress', 'Make an image to share'], settings: ['Settings', 'Language, level, daily goal, display'], voice: ['Audio', 'Speed, voice source, auto-play'], device: ['Device & backup', 'Add to home screen, backup, switching phones'], account: ['Account & sync', 'Sign in, cloud sync, delete account'] };
+  const EN_ME = { invite: ['Invite friends', 'A free week for you when a friend studies 3 days'], path: ['Learning roadmap', 'Where to start, where you are, stage tests'], vip: ['Membership', 'What members get, plans and prices'], buddy: ['Study buddies', 'Check in together and nudge each other'], inbox: ['Messages & reminders', 'In-app messages and daily study reminders'], features: ['Feature map', 'Handy features you might have missed'], calendar: ['Study calendar', 'What you studied each day, streak repair'], fav: ['Favorites', 'Saved words and sentences'], offline: ['Offline audio', 'Download audio to listen without a connection'], exam: ['Exam goal', 'Countdown and how many new words a day'], weak: ['Weak spots', 'Missed questions, accuracy by type, targeted practice'], weekly: ['This week', 'How much you studied, compared with last week'], rank: ['Weekly ranking', 'Optional; shows only your nickname and XP'], share: ['Share your progress', 'Make an image to share'], settings: ['Settings', 'Language, level, daily goal, display'], voice: ['Audio', 'Speed, voice source, auto-play'], device: ['Device & backup', 'Add to home screen, backup, switching phones'], account: ['Account & sync', 'Sign in, cloud sync, delete account'], stamps: ['Stamps', 'Stamps you have and what is next'] };
   if (S.track === 'en') SECTIONS.forEach(x => { if (EN_ME[x.id]) [x.t, x.d] = EN_ME[x.id]; });
   // 分组显示：会员 → 学习 → 和朋友一起 → 设置与账号（一长串同样分量的行，常用的设置找不到）
-  const GROUPS = [['top', '', ['vip']], ['study', tje('学习', '学習', 'Study'), ['plan', 'path', 'calendar', 'fav', 'offline', 'exam', 'weak', 'weekly', 'diag', 'check']], ['social', tje('和朋友一起', '仲間と一緒に', 'With friends'), ['invite', 'buddy', 'inbox', 'rank', 'share', 'line']], ['settings', tje('设置与账号', '設定とアカウント', 'Settings & account'), ['settings', 'voice', 'device', 'account', 'features']]];
+  const GROUPS = [['top', '', ['vip']], ['new', tje('最近更新', '新しいコンテンツ', 'What\'s new'), ['news', 'bz', 'les', 'wb']], ['study', tje('学习', '学習', 'Study'), ['plan', 'path', 'calendar', 'fav', 'offline', 'exam', 'weak', 'weekly', 'stamps', 'diag', 'check']], ['social', tje('和朋友一起', '仲間と一緒に', 'With friends'), ['invite', 'buddy', 'inbox', 'rank', 'share', 'line']], ['settings', tje('设置与账号', '設定とアカウント', 'Settings & account'), ['settings', 'voice', 'device', 'account', 'features']]];
   const row = x => `<a class="me-row" href="${x.href || '#me/' + x.id}" data-sec="${x.id}"${/^https:/.test(x.href || '') ? ' target="_blank" rel="noopener"' : ''}>
       <span class="course-ic">${x.ic}</span><div><b>${esc(x.t)}</b><span class="small muted">${esc(x.d)}</span></div>
-      ${x.badge ? `<span class="red-dot" data-badge="${x.badge}" hidden></span>` : ''}<span class="me-go" aria-hidden="true">›</span></a>`;
+      ${x.tag ? `<span class="tag me-new">${x.tag}</span>` : ''}${x.badge ? `<span class="red-dot" data-badge="${x.badge}" hidden></span>` : ''}<span class="me-go" aria-hidden="true">›</span></a>`;
+  // 顶部的个人卡片：等级、会员状态、连续天数、经验、单词、印章（以前「我的」只有菜单，看不到自己的学习情况）
+  const dStudied = Object.values(S.days).filter(x => x > 0).length, ri = rankOf(S.xp), nextR = RANKS[ri + 1];
+  const mem = typeof isMember === 'function' && isMember(), mu = S.member && Math.max(S.member.until || 0, S.member.exp || 0, S.member.ja || 0, S.member.zh || 0, S.member.en || 0);
+  const nick = (S.lb && S.lb.nick) || tje('学习者', '学習者', 'Learner');
+  const gotB = BADGES.filter(b => S.badges[b.id]).length;
+  let wl = 0; try { wl = wordsLearned(); } catch (e) { wl = Object.values(S.srs).filter(c => c && c.r > 0).length; }
+  const card = h(`<section class="panel me-card">
+    <div class="me-who"><img src="icon-192.png" alt="" width="56" height="56"><div><b class="me-nick">${esc(nick)}</b>
+      <span class="small"><span class="tag">${esc(uiJa() || S.track === 'en' ? RANKS[ri][1] : RANKS[ri][2])}</span> ${mem ? `<span class="tag me-vip">${tje('会员', 'メンバー', 'Member')}</span>${mu && mu < 4e12 ? ` <span class="muted">${tje(`到 ${dkey(new Date(mu))}`, `${dkey(new Date(mu))} まで`, `until ${dkey(new Date(mu))}`)}</span>` : ''}` : `<a href="#vip">${tje('免费版 · 了解会员 ›', '無料版 · メンバーについて ›', 'Free plan · Membership ›')}</a>`}</span></div></div>
+    ${nextR ? `<div class="me-rank"><div class="bar"><i style="width:${Math.min(100, Math.round((S.xp - RANKS[ri][0]) / (nextR[0] - RANKS[ri][0]) * 100))}%"></i></div><span class="small muted">${tje(`再得 ${nextR[0] - S.xp} 经验升到「${nextR[2]}」`, `あと ${nextR[0] - S.xp} XP で「${nextR[1]}」`, `${nextR[0] - S.xp} XP to “${nextR[1]}”`)}</span></div>` : ''}
+    <div class="me-stats">
+      <a href="#calendar"><b>${streak()}</b><span>${tje('连续天数', '連続日数', 'Day streak')}</span></a>
+      <a href="#calendar"><b>${dStudied}</b><span>${tje('学习天数', '学習日数', 'Days studied')}</span></a>
+      <a href="#me/weekly"><b>${S.xp.toLocaleString()}</b><span>${tje('累计经验', '累計 XP', 'Total XP')}</span></a>
+      <a href="#me/stamps"><b>${gotB}<small>/${BADGES.length}</small></b><span>${tje('成就印章', 'スタンプ', 'Stamps')}</span></a>
+    </div>
+    ${(S.track || 'ja') === 'ja' ? `<p class="small muted me-sub">${tje(`学过 ${wl} 个单词 · 目标 ${esc(S.level)}`, `覚えた単語 ${wl} 語 · 目標 ${esc(S.level)}`, `${wl} words learned · Goal ${esc(S.level)}`)}</p>` : ''}
+  </section>`);
+  main.append(card);
   const menu = h(`<section class="panel me-menu"><h2>${tje('我的', 'マイページ', 'Me')}</h2>${GROUPS.map(([, name, ids]) => { const xs = ids.map(id => SECTIONS.find(x => x.id === id)).filter(Boolean); return xs.length ? `${name ? `<h3 class="me-group">${esc(name)}</h3>` : ''}<div class="me-list">${xs.map(row).join('')}</div>` : ''; }).join('')}${SECTIONS.filter(x => !GROUPS.some(g => g[2].includes(x.id))).map(row).join('')}</section>`);
   main.append(menu);
   liveBadges.paint();

@@ -2,12 +2,23 @@
 // - 当天的内容在音频仓库 news/latest.json（每天在线更新，网站和 App 都不用发版；tools/build_news.py 生成）。
 // - 往期是会员内容：Supabase member_content「ja-news-<年-月>.json」（memberData 取）。
 // - 录音：音频仓库 ja/index-news.json（只有当天的），speak() 按读音找。
-// - 页面：#news 今天、#news/<日期> 往期、#news/q 今日小测。学习记录 S.news = { 日期: { 读过的 id: 1 } }。
+// - 页面：#news 今天的总入口（头条 + 分类卡片）、#news/c/<分类> 今天这个分类的新闻（all = 全部）、
+//   #news/<日期> 往期的总入口、#news/<日期>/<分类> 往期的分类、#news/q 今日小测。学习记录 S.news = { 日期: { 读过的 id: 1 } }。
+// - 配图：每条的 im = { f: 音频仓库里的 webp, c: 作者 / 授权, u: Commons 页面, r: 宽高比 }；没有图或还没下载好时用分类插图。
 let NEWS = null, NEWS_P = null;
 const newsL = o => o ? (uiEn() ? o.en : o.zh) : '';
-const NEWS_CAT = { life: ['生活', '暮らし', 'Life'], culture: ['文化', '文化', 'Culture'], econ: ['经济', '経済', 'Economy'], sci: ['科学', '科学', 'Science'],
-  sports: ['体育', 'スポーツ', 'Sports'], weather: ['天气', '天気', 'Weather'], travel: ['旅游', '旅行', 'Travel'], tech: ['科技', 'テクノロジー', 'Tech'] };
-const newsCat = c => (NEWS_CAT[c] ? tje(...NEWS_CAT[c]) : c);
+// 分类按这个顺序排（经济、文化、体育在前）；[中文, 日语, 英语, 图标字, 颜色]
+const NEWS_CAT = { econ: ['经济', '経済', 'Economy', '経', '#d99a1e'], culture: ['文化', '文化', 'Culture', '文', '#c8457a'], sports: ['运动', 'スポーツ', 'Sports', '運', '#e2622d'],
+  sci: ['科学', '科学', 'Science', '科', '#3f6fd8'], tech: ['科技', 'テクノロジー', 'Tech', '技', '#56607a'], life: ['生活', '暮らし', 'Life', '暮', '#2e9a58'],
+  travel: ['旅游', '旅行', 'Travel', '旅', '#7a55d6'], weather: ['天气', '天気', 'Weather', '天', '#2b93b3'] };
+const newsCat = c => (NEWS_CAT[c] ? tje(...NEWS_CAT[c].slice(0, 3)) : c);
+// 配图（没有图、或者图还没下载好时显示分类插图）
+const newsArt = c => { const x = NEWS_CAT[c] || ['', '', '', '報', '#888']; return `<div class="nw-art" style="--c:${x[4]}" aria-hidden="true"><span lang="ja">${x[3]}</span></div>`; };
+const newsImg = (it, cls = '') => it.im ? `<figure class="nw-fig ${cls}"><img src="${AUD_EN}${esc(it.im.f)}" alt="" loading="lazy" decoding="async">${newsArt(it.cat)}</figure>`
+  : `<figure class="nw-fig noimg ${cls}">${newsArt(it.cat)}</figure>`;
+// 图片读不到（还没下载好、离线）就露出下面的分类插图（CSP 不允许写在标签里的 onerror）
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList.contains('nw-fig')) t.parentNode.classList.add('noimg'); }, true);
+const newsCredit = it => it.im ? `<p class="nw-credit small muted">${tje('图片', '写真', 'Photo')}：<a href="${esc(it.im.u)}" target="_blank" rel="noopener">${esc(it.im.c)}</a> · Wikimedia Commons</p>` : '';
 function newsLatest() {
   if (NEWS) return Promise.resolve(NEWS);
   // 每天一换：URL 带上今天的日期，免得拿到浏览器缓存里的昨天那份
@@ -22,22 +33,22 @@ const newsState = () => (S.news = S.news || {});
 const newsMD = d => { const [, m, dd] = d.split('-'); return tje(`${+m}月${+dd}日`, `${+m}月${+dd}日`, new Date(d + 'T00:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' })); };
 
 function viewNews(arg = '') {
-  const a = String(arg || '').split('/')[0];
+  const parts = String(arg || '').split('/'), a = parts[0];
   const hold = h('<section class="panel"><div class="skel" role="status"><i></i><i></i><i></i></div></section>'); main.append(hold);
   const fail = () => { if (hold.isConnected) hold.innerHTML = `<p class="muted">${tje('暂时打不开，请检查网络后再试。', '読み込めませんでした。', 'Could not load. Please check your connection and try again.')}</p>`; };
+  const show = (d, date, items, past, cat) => hold.replaceWith(cat ? newsPage(d, date, items, past, cat) : newsHub(d, date, items, past));
   newsLatest().then(d => {
     if (!hold.isConnected) return;
     if (a === 'q') return hold.replaceWith(newsQuiz(d));
-    if (a && a !== d.date) {   // 往期
-      if (!newsMember()) return hold.replaceWith(newsLocked(d, a));
-      return memberData('ja', `ja-news-${a.slice(0, 7)}.json`).then(m => {
-        if (!hold.isConnected) return;
-        const items = m && m.days && m.days[a];
-        if (!items) { location.replace('#news'); return; }
-        hold.replaceWith(newsPage(d, a, items, true));
-      }).catch(fail);
-    }
-    hold.replaceWith(newsPage(d, d.date, d.items, false));
+    if (a === 'c' || !a || a === d.date) return show(d, d.date, d.items, false, a === 'c' ? parts[1] || 'all' : parts[1]);
+    // 往期
+    if (!newsMember()) return hold.replaceWith(newsLocked(d, a));
+    return memberData('ja', `ja-news-${a.slice(0, 7)}.json`).then(m => {
+      if (!hold.isConnected) return;
+      const items = m && m.days && m.days[a];
+      if (!items) { location.replace('#news'); return; }
+      show(d, a, items, true, parts[1]);
+    }).catch(fail);
   }).catch(fail);
 }
 
@@ -49,42 +60,59 @@ function newsLocked(d, date) {
       <a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div></section>`);
 }
 
-/* ---------- 一天的新闻 ---------- */
-function newsPage(d, date, items, past) {
-  const st = newsState(), read = st[date] || {}, n = Object.keys(read).length;
-  const f = document.createDocumentFragment();
-  const cats = [...new Set(items.map(it => it.cat))];
-  f.append(h(`<section class="panel bz-hero nw-hero">
-    ${past ? newsBack() : `<div class="eyebrow">${tje('每日更新', '毎日更新', 'Updated daily')}</div>`}
-    <h2 class="bz-title">${past ? newsMD(date) : tje('每日时事', '今日の日本', 'Japan Today')}<small>${past ? tje('往期新闻', 'バックナンバー', 'Past issue') : `${newsMD(date)} · ${tje('用简单的日语读懂日本的新闻', 'やさしい日本語で読むニュース', 'Japanese news in easy Japanese')}`}</small></h2>
-    <p class="small">${tje('每天 10 条日本新闻，用学过的日语重新写过：每句都有注音、录音、翻译，再配关键词和小题。', '', 'Ten stories from Japan every day, rewritten in learner-friendly Japanese with furigana, audio, translations, key words and a quick question.')}</p>
-    <div class="row between wb-prog"><span class="small muted" data-nprog>${tje(`已读 ${n} / ${items.length}`, `${n} / ${items.length}`, `${n} / ${items.length} read`)}</span><div class="bar"><i data-nbar style="width:${Math.round(n / items.length * 100)}%"></i></div></div>
-    <div class="row">${past ? '' : `<a class="btn pri" href="#news/q">${tje('今日小测', '今日のテスト', 'Today\'s quiz')}</a>`}<label class="nw-tr"><input type="checkbox" data-tr ${S.newsTr === false ? '' : 'checked'}> ${tje('显示翻译', '訳を表示', 'Show translation')}</label></div>
-    <div class="nw-cats">${['all', ...cats].map(c => `<button type="button" class="chip-btn ${c === 'all' ? 'on' : ''}" data-cat="${c}">${c === 'all' ? tje('全部', 'すべて', 'All') : newsCat(c)}</button>`).join('')}</div>
-  </section>`));
-  const list = h('<div class="nw-list"></div>');
-  items.forEach((it, i) => list.append(newsItem(it, date, i === 0 && !past)));
-  f.append(list);
+/* ---------- 总入口：头条 + 分类卡片 ---------- */
+const newsBase = (date, past) => past ? `#news/${date}` : '#news';
+const newsCatHref = (date, past, c) => past ? `#news/${date}/${c}` : `#news/c/${c}`;
+const newsProg = (date, items) => { const r = newsState()[date] || {}; return items.filter(it => r[it.id]).length; };
+function newsHub(d, date, items, past) {
+  const n = newsProg(date, items), read = newsState()[date] || {};
+  const cats = Object.keys(NEWS_CAT).filter(c => items.some(it => it.cat === c));
+  const top = items[0];
+  const f = h(`<div class="nw-hub">
+    <section class="panel bz-hero nw-hero">
+      ${past ? newsBack() : `<div class="eyebrow">${tje('每日更新', '毎日更新', 'Updated daily')}</div>`}
+      <h2 class="bz-title">${past ? newsMD(date) : tje('每日时事', '今日の日本', 'Japan Today')}<small>${past ? tje('往期新闻', 'バックナンバー', 'Past issue') : `${newsMD(date)} · ${tje('用简单的日语读懂日本的新闻', 'やさしい日本語で読むニュース', 'Japanese news in easy Japanese')}`}</small></h2>
+      <div class="row between wb-prog"><span class="small muted">${tje(`已读 ${n} / ${items.length}`, `${n} / ${items.length}`, `${n} / ${items.length} read`)}</span><div class="bar"><i style="width:${Math.round(n / items.length * 100)}%"></i></div></div>
+      ${past ? '' : `<div class="row"><a class="btn pri" href="#news/q">${tje('今日小测', '今日のテスト', 'Today\'s quiz')}</a></div>`}
+    </section>
+    <a class="panel nw-top" href="${newsCatHref(date, past, top.cat)}/1">${newsImg(top, 'nw-top-fig')}
+      <div class="nw-top-txt"><span class="tag nw-tag-${top.cat}">${newsCat(top.cat)}</span> <span class="eyebrow">${tje('头条', 'トップ', 'Top story')}</span>
+        <div class="nw-t jp" lang="ja">${esc(top.t.ja)}</div><div class="small muted">${esc(newsL(top.t))}</div></div></a>
+    <section class="panel"><div class="row between"><h3>${tje('按分类看', 'ジャンル別に読む', 'Browse by topic')}</h3><a class="small" href="${newsCatHref(date, past, 'all')}">${tje(`全部 ${items.length} 条 ›`, `すべて ${items.length} 本 ›`, `All ${items.length} ›`)}</a></div>
+      <div class="nw-grid">${cats.map(c => {
+        const xs = items.filter(it => it.cat === c), pic = xs.find(it => it.im) || xs[0], r = xs.filter(it => read[it.id]).length;
+        return `<a class="nw-tile" href="${newsCatHref(date, past, c)}" style="--c:${NEWS_CAT[c][4]}">${newsImg(pic)}<div class="nw-tile-txt"><b>${newsCat(c)}</b><span>${tje(`${xs.length} 条`, `${xs.length} 本`, `${xs.length} ${xs.length > 1 ? 'stories' : 'story'}`)}${r ? ` · ${r === xs.length ? '✓' : `${r}/${xs.length}`}` : ''}</span></div></a>`;
+      }).join('')}</div></section>
+  </div>`);
   if (!past && d.days && d.days.length) {
     f.append(h(`<section class="panel"><h3>${tje('往期', 'バックナンバー', 'Past issues')}</h3>
       <div class="nw-days">${d.days.slice(0, 30).map(x => `<a class="chip-btn" href="#news/${x}">${newsMember() ? '' : '🔒 '}${newsMD(x)}</a>`).join('')}</div>
       ${newsMember() ? '' : `<p class="small muted">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje('往期新闻是会员内容。', '', 'Past issues are for members.')} <a href="#vip">${tje('了解会员 ›', 'メンバーについて ›', 'About membership ›')}</a></p>`}</section>`));
   }
-  f.append(h(`<section class="panel"><p class="small muted">${tje('新闻内容根据各条注明的出处、用简单的日语重新编写，详细内容请看原文。', '', 'Each story is rewritten in simple Japanese from the sources listed; see the originals for full details.')}</p></section>`));
-  const box = h('<div></div>'); box.append(f);
-  // 翻译开关、分类筛选
-  box.querySelector('[data-tr]').onchange = e => { S.newsTr = e.target.checked; save(); box.classList.toggle('nw-notr', !S.newsTr); };
-  box.classList.toggle('nw-notr', S.newsTr === false);
-  box.querySelectorAll('button[data-cat]').forEach(b => { b.onclick = () => {
-    box.querySelectorAll('button[data-cat]').forEach(x => x.classList.toggle('on', x === b));
-    box.querySelectorAll('.nw-item').forEach(x => { x.hidden = b.dataset.cat !== 'all' && x.dataset.cat !== b.dataset.cat; });
-  }; });
-  box.addEventListener('nw-read', () => {
-    const k = Object.keys(newsState()[date] || {}).length, pr = box.querySelector('[data-nprog]'), bar = box.querySelector('[data-nbar]');
-    if (pr) pr.textContent = tje(`已读 ${k} / ${items.length}`, `${k} / ${items.length}`, `${k} / ${items.length} read`);
-    if (bar) bar.style.width = Math.round(k / items.length * 100) + '%';
-  });
-  return box;
+  f.append(h(`<section class="panel"><p class="small muted">${tje('新闻内容根据各条注明的出处、用简单的日语重新编写，详细内容请看原文。配图来自 Wikimedia Commons（自由授权），不是新闻现场的照片。', 'ニュースは各記事の出典をもとに、やさしい日本語で書き直したものです。詳しくは元の記事をご覧ください。写真は Wikimedia Commons（自由ライセンス）のもので、ニュースの現場写真ではありません。', 'Each story is rewritten in simple Japanese from the sources listed; see the originals for full details. Photos are freely licensed images from Wikimedia Commons, not photos of the news events.')}</p></section>`));
+  return f;
+}
+
+/* ---------- 一个分类的新闻 ---------- */
+function newsPage(d, date, items, past, cat) {
+  if (cat !== 'all' && !NEWS_CAT[cat]) cat = 'all';
+  const openN = +(String(location.hash).split('/').pop()) || 0;   // #news/c/econ/1：从头条点进来，直接打开那一条
+  const list = cat === 'all' ? items : items.filter(it => it.cat === cat);
+  const cats = Object.keys(NEWS_CAT).filter(c => items.some(it => it.cat === c));
+  const f = h(`<div class="nw-cat-page">
+    <section class="panel nw-head">
+      <a class="small" href="${newsBase(date, past)}">← ${past ? newsMD(date) : tje('每日时事', '今日の日本', 'Japan Today')}</a>
+      <h2>${cat === 'all' ? tje('全部新闻', 'すべてのニュース', 'All stories') : newsCat(cat)} <small class="muted">${newsMD(date)}</small></h2>
+      <div class="nw-cats" role="tablist">${['all', ...cats].map(c => `<a class="chip-btn ${c === cat ? 'on' : ''}" href="${newsCatHref(date, past, c)}">${c === 'all' ? tje('全部', 'すべて', 'All') : newsCat(c)}</a>`).join('')}</div>
+      <label class="nw-tr"><input type="checkbox" data-tr ${S.newsTr === false ? '' : 'checked'}> ${tje('显示翻译', '訳を表示', 'Show translation')}</label>
+    </section>
+    <div class="nw-list"></div></div>`);
+  const box = f.querySelector('.nw-list');
+  list.forEach(it => box.append(newsItem(it, date, openN ? items.indexOf(it) + 1 === openN : false)));
+  f.querySelector('[data-tr]').onchange = e => { S.newsTr = e.target.checked; save(); f.classList.toggle('nw-notr', !S.newsTr); };
+  f.classList.toggle('nw-notr', S.newsTr === false);
+  if (openN) setTimeout(() => { const o = box.querySelector('details[open]'); if (o) o.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+  return f;
 }
 
 function newsItem(it, date, open) {
@@ -92,13 +120,13 @@ function newsItem(it, date, open) {
   const optText = o => Array.isArray(o) ? (uiEn() ? o[1] : o[0]) : o;
   const done = st[date] && st[date][it.id];
   const el = h(`<details class="panel nw-item ${done ? 'done' : ''}" data-cat="${it.cat}" ${open ? 'open' : ''}>
-    <summary><span class="tag nw-tag-${it.cat}">${newsCat(it.cat)}</span><span class="small muted">${newsMD(date.slice(0, 5) + it.d)}</span>${done ? '<span class="nw-done">✓</span>' : ''}
-      <div class="nw-t jp furi" lang="ja">${furi(it.t.ja, it.t.furi)}</div><div class="nw-tr-t small muted">${esc(newsL(it.t))}</div></summary>
+    <summary>${newsImg(it, 'nw-card-fig')}<div class="nw-sum"><span class="tag nw-tag-${it.cat}">${newsCat(it.cat)}</span><span class="small muted">${newsMD(date.slice(0, 5) + it.d)}</span>${done ? '<span class="nw-done">✓</span>' : ''}
+      <div class="nw-t jp furi" lang="ja">${furi(it.t.ja, it.t.furi)}</div><div class="nw-tr-t small muted">${esc(newsL(it.t))}</div></div></summary>
     <div class="row nw-play"><button type="button" class="btn ghost" data-all>▶ ${tje('连续播放', '続けて聞く', 'Play all')}</button></div>
     <div class="nw-body">${it.s.map(([jp, k, zh, en, fu]) => `<div class="nw-s"><div><div class="jp furi" lang="ja">${furi(jp, fu)}</div><div class="nw-tr-s small muted">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(k)}</div>`).join('')}</div>
     <div class="nw-kw">${it.kw.map(w => `<span class="nw-k"><span class="jp furi" lang="ja">${typeof jrWord === 'function' ? jrWord(w.w, w.r) : esc(w.w)}</span>${speakBtn(w.r)}<span class="small">${esc(newsL(w))}</span></span>`).join('')}</div>
     <div class="wb-q nw-q" data-q><p class="small"><b>Q.</b> ${esc(uiEn() ? it.q.q[1] : it.q.q[0])}</p><div class="wb-opts">${it.q.opts.map((o, j) => `<button type="button" class="chip-btn" data-o="${j}" ${Array.isArray(o) ? '' : 'lang="ja"'}>${esc(optText(o))}</button>`).join('')}</div></div>
-    <p class="small muted nw-src">${tje('出处', '出典', 'Source')}：${it.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`).join(' · ')}</p>
+    <p class="small muted nw-src">${tje('出处', '出典', 'Source')}：${it.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`).join(' · ')}</p>${newsCredit(it)}
   </details>`);
   const mark = () => {
     const s = newsState(); s[date] = s[date] || {};
