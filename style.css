@@ -2336,6 +2336,30 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .gs-wb .gs-w { color: var(--ai); }
 .wb-q mark, .q-sent mark, .wb-card .ex mark { background: none; color: var(--ai); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
+/* ---------- 热词翻译所（buzz.js） ---------- */
+.bz-hero { background: linear-gradient(160deg, color-mix(in srgb, var(--gold, #f5b700) 16%, var(--surface)), var(--surface) 65%); }
+.panel h2.bz-title { display: grid; gap: 4px; margin: 0; font-size: 1.9rem; letter-spacing: .04em; } .bz-title small { font-size: .95rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.bz-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: 700; }
+.bz-demo span { padding: 4px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.bz-demo i { font-style: normal; color: var(--muted); } .bz-demo s { color: var(--bad, #d64545); } .bz-demo em { font-style: normal; } .bz-demo b { color: var(--ai); font-size: 1.4rem; }
+.bz-sec-head { display: grid; gap: 2px; }
+.bz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.bz-card { position: relative; display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: inherit; min-height: 92px; align-content: start; }
+.bz-card:hover { border-color: var(--ai); } .bz-card.done { background: color-mix(in srgb, var(--ai) 6%, var(--surface)); }
+.bz-zh { font-size: 1.3rem; letter-spacing: .04em; } .bz-ja { color: var(--ai); font-weight: 700; overflow-wrap: anywhere; } .bz-en { overflow-wrap: anywhere; }
+.bz-mark { position: absolute; top: 10px; right: 12px; font-size: .85rem; color: var(--ai); font-weight: 800; }
+.bz-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .panel h2.bz-big { margin: 0; font-size: 2.2rem; letter-spacing: .06em; }
+.bz-row { display: grid; gap: 4px; padding: 8px 0; border-top: 1px dashed var(--line); } .bz-row:first-of-type { border-top: 0; padding-top: 0; }
+.bz-row-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bz-w { font-size: 1.3rem; font-weight: 700; line-height: 2; } .bz-enw { line-height: 1.5; }
+.bz-trap { border-style: dashed; border-color: color-mix(in srgb, var(--bad, #d64545) 50%, var(--line)); background: color-mix(in srgb, var(--bad, #d64545) 5%, var(--surface)); }
+.bz-trap h3 { color: var(--bad, #d64545); } .bz-trap s { text-decoration-color: var(--bad, #d64545); text-decoration-thickness: 2px; } .bz-x { color: var(--bad, #d64545); font-weight: 900; font-size: 1.3rem; }
+.bz-talk { display: grid; gap: 10px; }
+.bz-line { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; }
+.bz-who { font-size: .75rem; font-weight: 800; color: #fff; padding: 4px 9px; border-radius: 999px; margin-top: 8px; } .bz-m .bz-who { background: #ff7fa3; } .bz-p .bz-who { background: #3c3c48; }
+.bz-bub { padding: 8px 12px; border-radius: 14px; background: var(--ai-soft); min-width: 0; } .bz-p .bz-bub { background: color-mix(in srgb, var(--muted) 12%, var(--surface)); } .bz-bub .jp { font-size: 1.1rem; line-height: 2.1; }
+.bz-opts { flex-direction: column; align-items: stretch; } .bz-opts .chip-btn { text-align: left; white-space: normal; }
+
 /* ---------- 主线课程（lessons.js） ---------- */
 .les-card { display: grid; gap: 8px; text-decoration: none; color: inherit; background: linear-gradient(135deg, var(--ai-soft), var(--surface) 75%); border-color: color-mix(in srgb, var(--ai) 35%, var(--line)); }
 .les-card-t { display: grid; gap: 2px; } .les-card-t b { font-size: 1.15rem; } .les-card .btn { justify-self: start; }

@@ -1103,7 +1103,7 @@ function quizSummary(host, r, { title, again, extraHTML = '' }) {
 /* ---------- 页面 ---------- */
 const VIEWS = { plan: () => viewPlan(), home: viewHome, week: viewWeek, vip: viewVip, read: viewRead, biz: viewBiz, game: viewGame, dict: viewDict, kana: viewKana, vocab: viewVocab, kanji: viewKanji, grammar: viewGrammar, exam: viewExam, listen: viewListen, study: viewStudy, ri: viewRI, ko: () => { location.replace('#home'); },   // 韩语板块已删除，旧链接回首页
    zh: sub => viewZh(sub), commute: () => viewCommute(), calendar: () => viewCalendar(), reader: () => { location.replace('#home'); },   // 「贴一段就能读」已下线（注音、读音常对不上），旧链接回首页
-   fav: () => viewFav(), offline: () => viewOffline(), en: viewEn, me: viewMe, welcome: viewWelcome, about: viewAbout, anime: viewAnime, trans: () => viewTrans('ja'), conj: viewConj, dictation: () => viewDictation('ja'), course: viewCourse, duel: viewDuel, buddy: viewBuddy, hi: sub => viewHi(sub), check: () => viewCheck(), diag: () => viewDiag(), path: arg => viewPath(arg), wb: arg => viewWb(arg), les: arg => viewLes(arg) };
+   fav: () => viewFav(), offline: () => viewOffline(), en: viewEn, me: viewMe, welcome: viewWelcome, about: viewAbout, anime: viewAnime, trans: () => viewTrans('ja'), conj: viewConj, dictation: () => viewDictation('ja'), course: viewCourse, duel: viewDuel, buddy: viewBuddy, hi: sub => viewHi(sub), check: () => viewCheck(), diag: () => viewDiag(), path: arg => viewPath(arg), wb: arg => viewWb(arg), bz: arg => viewBz(arg), les: arg => viewLes(arg) };
 // 大的数据文件用到才加载（首页少加载约 1.3 MB）：阅读 800 KB、商务 314 KB、模拟考 172 KB
 // 单词的语法数据（verbinfo.js，约 117 KB）和汉字的中文释义（kanji-zh.js，约 53 KB；英语用户不用）：首页不需要，页面出来以后在后台加载；
 // 一打开就要用到的页面（单词、词典、阅读、变形练习、汉字）先等它们加载好。其他地方（首页开始的单词卡、课程里点词）后台加载完之前只是暂时不显示这些信息
@@ -1144,7 +1144,7 @@ function render() {
   if (lsStop) lsStop();
   if (typeof fxPageOut === 'function') fxPageOut();   // 旧页面化成颗粒消失（fx.js）
   main.innerHTML = '';
-  if (trackOf(view) === 'ja' && ['home', 'week', 'game', 'kana', 'vocab', 'kanji', 'grammar', 'read', 'biz', 'listen', 'exam', 'dict', 'study', 'ri', 'conj', 'anime', 'trans', 'dictation', 'course', 'wb', 'les'].includes(view) && S.track !== 'ja') { S.track = 'ja'; save(); }
+  if (trackOf(view) === 'ja' && ['home', 'week', 'game', 'kana', 'vocab', 'kanji', 'grammar', 'read', 'biz', 'listen', 'exam', 'dict', 'study', 'ri', 'conj', 'anime', 'trans', 'dictation', 'course', 'wb', 'bz', 'les'].includes(view) && S.track !== 'ja') { S.track = 'ja'; save(); }
   applyTrack(view);
   document.body.classList.toggle('welcome-mode', view === 'welcome');   // 选语言页：先隐藏顶部状态、搜索和底部导航，专心选
   document.body.classList.toggle('hi-mode', view === 'hi');

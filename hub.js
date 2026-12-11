@@ -117,6 +117,7 @@ function studyHubJa() {
   frag.append(hubSection(tje('场景与拓展', '場面・テーマ', 'Scenes & topics'), 'g-scene', [
     { ic: '课', t: T('情景课程', 'シーン別レッスン'), href: '#course', sub: T('生活、职场、校园、旅行……真实场景的会话', '生活・職場・学校・旅行…本物の場面の会話'), tag: cn ? T(`已学 ${cn} 课`, `${cn} 課 学習済み`) : '' },
     { ic: '劇', t: T('动漫·日剧台词', 'アニメ・ドラマのセリフ'), href: '#anime', sub: T('名台词和生活里的用法', '名セリフと日常での使い方') },
+    { ic: '流', t: tje('热词翻译所', '流行語ラボ', 'Buzzword Lab'), href: '#bz', sub: tje('打工人、内卷、躺平……日语和英语怎么说', '中国のネット流行語を日本語と英語で', 'Chinese internet slang in Japanese and English'), tag: tje('新', 'NEW', 'New') },
     { ic: '商', t: T('商务日语', 'ビジネス日本語'), href: '#biz', sub: T('敬语、邮件、会议', '敬語・メール・会議') }], 'rows'));
   // ④ 考试与测试（底部导航不再单独放「考试」）
   frag.append(hubExams('ja'));

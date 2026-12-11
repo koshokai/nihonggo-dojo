@@ -70,6 +70,13 @@ function conjKeigo(box) {
 }
 const conjShow = ([w, r]) => w === r ? w : `${w}（${r}）`;
 
+// 题目里原形旁边的意思：英文界面用单词表的英文释义（en/ja-vocab.js），查不到就不显示（变形数据里的释义是中文）
+function conjGloss(w, r, zh) {
+  if (!(typeof uiEn === 'function' && uiEn())) return zh;
+  if (typeof EN_JA_VOCAB === 'undefined') return '';
+  for (const L in EN_JA_VOCAB) { const m = EN_JA_VOCAB[L][w + '|' + r]; if (m) return m; }
+  return '';
+}
 function viewConj(arg) {
   if (typeof audioIdx === 'function') audioIdx('conj');   // 各种变形的录音（index-conj.json，只在这里用）
   // #conj/group、#conj/jita、#conj/pitch：直接开始对应的练习（wordinfo.js）
@@ -113,7 +120,7 @@ function viewConj(arg) {
           ...(k === 'g' && r.endsWith('る') ? [conjOne(w, r, 'i', f)] : k === 'i' ? [conjOne(w, r, 'g', f)] : [])].filter(Boolean).map(conjShow);
         return makeQ(null, 'conj', distract(conjShow(right), wrong), conjShow(right), {
           optLang: 'ja', say: right[1],
-          prompt: `<div class="eyebrow">变成「${names[f][0]}」（${names[f][1]}）</div><div class="q-big" lang="ja">${esc(w)}</div><div class="muted" lang="ja">${esc(r)} · ${esc(zh)}</div>`,
+          prompt: `<div class="eyebrow">变成「${names[f][0]}」（${names[f][1]}）</div><div class="q-big" lang="ja">${esc(w)}</div><div class="muted" lang="ja">${esc(r)}${conjGloss(w, r, zh) ? ' · ' + esc(conjGloss(w, r, zh)) : ''}</div>`,
           explain: typeof uiEn === 'function' && uiEn()
             ? `<span lang="ja">${esc(w)}</span> is ${{ g: 'a Group 1 (godan) verb', i: 'a Group 2 (ichidan) verb', s: 'a する verb', k: 'the verb 来る', a: 'an い-adjective' }[k]}; <span lang="ja">${esc(names[f][0])}</span>: <b lang="ja">${esc(conjShow(right))}</b>`
             : `<span lang="ja">${esc(w)}</span> 是${{ g: '五段动词', i: '一段动词', s: 'サ变动词', k: 'カ变动词', a: 'い形容词' }[k]}，${esc(names[f][0])}：<b lang="ja">${esc(conjShow(right))}</b>`,
