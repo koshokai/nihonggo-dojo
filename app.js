@@ -382,9 +382,10 @@ function stopSpeech() {
   if (hasTTS) speechSynthesis.cancel();
 }
 // 按需加载的录音索引（阅读文章、商务日语、N2/N1 的单词例句）：第一次用到时下载，合并进 AUDIO_IDX，不拖慢首屏
-const AUDIO_MORE = {};
+// AUDIO_READY：真正下载好的目录。以前只看「开始下载了没有」：目录还在下载时再点一句（或点第二句），会被当成「没有录音」
+const AUDIO_MORE = {}, AUDIO_READY = {};
 const addMore = d => { for (const k in d) if (!AUDIO_IDX[k]) AUDIO_IDX[k] = d[k]; };
-const audioIdx = name => AUDIO_MORE[name] || (AUDIO_MORE[name] = jsonOr(`${AUD}index-${name}.json`, addMore).then(addMore));
+const audioIdx = name => AUDIO_MORE[name] || (AUDIO_MORE[name] = jsonOr(`${AUD}index-${name}.json`, addMore).then(d => { addMore(d); AUDIO_READY[name] = 1; return d; }, e => { delete AUDIO_MORE[name]; throw e; }));
 // N2、N1 的例句录音很多（约 1.4 万句），只给在学 N2、N1 的人加载
 const LAZY_JA = ['biz', 'reading', 'examples-N2', 'examples-N1'];   // 查不到的句子再到这些目录里找（speak）
 const levelAudio = () => { if (S.level === 'N2' || S.level === 'N1') audioIdx('examples-' + S.level); };
@@ -441,7 +442,7 @@ function speak(text, opts = {}, pre) {
     return;
   }
   // 查不到：可能在按需加载的目录里（商务、阅读、N2/N1 例句——比如词典、翻译练习里出现别的级别的例句）。加载这些目录后再找一次
-  if (!file && !opts.more && LAZY_JA.some(n => !AUDIO_MORE[n]) && typeof SILENT_WAV !== 'undefined') {
+  if (!file && !opts.more && LAZY_JA.some(n => !AUDIO_READY[n]) && typeof SILENT_WAV !== 'undefined') {
     stopSpeech(); const seq = ++speakSeq;
     const a = pre || jaPlayer(); a.onended = a.onerror = null; a.src = SILENT_WAV; a.play().catch(() => {});
     curAudio = a;

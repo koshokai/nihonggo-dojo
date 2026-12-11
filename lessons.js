@@ -122,14 +122,14 @@ function lesPage(d, l) {
         <div class="row"><button class="btn" type="button" data-mplay>▶ ${tje('听独白', '聞く', 'Listen')}</button><button class="btn ghost" type="button" data-mshow>${tje('显示原文', '本文を表示', 'Show the text')}</button></div>
         <div class="les-mtext hid-all">${l.mono.p.map(([ja, kana, furi, zh, en]) => `<div class="ex" data-mv="v${l.mono.voice}:${esc(kana)}"><div style="flex:1;min-width:0"><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`).join('')}</div>
         ${lesQaHTML(l.mono.qa, 'm')}</div>` : ''}
-      ${l.read ? `<div class="les-text les-read"><h4>📖 <span lang="ja">${esc(l.read.title.ja)}</span> <span class="small muted">${esc(lesL(l.read.title.zh, l.read.title.en))}</span></h4>${l.read.p.map(([ja, kana, furi, zh, en]) => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`).join('')}
+      ${l.read ? `<div class="les-text les-read"><h4>📖 <span lang="ja">${esc(l.read.title.ja)}</span> <span class="small muted">${esc(lesL(l.read.title.zh, l.read.title.en))}</span></h4><div class="row"><button class="btn" type="button" data-rplay>▶ ${tje('播放全文', '全文を聞く', 'Play all')}</button></div>${l.read.p.map(([ja, kana, furi, zh, en]) => `<div class="ex" data-rr><div style="flex:1;min-width:0"><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`).join('')}
         ${lesQaHTML(l.read.qa, 'r')}</div>` : ''}`, st.x) : ''}
     ${step('q', 5, tje('小测', '確認テスト', 'Lesson test'), `<p class="small muted">${tje('单词、语法和会话，10 题左右，答对 80% 过关。', '', 'About 10 questions on the words, grammar and dialogue. 80% to pass.')}${rec.s ? ` ${tje('最好成绩', '', 'Best')}：${Math.round(rec.s * 100)}%` : ''}</p><a class="btn pri" href="#les/${l.id}/quiz">${rec.at ? tje('再测一次', 'もう一度', 'Take it again') : tje('开始小测', 'テスト開始', 'Start the test')}</a>`, rec.at)}
     <div class="row between wb-nav">${prev ? `<a class="btn ghost" href="#les/${prev.id}">← ${prev.n}</a>` : '<span></span>'}${next ? `<a class="btn ghost" href="#les/${next.id}">${next.n} <span lang="ja">${esc(next.ja)}</span> →</a>` : ''}</div>
   </section>`);
   // 每个角色用自己的声音（index-lessons.json，key「v声音:假名」）；还没有的句子用默认声音
   const swapV = () => p.querySelectorAll('.les-line[data-v]').forEach(r => { if (AUDIO_IDX[r.dataset.v]) r.querySelector('[data-say]').dataset.say = r.dataset.v; });
-  if (typeof audioIdx === 'function') audioIdx('lessons').then(swapV).catch(() => {});
+  if (typeof audioIdx === 'function') { audioIdx('lessons').then(swapV).catch(() => {}); audioIdx('reading').catch(() => {}); }   // 语法例句、短文的录音在阅读的目录里：打开课程就先下载
   // 会员的课：录音在私有存储（audio/ja-lessons.json），取好临时播放地址
   if (!lesFree(l) && typeof memberAudioKeys === 'function') memberAudioKeys('ja', 'ja-lessons', [...p.querySelectorAll('.les-line[data-v]')].map(r => r.dataset.v).concat([...p.querySelectorAll('[data-say]')].map(b => b.dataset.say))).then(swapV).catch(() => {});
   // 完成一步：编号变 ✓、按钮变成「已完成」，滚到下一步
@@ -181,8 +181,28 @@ function lesReadMono(p, l, done) {
   const swap = () => rows.forEach(r => { if (AUDIO_IDX[r.dataset.mv]) r.querySelector('[data-say]').dataset.say = r.dataset.mv; });
   if (typeof audioIdx === 'function') audioIdx('lessons').then(swap).catch(() => {});
   if (!lesFree(l) && typeof memberAudioKeys === 'function') memberAudioKeys('ja', 'ja-lessons', rows.map(r => r.dataset.mv).concat([...box.querySelectorAll('[data-say]')].map(b => b.dataset.say))).then(swap).catch(() => {});
+  // 连续播放：一句接一句，正在读的那句高亮并滚到眼前；再点一下停止
+  let run = 0;
+  const playAll = (btn, rs, label) => {
+    if (btn.dataset.on) { run++; return; }
+    const my = ++run; let k = 0;
+    box.querySelectorAll('[data-mplay],[data-rplay]').forEach(b => { if (b !== btn && b.dataset.on) { delete b.dataset.on; b.textContent = b.dataset.label; } });
+    btn.dataset.label = btn.dataset.label || btn.textContent; btn.dataset.on = 1; btn.textContent = '■ ' + tje('停止', '停止', 'Stop');
+    const end = () => { rs.forEach(r => r.classList.remove('on')); delete btn.dataset.on; btn.textContent = btn.dataset.label; };
+    const one = () => {
+      rs.forEach(r => r.classList.remove('on'));
+      if (my !== run || k >= rs.length || !p.isConnected) return end();
+      const r = rs[k++]; r.classList.add('on');
+      if (!r.closest('.hid-all')) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      speak(r.querySelector('[data-say]').dataset.say, { onend: () => setTimeout(one, 350) });
+    };
+    if (typeof audioPrime === 'function') audioPrime();
+    one();
+  };
   const mp = box.querySelector('[data-mplay]');
-  if (mp) mp.onclick = () => { let k = 0; const one = () => { if (k >= rows.length || !p.isConnected) return; speak(rows[k++].querySelector('[data-say]').dataset.say, { onend: () => setTimeout(one, 300) }); }; one(); };
+  if (mp) mp.onclick = () => playAll(mp, rows);
+  const rp = box.querySelector('[data-rplay]');
+  if (rp) rp.onclick = () => playAll(rp, [...box.querySelectorAll('[data-rr]')]);
   const ms = box.querySelector('[data-mshow]');
   if (ms) ms.onclick = () => { const t = box.querySelector('.les-mtext'); t.classList.toggle('hid-all'); ms.textContent = t.classList.contains('hid-all') ? tje('显示原文', '本文を表示', 'Show the text') : tje('隐藏原文', '本文を隠す', 'Hide the text'); };
   const all = [...(l.mono ? l.mono.qa.map((q, k) => ['m' + k, q]) : []), ...(l.read ? l.read.qa.map((q, k) => ['r' + k, q]) : [])];
