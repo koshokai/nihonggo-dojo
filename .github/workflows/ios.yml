@@ -21,7 +21,7 @@ on:
         default: true
       version:
         description: 版本号（App Store 上显示的，例如 1.0.0）
-        default: '1.4.3'
+        default: '1.4.4'
       runner:
         description: 编译用的机器（xcode-27 = 装了 Xcode 27 的机器；它有问题时临时改用 macos-26 = Xcode 26，App Store 会发 SDK 版本提醒）
         type: choice
