@@ -73,7 +73,7 @@ function newsHub(d, date, items, past) {
       ${past ? newsBack() : `<div class="eyebrow">${tje('每日更新', '毎日更新', 'Updated daily')}</div>`}
       <h2 class="bz-title">${past ? newsMD(date) : tje('每日时事', '今日の日本', 'Japan Today')}<small>${past ? tje('往期新闻', 'バックナンバー', 'Past issue') : `${newsMD(date)} · ${tje('用简单的日语读懂日本的新闻', 'やさしい日本語で読むニュース', 'Japanese news in easy Japanese')}`}</small></h2>
       <div class="row between wb-prog"><span class="small muted">${tje(`已读 ${n} / ${items.length}`, `${n} / ${items.length}`, `${n} / ${items.length} read`)}</span><div class="bar"><i style="width:${Math.round(n / items.length * 100)}%"></i></div></div>
-      ${past ? '' : `<div class="row"><a class="btn pri" href="#news/q">${tje('今日小测', '今日のテスト', 'Today\'s quiz')}</a></div>`}
+      ${past ? '' : `<div class="row"><a class="btn pri" href="#news/q">${tje('今日小测', '今日のテスト', 'Today\'s quiz')}</a>${d.days && d.days.length ? `<a class="btn ghost" href="#news" data-past>${tje('往期', 'バックナンバー', 'Past issues')}</a>` : ''}</div>`}
     </section>
     <a class="panel nw-top" href="${newsCatHref(date, past, top.cat)}/1">${newsImg(top, 'nw-top-fig')}
       <div class="nw-top-txt"><span class="tag nw-tag-${top.cat}">${newsCat(top.cat)}</span> <span class="eyebrow">${tje('头条', 'トップ', 'Top story')}</span>
@@ -84,11 +84,15 @@ function newsHub(d, date, items, past) {
         return `<a class="nw-tile" href="${newsCatHref(date, past, c)}" style="--c:${NEWS_CAT[c][4]}">${newsImg(pic)}<div class="nw-tile-txt"><b>${newsCat(c)}</b><span>${tje(`${xs.length} 条`, `${xs.length} 本`, `${xs.length} ${xs.length > 1 ? 'stories' : 'story'}`)}${r ? ` · ${r === xs.length ? '✓' : `${r}/${xs.length}`}` : ''}</span></div></a>`;
       }).join('')}</div></section>
   </div>`);
+  // 往期：每天一张卡片（头条的图和标题），点进去看那天的 10 条（会员）；更早的只列日期
   if (!past && d.days && d.days.length) {
-    f.append(h(`<section class="panel"><h3>${tje('往期', 'バックナンバー', 'Past issues')}</h3>
-      <div class="nw-days">${d.days.slice(0, 30).map(x => `<a class="chip-btn" href="#news/${x}">${newsMember() ? '' : '🔒 '}${newsMD(x)}</a>`).join('')}</div>
-      ${newsMember() ? '' : `<p class="small muted">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje('往期新闻是会员内容。', '', 'Past issues are for members.')} <a href="#vip">${tje('了解会员 ›', 'メンバーについて ›', 'About membership ›')}</a></p>`}</section>`));
+    const P = d.past || [], mem = newsMember(), more = d.days.filter(x => !P.some(p => p.date === x));
+    f.append(h(`<section class="panel nw-past" id="nw-past"><div class="row between"><h3>${tje('往期', 'バックナンバー', 'Past issues')}</h3>${mem ? '' : `<a class="small" href="#vip">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje('会员可看', 'メンバー限定', 'Members')}</a>`}</div>
+      ${P.length ? `<div class="nw-past-list">${P.map(p => `<a class="nw-past-it" href="#news/${p.date}">${newsImg(p)}<div><span class="small muted">${newsMD(p.date)} · ${tje(`${p.n} 条`, `${p.n} 本`, `${p.n} stories`)}${mem ? '' : ' 🔒'}</span><b class="jp" lang="ja">${esc(p.t.ja)}</b><span class="small muted">${esc(newsL(p.t))}</span></div></a>`).join('')}</div>` : ''}
+      ${more.length ? `<div class="nw-days">${more.slice(0, 30).map(x => `<a class="chip-btn" href="#news/${x}">${mem ? '' : '🔒 '}${newsMD(x)}</a>`).join('')}</div>` : ''}
+      ${mem ? '' : `<p class="small muted">${tje('往期新闻是会员内容，今天的 10 条大家都能看。', 'バックナンバーはメンバー限定です。今日の 10 本はどなたでも読めます。', 'Past issues are for members. Today\'s stories are free for everyone.')}</p>`}</section>`));
   }
+  const pb = f.querySelector('[data-past]'); if (pb) pb.onclick = e => { e.preventDefault(); const t = f.querySelector('#nw-past') || document.getElementById('nw-past'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   f.append(h(`<section class="panel"><p class="small muted">${tje('新闻内容根据各条注明的出处、用简单的日语重新编写，详细内容请看原文。配图来自 Wikimedia Commons（自由授权），不是新闻现场的照片。', 'ニュースは各記事の出典をもとに、やさしい日本語で書き直したものです。詳しくは元の記事をご覧ください。写真は Wikimedia Commons（自由ライセンス）のもので、ニュースの現場写真ではありません。', 'Each story is rewritten in simple Japanese from the sources listed; see the originals for full details. Photos are freely licensed images from Wikimedia Commons, not photos of the news events.')}</p></section>`));
   return f;
 }
