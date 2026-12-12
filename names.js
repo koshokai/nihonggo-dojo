@@ -41,8 +41,8 @@ function nmHome(cat) {
     <div class="eyebrow">${tje('专题', '特集', 'Topic')}</div>
     <h2 class="nm-title">${nmT()}<small>${tje('这个日语叫什么？见过却叫不出名字的东西', 'これ、なんて言う？見たことはあるけど名前が出てこないもの', 'What\'s it called? Things you see but cannot name in Japanese')}</small></h2>
     <div class="nm-demo" aria-hidden="true"><span>🦪</span><i>→</i><b lang="ja">焼き牡蠣</b><span>⛩️</span><i>→</i><b lang="ja">鳥居</b><span>⛰️</span><i>→</i><b lang="ja">築山</b></div>
-    <p class="small">${tje(`厨房用具、庙会小吃、神社寺庙、旅馆温泉、日本庭园、景点见闻，一共 ${items.length} 个词，都有录音，大多配了照片；讲解和例句每类前 6 个免费，其余是会员内容。`,
-      '', `${items.length} words for kitchen tools, street food, shrines, ryokan, gardens and sightseeing, all with audio and most with a photo. Notes and examples are free for the first 6 in each group; the rest are for members.`)}</p>
+    <p class="small">${tje(`厨房用具、庙会小吃、神社寺庙、旅馆温泉、日本庭园、景点见闻、便利店、车站，一共 ${items.length} 个词，都有录音，大多配了照片；讲解和例句每类前 6 个免费，其余是会员内容。`,
+      '', `${items.length} words for kitchen tools, street food, shrines, ryokan, gardens, sightseeing, convenience stores and stations, all with audio and most with a photo. Notes and examples are free for the first 6 in each group; the rest are for members.`)}</p>
     <div class="row between wb-prog"><span class="small muted">${tje(`已看 ${done} / ${items.length}`, `${done} / ${items.length}`, `${done} / ${items.length} seen`)}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
     <div class="row"><a class="btn pri" href="#nm/q">${tje('看图猜词', '写真でクイズ', 'Picture quiz')}</a></div>
   </section>`));
