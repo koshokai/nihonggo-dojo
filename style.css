@@ -2573,3 +2573,48 @@ main { overflow-wrap: break-word; }
 .foot-idx { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: .78rem; }
 .foot-idx a { color: var(--muted, #7A6E80); text-decoration: none; }
 .foot-idx a:hover { text-decoration: underline; }
+
+/* ===== 视觉更新：多一点颜色和层次（原来几乎只有一种蓝紫色）。只改颜色、阴影、背景，不动版面 ===== */
+:root { --c-pink: #F0568A; --c-orange: #F08A24; --c-green: #17A67E; --c-blue: #2F7FE8; --c-violet: #7C5CF0; --c-gold: #D99A0B; }
+:root[data-theme="dark"] { --c-pink: #FF8FB3; --c-orange: #FFAE5C; --c-green: #58D6AE; --c-blue: #7FB4FF; --c-violet: #B09CFF; --c-gold: #F5C55E; }
+/* 背景：三团很淡的彩色光（右上粉、左中绿、右下黄），不再是一片灰紫 */
+body { background:
+  radial-gradient(900px 480px at 92% -8%, color-mix(in srgb, var(--c-pink) 13%, transparent), transparent 70%),
+  radial-gradient(760px 520px at -12% 38%, color-mix(in srgb, var(--c-green) 10%, transparent), transparent 70%),
+  radial-gradient(820px 520px at 108% 86%, color-mix(in srgb, var(--c-gold) 11%, transparent), transparent 70%),
+  var(--paper); background-attachment: fixed; }
+/* 卡片：阴影柔一点、深一点，边线淡一点 */
+.panel { border-color: color-mix(in srgb, var(--line) 70%, transparent); box-shadow: 0 1px 2px rgb(30 27 54 / .04), 0 14px 34px -22px color-mix(in srgb, var(--ai) 55%, transparent); }
+/* 首页问候：彩色渐变的卡片 */
+.home-head > .hi-line { padding: 14px 16px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--c-pink) 18%, var(--line));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--c-pink) 13%, var(--surface)), color-mix(in srgb, var(--c-violet) 10%, var(--surface)) 55%, color-mix(in srgb, var(--c-green) 12%, var(--surface))); }
+.home-head > .hi-line .hi-pill { background: color-mix(in srgb, var(--surface) 78%, transparent); border-color: transparent; }
+/* 圆形的字标：一排里每个颜色不同（粉、橙、绿、蓝、紫、金轮流） */
+.task-ic, .course-ic, .pt-card-ic, .tile-ic { --ic: var(--ai); background: color-mix(in srgb, var(--ic) 15%, var(--surface)); color: var(--ic); }
+:is(.me-row, .task, .hub-row, .tile):nth-child(6n+1) :is(.task-ic, .course-ic, .tile-ic) { --ic: var(--c-pink); }
+:is(.me-row, .task, .hub-row, .tile):nth-child(6n+2) :is(.task-ic, .course-ic, .tile-ic) { --ic: var(--c-blue); }
+:is(.me-row, .task, .hub-row, .tile):nth-child(6n+3) :is(.task-ic, .course-ic, .tile-ic) { --ic: var(--c-green); }
+:is(.me-row, .task, .hub-row, .tile):nth-child(6n+4) :is(.task-ic, .course-ic, .tile-ic) { --ic: var(--c-orange); }
+:is(.me-row, .task, .hub-row, .tile):nth-child(6n+5) :is(.task-ic, .course-ic, .tile-ic) { --ic: var(--c-violet); }
+:is(.me-row, .task, .hub-row, .tile):nth-child(6n+6) :is(.task-ic, .course-ic, .tile-ic) { --ic: var(--c-gold); }
+.task.done .task-ic { background: var(--ok-soft); color: var(--ok); }
+.pt-card-ic { --ic: var(--c-violet); } .pl-cta .task-ic { --ic: var(--c-pink); }
+/* 数字格子：三格三种颜色 */
+.stats .stat:nth-child(3n+1) { background: color-mix(in srgb, var(--c-blue) 11%, var(--surface)); } .stats .stat:nth-child(3n+1) b { color: var(--c-blue); }
+.stats .stat:nth-child(3n+2) { background: color-mix(in srgb, var(--c-green) 12%, var(--surface)); } .stats .stat:nth-child(3n+2) b { color: var(--c-green); }
+.stats .stat:nth-child(3n+3) { background: color-mix(in srgb, var(--c-orange) 13%, var(--surface)); } .stats .stat:nth-child(3n+3) b { color: var(--c-orange); }
+.me-stats a:nth-child(4n+1) b { color: var(--c-orange); } .me-stats a:nth-child(4n+2) b { color: var(--c-green); } .me-stats a:nth-child(4n+3) b { color: var(--c-blue); } .me-stats a:nth-child(4n+4) b { color: var(--c-violet); }
+/* 「我的」名片、今日任务、学习路线：两种颜色的淡渐变 */
+.me-card { background: linear-gradient(140deg, color-mix(in srgb, var(--c-pink) 12%, var(--surface)), color-mix(in srgb, var(--c-violet) 9%, var(--surface)) 55%, var(--surface)); }
+.today-tasks { background: linear-gradient(165deg, color-mix(in srgb, var(--c-blue) 9%, var(--surface)), var(--surface) 62%); }
+.pt-card { background: linear-gradient(120deg, color-mix(in srgb, var(--c-violet) 10%, var(--surface)), color-mix(in srgb, var(--c-pink) 7%, var(--surface))); }
+/* 主按钮：主色到紫粉的渐变，带一点彩色的影子；进度条用粉到主色 */
+.btn.pri { background: linear-gradient(100deg, var(--ai) 10%, var(--c-violet) 62%, color-mix(in srgb, var(--c-violet) 45%, var(--c-pink)) 115%); box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ai) 85%, transparent), inset 0 1px 0 rgb(255 255 255 / .22); }
+.bar > i { background: linear-gradient(90deg, var(--c-pink), var(--c-violet) 55%, var(--ai)); }
+/* 分组小标题前面加一个彩色小点 */
+.me-group::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: linear-gradient(135deg, var(--c-pink), var(--c-orange)); vertical-align: middle; }
+/* 各板块顶部的介绍卡：每个板块一种主色 */
+.nw-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--c-orange) 13%, var(--surface)), color-mix(in srgb, var(--c-pink) 9%, var(--surface)) 60%, var(--surface)); }
+.les-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--c-blue) 13%, var(--surface)), color-mix(in srgb, var(--c-violet) 9%, var(--surface)) 60%, var(--surface)); }
+.nm-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--c-green) 14%, var(--surface)), color-mix(in srgb, var(--c-gold) 9%, var(--surface)) 60%, var(--surface)); }
+:root[data-look="clean"] .btn.pri { background: linear-gradient(100deg, var(--ai) 10%, var(--c-violet) 62%, color-mix(in srgb, var(--c-violet) 45%, var(--c-pink)) 115%); box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ai) 85%, transparent), inset 0 1px 0 rgb(255 255 255 / .2); }
