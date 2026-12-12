@@ -47,7 +47,7 @@ const zhDaily = () => ZH.daily || (ZH.daily = zhFetch('lang/zh-daily.json').then
 const zhCourse = () => ZH.course || (ZH.course = memberJson('zh', 'lang/zh-course.json').then(zhOvl('zh-course.json', 'zhcourse')).catch(() => []));
 const zhTheme = id => ZH.theme[id] || (ZH.theme[id] = memberJson('zh', `lang/zh-course-${id}.json`).then(zhOvl(`zh-course-${id}.json`, 'zhcourse')).catch(e => { delete ZH.theme[id]; throw e; }));
 // 卡片 → 学习情况
-const zhCard = x => ({ id: x.id, t: x.w, pr: x.py, zh: x.ja, ex: x.ex ? [x.ex, x.exja, x.expy] : null, note: x.note });
+const zhCard = x => ({ id: x.id, t: x.w, pr: x.py, zh: x.ja, ex: x.ex ? [x.ex, x.exja, x.expy] : null, note: x.note, L: x.L });
 const zhKnown = list => list.filter(x => S.srs[x.id] && S.srs[x.id].r > 0).length;
 const zhDueIds = () => Object.keys(S.srs).filter(id => id.startsWith('zh|w|') && S.srs[id].due <= Date.now());
 // 对战用（duel.js）：当前级别的词（已加载时）
@@ -702,7 +702,7 @@ function zhListenPage() {
       <div class="row"><button class="btn pri big" type="button" data-lstart ${pool.length ? '' : 'disabled'}>${Math.min(5, pool.length)} 問に挑戦</button>
         <span class="small muted">${lv}：${pool.length} 問 · 解いた ${pool.filter(x => done[x.id]).length} 問</span></div>
       ${pool.length ? `<ol class="ls-list">${pool.map((x, k) => `<li><button type="button" class="ls-item${done[x.id] ? ' done' : ''}" data-one="${k}">
-        <span class="ls-n">${done[x.id] ? '✓' : k + 1}</span><span class="ls-b"><span class="ls-q">${esc(x.q)}</span><span class="small muted">${esc(x.t || '')}</span></span></button></li>`).join('')}</ol>` : ''}</section>`);
+        <span class="ls-n">${done[x.id] ? '✓' : k + 1}</span><span class="ls-b"><span class="ls-q">${esc(x.q)}</span><span class="small muted">${esc(x.t || '')}</span></span></button></li>`).join('')}</ol>` : ''}${memHint('zh', 'メンバーになると、リスニング問題がさらに増えます。', 'メンバーについて')}</section>`);
     p.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => { zhListenLv = b.dataset.lv; render(); }; });
     // 一覧から 1 問だけ解く（会員向けの級は同じ判定）
     p.querySelectorAll('[data-one]').forEach(b => { b.onclick = () => { if (zhGuest() && zhLvNum(lv) > 2) return zhLocked('リスニング ' + lv); zhListenRun([pool[+b.dataset.one]]); }; });

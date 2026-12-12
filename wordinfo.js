@@ -265,7 +265,8 @@ function conjHTML(w, r, code, full) {
     + (A ? `<details class="wconj-all"><summary>${tj(`全部变形（${A.length} 种）`, `すべての活用（${A.length}）`, `All ${A.length} forms`)}</summary>
       <table class="wconj-t"><tbody>${A.map(([n, [W, R], note]) => `<tr><th>${esc(n)}</th><td><b class="furi" lang="ja">${jrWord(W, R)}</b>${romaHTML(R)}<span class="wct-n">${esc(note)}</span></td><td class="wct-s" data-cr="${esc(R)}"></td></tr>`).join('')}</tbody></table>
       ${(S.track || 'ja') === 'ja' && /^[12ksn]/.test(wcType(code)) ? `<a class="small" href="#conj">${tj('去做变形练习 ›', '活用の練習へ ›', 'Practise conjugation ›')}</a>` : ''}</details>`
-      : lockAll ? `<button type="button" class="wconj-lock" data-wi-vip="conj">${typeof vipTag === 'function' ? vipTag('inl') : '🔒'} ${tj(`全部变形（${lockAll.length} 种）和变形录音`, `すべての活用（${lockAll.length}）と音声`, `All ${lockAll.length} forms with audio`)}</button>` : '');
+      : lockAll ? `<button type="button" class="wconj-lock" data-wi-vip="conj">${typeof vipTag === 'function' ? vipTag('inl') : '🔒'} ${tj(`全部变形（${lockAll.length} 种）和变形录音`, `すべての活用（${lockAll.length}）と音声`, `All ${lockAll.length} forms with audio`)}</button>`
+      : !full && !ok ? `<button type="button" class="wconj-lock" data-wi-vip="conj">${typeof vipTag === 'function' ? vipTag('inl') : '🔒'} ${tj('变形录音', '活用の音声', 'Audio for these forms')}</button>` : '');
 }
 // 变形的录音：主站 ja/index-conj.json（变形练习那一批）+ 词典录音仓库的 index-conj2.json（其余形式）。页面上出现变形时才加载，有录音的形式才加朗读按钮
 // index-conj2.c.json（词典录音仓库）：h = 公开的（N5、N4 的词），m = 会员的（私有存储 member-audio/ja/conj/，会员播放时要临时地址）。

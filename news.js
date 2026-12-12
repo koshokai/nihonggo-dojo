@@ -1,7 +1,8 @@
 // 每日时事（今日の日本 / Japan Today）：每天 10 条日本新闻，用简单日语重新写（N4–N3），附中文、英文、关键词、出处。
-// - 当天的内容在音频仓库 news/latest.json（每天在线更新，网站和 App 都不用发版；tools/build_news.py 生成）。
-// - 往期是会员内容：Supabase member_content「ja-news-<年-月>.json」（memberData 取）。
-// - 录音：音频仓库 ja/index-news.json（只有当天的），speak() 按读音找。
+// - 全部是会员内容（当天和往期都是）：正文、关键词、小题在 Supabase member_content「ja-news-<年-月>.json」（memberData 取）。
+// - 公开的只有标题和配图：音频仓库 news/latest.json（当天 10 条的标题 + 往期的日期和头条；每天在线更新，网站和 App 都不用发版；tools/build_news.py 生成）。
+//   不是会员的人看到当天的 10 个标题和「开通会员」的提示。
+// - 录音：会员存储，索引 audio/ja-news.json（memberAudioKeys 取临时播放地址），speak() 按读音找。
 // - 页面：#news 今天的总入口（头条 + 分类卡片）、#news/c/<分类> 今天这个分类的新闻（all = 全部）、
 //   #news/<日期> 往期的总入口、#news/<日期>/<分类> 往期的分类、#news/q 今日小测。学习记录 S.news = { 日期: { 读过的 id: 1 } }。
 // - 配图：每条的 im = { f: 音频仓库里的 webp, c: 作者 / 授权, u: Commons 页面, r: 宽高比 }；没有图或还没下载好时用分类插图。
@@ -24,7 +25,7 @@ function newsLatest() {
   // 每天一换：URL 带上今天的日期，免得拿到浏览器缓存里的昨天那份
   const u = `${AUD_EN}news/latest.json?d=${new Date().toISOString().slice(0, 10)}`;
   if (!NEWS_P) NEWS_P = fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { NEWS = d; if (typeof audioIdx === 'function') audioIdx('news').catch(() => {}); return d; })
+    .then(d => { NEWS = d; return d; })
     .catch(e => { NEWS_P = null; throw e; });
   return NEWS_P;
 }
@@ -39,15 +40,17 @@ function viewNews(arg = '') {
   const show = (d, date, items, past, cat) => hold.replaceWith(cat ? newsPage(d, date, items, past, cat) : newsHub(d, date, items, past));
   newsLatest().then(d => {
     if (!hold.isConnected) return;
-    if (a === 'q') return hold.replaceWith(newsQuiz(d));
-    if (a === 'c' || !a || a === d.date) return show(d, d.date, d.items, false, a === 'c' ? parts[1] || 'all' : parts[1]);
-    // 往期
-    if (!newsMember()) return hold.replaceWith(newsLocked(d, a));
-    return memberData('ja', `ja-news-${a.slice(0, 7)}.json`).then(m => {
+    const today = a === 'q' || a === 'c' || !a || a === d.date, date = today ? d.date : a;
+    // 不是会员：当天只看标题，往期只看到锁
+    if (!newsMember()) return hold.replaceWith(today ? newsTeaser(d) : newsLocked(d, a));
+    return memberData('ja', `ja-news-${date.slice(0, 7)}.json`).then(m => {
       if (!hold.isConnected) return;
-      const items = m && m.days && m.days[a];
-      if (!items) { location.replace('#news'); return; }
-      show(d, a, items, true, parts[1]);
+      const items = m && m.days && m.days[date];
+      if (!items) { if (today) return hold.replaceWith(newsTeaser(d, true)); location.replace('#news'); return; }   // 当天的正文还没导入好：先看标题
+      // 录音在会员存储里：先取好这一天的临时播放地址（取到之前点朗读会晚一点出声）
+      if (typeof memberAudioKeys === 'function') memberAudioKeys('ja', 'ja-news', items.flatMap(it => [it.t.k, ...it.s.map(x => x[1]), ...it.kw.map(w => w.r)])).catch(() => {});
+      if (a === 'q') return hold.replaceWith(newsQuiz({ items }));
+      show(d, date, items, !today, a === 'c' ? parts[1] || 'all' : today ? '' : parts[1]);
     }).catch(fail);
   }).catch(fail);
 }
@@ -56,8 +59,24 @@ const newsBack = () => `<a class="small" href="#news">← ${tje('每日时事', 
 function newsLocked(d, date) {
   return h(`<section class="panel">${newsBack()}<h2>${newsMD(date)}</h2>
     <div class="wb-locked"><div class="wb-blur" aria-hidden="true"><p>…………</p><p>…………………………</p><p>…………………</p></div>
-      <p><b>${tje('往期新闻是会员内容。今天的 10 条大家都能看。', '', 'Past issues are for members. Today\'s 10 stories are free for everyone.')}</b></p>
+      <p><b>${tje('每日时事是会员内容：正文、逐句翻译、录音、关键词和小题。', '', 'Japan Today is for members: full text, translations, audio, key words and quizzes.')}</b></p>
       <a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div></section>`);
+}
+// 不是会员（或者当天的正文还没准备好 wait=true）：当天 10 条的标题和配图，下面是开通会员的提示
+function newsTeaser(d, wait) {
+  const lock = wait ? `<p class="small muted">${tje('今天的正文正在更新，过一会儿再来看。', '今日の本文は準備中です。', 'Today\'s full stories are being prepared. Please check back soon.')}</p>`
+    : `<div class="wb-locked"><p><b>${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje('每日时事是会员内容', '「今日の日本」はメンバー向けです', 'Japan Today is for members')}</b></p>
+      <p class="small">${tje('开通后每天 10 条都能读：简单日语的正文、注音、逐句翻译、录音、关键词和小题，往期也能看。', '', 'Members read all 10 stories every day: easy Japanese text with readings, translations, audio, key words and a quiz, plus all past issues.')}</p>
+      <a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div>`;
+  return h(`<div class="nw-hub">
+    <section class="panel bz-hero nw-hero"><div class="eyebrow">${tje('每日更新', '毎日更新', 'Updated daily')}</div>
+      <h2 class="bz-title">${tje('每日时事', '今日の日本', 'Japan Today')}<small>${newsMD(d.date)} · ${tje('用简单的日语读懂日本的新闻', 'やさしい日本語で読むニュース', 'Japanese news in easy Japanese')}</small></h2>
+      ${lock}</section>
+    <section class="panel"><h3>${tje('今天的 10 条', '今日のニュース', 'Today\'s stories')}</h3>
+      <div class="nw-past-list">${d.items.map(it => `<div class="nw-past-it">${newsImg(it)}<div><span class="tag nw-tag-${it.cat}">${newsCat(it.cat)}</span><b class="jp" lang="ja">${esc(it.t.ja)}</b><span class="small muted">${esc(newsL(it.t))}</span></div></div>`).join('')}</div>
+      ${wait ? '' : `<p class="small muted">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje('会员可以点开每一条，看正文、听录音、做小题。', '', 'Members can open each story to read, listen and take the quiz.')} <a href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')} ›</a></p>`}</section>
+    <section class="panel"><p class="small muted">${tje('配图来自 Wikimedia Commons（自由授权），不是新闻现场的照片。', '写真は Wikimedia Commons（自由なライセンス）のもので、ニュースの現場の写真ではありません。', 'Photos are from Wikimedia Commons (free licenses) and do not show the actual events.')}</p></section>
+  </div>`);
 }
 
 /* ---------- 总入口：头条 + 分类卡片 ---------- */
@@ -90,7 +109,7 @@ function newsHub(d, date, items, past) {
     f.append(h(`<section class="panel nw-past" id="nw-past"><div class="row between"><h3>${tje('往期', 'バックナンバー', 'Past issues')}</h3>${mem ? '' : `<a class="small" href="#vip">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje('会员可看', 'メンバー限定', 'Members')}</a>`}</div>
       ${P.length ? `<div class="nw-past-list">${P.map(p => `<a class="nw-past-it" href="#news/${p.date}">${newsImg(p)}<div><span class="small muted">${newsMD(p.date)} · ${tje(`${p.n} 条`, `${p.n} 本`, `${p.n} stories`)}${mem ? '' : ' 🔒'}</span><b class="jp" lang="ja">${esc(p.t.ja)}</b><span class="small muted">${esc(newsL(p.t))}</span></div></a>`).join('')}</div>` : ''}
       ${more.length ? `<div class="nw-days">${more.slice(0, 30).map(x => `<a class="chip-btn" href="#news/${x}">${mem ? '' : '🔒 '}${newsMD(x)}</a>`).join('')}</div>` : ''}
-      ${mem ? '' : `<p class="small muted">${tje('往期新闻是会员内容，今天的 10 条大家都能看。', 'バックナンバーはメンバー限定です。今日の 10 本はどなたでも読めます。', 'Past issues are for members. Today\'s stories are free for everyone.')}</p>`}</section>`));
+      </section>`));
   }
   const pb = f.querySelector('[data-past]'); if (pb) pb.onclick = e => { e.preventDefault(); const t = f.querySelector('#nw-past') || document.getElementById('nw-past'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   f.append(h(`<section class="panel"><p class="small muted">${tje('新闻内容根据各条注明的出处、用简单的日语重新编写，详细内容请看原文。配图来自 Wikimedia Commons（自由授权），不是新闻现场的照片。', 'ニュースは各記事の出典をもとに、やさしい日本語で書き直したものです。詳しくは元の記事をご覧ください。写真は Wikimedia Commons（自由ライセンス）のもので、ニュースの現場写真ではありません。', 'Each story is rewritten in simple Japanese from the sources listed; see the originals for full details. Photos are freely licensed images from Wikimedia Commons, not photos of the news events.')}</p></section>`));

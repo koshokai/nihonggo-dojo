@@ -90,6 +90,7 @@ function ptBuild(tr, lv, D) {
       prog: parts.length ? parts.reduce((a, p) => a + p[1], 0) / parts.length : 0, parts, acts, n: 10, test: () => ptUseQs(tr, lv, D) });
     // 模拟考（这一级的模拟考能用时：免费级别或会员）
     const mock = ptMock(tr, lv); if (mock) ph.push(mock);
+    const mockLock = !mock && !ptMember(tr);
     // 毕业测试
     const before = ph.length;
     ph.push({ id: 'grad', ic: T('业', '卒'), t: T(`${lv} 毕业测试`, `${lv} 卒業テスト`), d: T('单词、语法、阅读、听力综合 20 题，80% 毕业，可以升到下一级。', '単語・文法・読解・聴解の総合 20 問。80% で卒業、次のレベルへ。'),
@@ -118,6 +119,7 @@ function viewPath(arg) {
       ${ptNewbie(tr, lv, cur)}
       ${ptJourney(tr, lv, ph, cur)}
       <ol class="pt-list">${ph.map((x, i) => ptStepHTML(tr, lv, x, i, cur)).join('')}</ol>
+      ${mockLock ? memHint(tr, ptT(tr, `${lv} 的模拟考是会员内容，成为会员后会出现在路线里。`, `${lv} の模擬試験はメンバー向けです。メンバーになるとロードマップに加わります。`), ptT(tr, '了解会员', 'メンバーについて')) : ''}
       ${ptAdvHTML(tr, lv)}
       ${ptHistHTML(tr)}`;
     p.querySelectorAll('[data-act]').forEach(b => { b.onclick = () => ptAct(tr, lv, ph, b.dataset.act); });

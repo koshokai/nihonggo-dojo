@@ -49,7 +49,7 @@ function p2Setup(tr, kind) {
       ${seg('lv', X.lvs.map(l => [l, l]))}
       ${dict ? '' : `<div class="row between"><span>${T('方向', '方向')}</span>${seg('dir', [['n2t', `${nat} → ${X.name}`], ['t2n', `${X.name} → ${nat}`]])}</div>`}
       <div class="row between">${again && !dict ? `<span class="small muted">${T('待重练', 'もう一度練習する文')} ${again}</span>` : '<span></span>'}<button class="btn pri" type="button" data-go ${pool.length ? '' : 'disabled'}>${T('开始 10 句', '10 文スタート', 'Start 10')}</button></div>
-      ${pool.length ? '' : `<p class="small muted">${dict ? T('这个级别的录音还在准备中，先换一个级别试试。', 'このレベルの音声は準備中です。ほかのレベルを試してみてください。') : T('这个级别的句子还在准备中，先换一个级别试试。', 'このレベルの文は準備中です。ほかのレベルを試してみてください。')}</p>`}
+      ${pool.length ? '' : (tr === 'zh' ? +o.lv.slice(3) >= 4 : ['B2', 'C1'].includes(o.lv)) && !isMember(X.code) ? memHint(X.code, tr === 'zh' ? 'HSK4 以上の例文と音声はメンバー向けです。HSK1〜3 は無料で練習できます。' : enNat('B2、C1 的句子和录音是会员内容，A1–B1 可以免费练。', 'B2・C1 の文と音声はメンバー向けです。A1〜B1 は無料で練習できます。'), tr === 'zh' ? 'メンバーについて' : enNat('了解会员', 'メンバーについて')) : `<p class="small muted">${dict ? T('这个级别的录音还在准备中，先换一个级别试试。', 'このレベルの音声は準備中です。ほかのレベルを試してみてください。') : T('这个级别的句子还在准备中，先换一个级别试试。', 'このレベルの文は準備中です。ほかのレベルを試してみてください。')}</p>`}
     </section>`);
     p.querySelectorAll('[data-lv],[data-dir]').forEach(b => { b.onclick = () => { if (b.dataset.lv) o.lv = b.dataset.lv; if (b.dataset.dir) o.dir = b.dataset.dir; save(); render(); }; });
     const go = p.querySelector('[data-go]');

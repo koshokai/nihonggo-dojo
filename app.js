@@ -116,6 +116,10 @@ function jlptMember() {
     return true;
   }).catch(() => { jlptP = null; return false; }));
 }
+// N3–N1 的例句是会员内容：不是会员时在单词下面提示一句（单词表展开、背单词卡片翻开后）
+// 会员提示（一行）：非会员在这里少看到的东西是什么。text 用当前界面的语言写好再传进来
+const memHint = (tr, text, more) => typeof isMember === 'function' && isMember(tr) ? '' : `<p class="muted small ex-lock">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${text} <a href="#vip">${more || tje('了解会员', 'メンバーについて', 'About membership')} ›</a></p>`;
+const exLockHTML = v => ['N3', 'N2', 'N1'].includes(v.L) && !(typeof isMember === 'function' && isMember('ja')) ? `<p class="muted small ex-lock">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje(`${v.L} 单词的例句和例句录音是会员内容。`, `${v.L} の例文と音声はメンバー向けです。`, `Example sentences and their audio for ${v.L} words are for members.`)} <a href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')} ›</a></p>` : '';
 const exHTML = (w, n = 5) => exList(w).slice(0, n).map(([jp, kana, zh, furi, src]) => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi jtap" lang="ja">${markWord(jp, w, furi, 1)}</div><div class="small muted">${esc(zh)}${src === 'T' ? ' <a class="tatoeba" href="https://tatoeba.org" target="_blank" rel="noopener" title="人工翻译例句，CC BY 2.0 FR">Tatoeba</a>' : ''}</div></div>${exSpeakBtn(kana)}${reportBtn(jp, zh)}</div>`).join('');
 
 /* ---------- 数据 ---------- */
@@ -807,7 +811,7 @@ function startCards(host, ids, title, onExit) {
         <div data-ans hidden><div class="reading" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}${romaHTML(v.r)}</div><div class="meaning">${esc(v.m)}</div>${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r), 1)}</div>
         <div class="hint" data-hint>${tj('先想一想读音和意思，再点卡片看答案（空格键）', '読み方と意味を思い浮かべてから、カードをタップして答えを確認（スペースキー）')}</div>
       </div>
-      <div class="ex-box" data-exbox hidden>${exList(v.w).length ? `<div class="eyebrow">${tj('例句', '例文')}</div>${exHTML(v.w)}` : ''}</div>
+      <div class="ex-box" data-exbox hidden>${exList(v.w).length ? `<div class="eyebrow">${tj('例句', '例文')}</div>${exHTML(v.w)}` : ''}${exLockHTML(v)}</div>
       <div class="grades" data-grades hidden style="margin-top:12px">
         ${(uiJa() ? ['もう一度', '難しい', '正解', '簡単'] : typeof uiEn === 'function' && uiEn() ? ['Again', 'Hard', 'Good', 'Easy'] : ['重来', '困难', '记得', '简单']).map((t, g) => `<button class="btn g${g}" type="button" data-g="${g}">${t}<small>${fmtDays(preview(c, g))}</small></button>`).join('')}
       </div>`;
@@ -885,13 +889,13 @@ function qVocab(v, kind) {
     if (typeof hardMode === 'function' && hardMode(v.L)) { const cf = confuseReadings(v.r, 3); if (cf.length >= 2) opts = [...new Set([...cf.slice(0, S.demon ? 3 : 2), ...opts])].filter(r => r !== v.r).slice(0, 3); }
     return makeQ(v, 'reading', opts, v.r, {
       prompt: `<div class="eyebrow">选择正确的读音</div><div class="q-big" lang="ja">${esc(v.w)}</div>`, optLang: 'ja', say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}${exLockHTML(v)}`
     });
   }
   if (kind === 'listen') {
     return makeQ(v, 'listen', distract(v.w, same.filter(x => x.r !== v.r).map(x => x.w)), v.w, {
       prompt: `<div class="eyebrow">听发音，选出对应的单词</div><button class="listen" type="button" data-say="${esc(v.r)}" aria-label="再听一次">${SPEAK_SVG}<span>再听一次</span></button>`, optLang: 'ja', autoSay: v.r, say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}${exLockHTML(v)}`
     });
   }
   if (kind === 'word') {
@@ -900,13 +904,13 @@ function qVocab(v, kind) {
     const wopts = hard.length >= 2 ? [...hard, ...distract(v.w, same.map(x => x.w))].filter((x, i, a) => x !== v.w && a.indexOf(x) === i).slice(0, 3) : nearPick(v, same, (a, y) => hanSim(v.w, v.m)(y, y.w, y.m), y => y.w, nearN(v.L)).map(y => y.w);
     return makeQ(v, 'word', wopts, v.w, {
       prompt: `<div class="eyebrow">哪个日语单词是这个意思？</div><div class="q-big" style="font-family:var(--f-ui);font-size:1.8rem">${esc(v.m)}</div>`, optLang: 'ja', say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}${exLockHTML(v)}`
     });
   }
   const sim = hanSim(v.w, v.m);
   return makeQ(v, 'meaning', nearPick(v, same, (a, y) => sim(y, y.w, y.m), y => y.m, nearN(v.L)).map(y => y.m), v.m, {
     prompt: `<div class="eyebrow">这个单词是什么意思？</div><div class="q-big" lang="ja">${esc(v.w)}</div>`, say: v.r,
-    explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}`
+    explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}${exLockHTML(v)}`
   });
 }
 function exTip(w) {
@@ -1658,7 +1662,7 @@ function viewVocab() {
     </div>
     <button class="btn pri big vk-main" type="button" data-study ${due + nl ? '' : 'disabled'}>背单词（复习 ${due} + 新词 ${nl}）</button>
     <div class="vk-two"><button class="btn" type="button" data-quiz>单词测验 10 题</button><button class="btn demon-btn" type="button" data-demon>😈 魔鬼挑战</button></div>
-    <details class="vk-help"><summary>${tz('单词卡怎么用 · 导出到 Anki', 'How flashcards work · Export to Anki')}</summary><p class="small muted">${tz('单词卡和 Anki 一样用间隔重复：记得越牢，下次出现越晚。看完答案后按「重来 / 困难 / 记得 / 简单」评分，键盘可用 1–4。阅读时点生词，也能「+ 单词卡」。习惯用 Anki 的话，可以把学过和加入的单词导出，在 Anki 里「文件 → 导入」。', 'Flashcards use spaced repetition, just like Anki: the better you remember a word, the later it comes back. After seeing the answer, rate it Again / Hard / Good / Easy (keys 1–4 work too). While reading, tap an unknown word to add it with "+ Flashcard". If you use Anki, you can export the words you have studied or added and import them in Anki with File → Import.')}</p><button class="btn ghost" type="button" data-anki>${tz('导出到 Anki', 'Export to Anki')}</button></details>
+    <details class="vk-help"><summary>${tz('单词卡怎么用 · 导出到 Anki', 'How flashcards work · Export to Anki')}</summary><p class="small muted">${tz('单词卡和 Anki 一样用间隔重复：记得越牢，下次出现越晚。看完答案后按「重来 / 困难 / 记得 / 简单」评分，键盘可用 1–4。阅读时点生词，也能「+ 单词卡」。习惯用 Anki 的话，可以把学过和加入的单词导出，在 Anki 里「文件 → 导入」。', 'Flashcards use spaced repetition, just like Anki: the better you remember a word, the later it comes back. After seeing the answer, rate it Again / Hard / Good / Easy (keys 1–4 work too). While reading, tap an unknown word to add it with "+ Flashcard". If you use Anki, you can export the words you have studied or added and import them in Anki with File → Import.')}</p><button class="btn ghost" type="button" data-anki>${typeof isMember === 'function' && isMember('ja') ? '' : vipTag('inl') + ' '}${tz('导出到 Anki', 'Export to Anki')}</button></details>
   </section>`);
   bindLevel(top);
   top.querySelector('[data-anki]').onclick = exportAnki;
@@ -1705,7 +1709,7 @@ function viewVocab() {
     tr.setAttribute('aria-expanded', 'true');
     const v = ITEMS[tr.dataset.id];
     const extra = `${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}${v.en && !(typeof uiEn === 'function' && uiEn()) ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}`;
-    tr.insertAdjacentHTML('afterend', `<tr class="vex"><td colspan="5">${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r))}<div class="ex-box">${extra}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? '' : exHTML(v.w) || '<span class="muted small">这个词的例句还在补充中。</span>'}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? `<p class="muted small">${vipTag('inl')} ${tj('这个级别的例句和配音是会员内容。', 'このレベルの例文と音声はメンバー向けです。')} <a href="#vip">${tj('了解会员', 'メンバーについて')} ›</a></p>` : ''}</div></td></tr>`);
+    tr.insertAdjacentHTML('afterend', `<tr class="vex"><td colspan="5">${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r))}<div class="ex-box">${extra}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? '' : exHTML(v.w) || '<span class="muted small">这个词的例句还在补充中。</span>'}${exLockHTML(v)}</div></td></tr>`);
   };
   tbl.querySelector('tbody').addEventListener('click', e => { const tr = e.target.closest('tr.vrow'); if (tr) toggle(tr); });
   tbl.querySelector('tbody').addEventListener('keydown', e => { const tr = e.target.closest('tr.vrow'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });

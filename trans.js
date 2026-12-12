@@ -148,7 +148,7 @@ function trRefSheet(x, tr) {
   if (r.g) {   // 日语语法
     body = `<div class="eyebrow">${esc(r.g.L)} 语法</div><b class="ws-word" lang="ja">${esc(r.g.p)}</b><div>${esc(r.g.m)}</div>
       ${r.g.how ? `<p class="small">${esc(r.g.how)}</p>` : ''}
-      <div class="ex-box">${r.g.eg.map(e => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi jtap" lang="ja">${jaTapHTML(e.full, e.furi, e.at, e.at + e.frag.length)}</div><div class="small muted">${esc(e.t)}</div></div>${speakBtn(e.kana)}</div>`).join('')}</div>`;
+      <div class="ex-box">${r.g.eg.map(e => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi jtap" lang="ja">${jaTapHTML(e.full, e.furi, e.at, e.at + e.frag.length)}</div><div class="small muted">${esc(e.t)}</div></div>${speakBtn(e.kana)}</div>`).join('')}</div>${['N3', 'N2', 'N1'].includes(r.g.L) ? memHint('ja', tje('这个句型的其余例句和配音是会员内容。', 'この文型のほかの例文と音声はメンバー向けです。', 'More examples and audio for this pattern are for members.')) : ''}`;
   } else if (r.g2) {   // 韩语、英语语法
     body = `<div class="eyebrow">${esc(r.g2.lv)} 语法</div><b class="ws-word" lang="${tr}">${esc(r.g2.p)}</b><div>${esc(r.g2.m)}</div>
       ${r.g2.use ? `<p class="small">${esc(r.g2.use)}</p>` : ''}

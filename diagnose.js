@@ -146,7 +146,7 @@ function viewDiag() {
       <ol class="dg-plan">${plan.map(s => `<li><a href="${s.href}"><b>${esc(s.t)}</b><span class="small muted">${esc(s.d)} · ${s.m} ${tje('分钟', '分', 'min')}</span><span class="dg-go">›</span></a></li>`).join('')}</ol></section>
     <section class="panel"><h3>${tje('本周目标', '今週の目標', 'This week')}</h3>
       <div class="dg-week">${wk.map(([t, n, of]) => `<div class="${n >= of ? 'done' : ''}"><span>${n >= of ? '✅' : '⬜'} ${esc(t)}</span><span class="small muted">${n}/${of}</span></div>`).join('')}</div></section>
-    ${ol.length ? `<section class="panel"><h3>${tje('前景', '見通し', 'Outlook')}</h3>${ol.map(t => `<p>${esc(t)}</p>`).join('')}</section>` : ''}` : ''}
+    ${ol.length ? `<section class="panel"><h3>${tje('前景', '見通し', 'Outlook')}</h3>${ol.map(t => `<p>${esc(t)}</p>`).join('')}</section>` : ''}` : f.length > 1 ? '' : lock(tje('每天的学习处方、本周目标和前景预估。', '毎日の学習プラン、今週の目標と見通し。', 'Your daily plan, weekly goals and outlook.'))}
     <p class="small muted dg-note">${tje('诊断根据你最近两周的学习记录自动生成，学得越多越准。', '診断は直近 2 週間の学習記録から自動で作成されます。学習が増えるほど正確になります。', 'Based on your last two weeks of activity; it gets more accurate as you study.')}</p>
   </div>`);
   main.append(p);

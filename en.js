@@ -270,7 +270,7 @@ function enQuiz(items, title) {
     const options = shuffle(opts);
     return { kind: 'meaning', options, answer: options.indexOf(right), say: x.w, sayLang: 'en-US', item: x,
       prompt: `<div class="eyebrow">${'Choose the meaning'}</div><div class="q-big" lang="en">${esc(x.w)}</div><div class="small muted">${esc(x.ipa ? `/${x.ipa}/` : '')} · ${esc(enPos(x.pos))}</div>`,
-      explain: `<b lang="en">${esc(x.w)}</b> = ${esc(right)}${x.ex ? `<div class="small muted" lang="en">${enTap(x.ex)} ${exSayBtn(x.ex, 'en-US')}</div>` : ''}` };
+      explain: `<b lang="en">${esc(x.w)}</b> = ${esc(right)}${x.ex ? `<div class="small muted" lang="en">${enTap(x.ex)} ${exSayBtn(x.ex, 'en-US')}</div>` : enExHTML(x)}` };
   });
   main.innerHTML = '';
   const host = h('<div></div>'); main.append(host);
@@ -393,7 +393,7 @@ function enSheet(xs) {
     <div class="row"><span class="ws-w" lang="en">${esc(x.w)}</span>${sayBtn(x.w, 'en-US')}${typeof favBtn === 'function' ? favBtn('w', x.w, enGloss(x), 'en') : ''}${x.lv ? `<span class="tag lv">${x.lv}</span>` : ''}</div>
     <div class="small muted">${esc(x.ipa || '')}</div>
     ${xs.map(y => `<div class="ws-m"><span class="small muted">${esc(enPos(y.pos))}</span> ${enGlossHTML(y)}</div>`).join('')}
-    ${x.ex ? `<div class="small"><span lang="en">${enTap(x.ex)}</span> ${exSayBtn(x.ex, 'en-US')}${enExBtns(x.ex, enJa() ? x.exja : x.exzh)}<br><span class="muted">${esc(enJa() ? x.exja : x.exzh)}</span></div>` : ''}
+    ${x.ex ? `<div class="small"><span lang="en">${enTap(x.ex)}</span> ${exSayBtn(x.ex, 'en-US')}${enExBtns(x.ex, enJa() ? x.exja : x.exzh)}<br><span class="muted">${esc(enJa() ? x.exja : x.exzh)}</span></div>` : enExHTML(x)}
     <div class="row"><button class="btn soft" type="button" data-add ${inDeck ? 'disabled' : ''}>${inDeck ? enT('已在单词卡', '単語カードに追加済み') : enT('+ 单词卡', '+ 単語カード')}</button></div>
   </div>`);
   document.body.append(sh);

@@ -232,7 +232,7 @@ function vocabCard(v) {
     <div class="dict-m">${esc(EN && v.en ? v.en : v.m)}</div>
     ${v.en && !EN ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}
     ${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}
-    ${sents.length ? `<div class="ex-box">${sents.slice(0, 5).map(x => sentenceHTML(x, markStem(v.w))).join('')}</div>` : ''}
+    ${sents.length ? `<div class="ex-box">${sents.slice(0, 5).map(x => sentenceHTML(x, markStem(v.w))).join('')}</div>` : ''}${exLockHTML(v)}
     <div class="row"><button class="btn ${inDeck ? '' : 'soft'}" type="button" data-add ${inDeck || !v.q ? 'disabled' : ''}>${inDeck ? '已在单词卡里' : '加入单词卡'}</button></div>
   </section>`);
   const add = c.querySelector('[data-add]');

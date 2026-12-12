@@ -310,7 +310,7 @@ function langCards(items, title, tr) {
         <span class="corner tag ${c ? 'learn' : ''}">${c ? tj('复习', '復習') : tj('新卡', '新しい')}</span>
         <span class="corner-r">${sayBtn(x.t, T.tts)}</span>
         <div class="word" lang="${tr === 'zh' ? 'zh-CN' : tr}">${esc(x.t)}</div>
-        <div data-ans hidden>${x.pr ? `<div class="reading">${esc(x.pr)}</div>` : ''}<div class="meaning">${esc(x.zh)}</div>${x.ex ? `<div class="small card-ex"><span lang="${tr === 'zh' ? 'zh-CN' : tr}">${tr === 'zh' ? zhTap(x.ex[0]) : tr === 'en' ? enTap(x.ex[0]) : esc(x.ex[0])}</span>${x.ex[2] ? `<br><span class="muted zh-py">${esc(x.ex[2])}</span>` : ''}<br><span class="muted">${esc(x.ex[1])}</span></div>` : ''}${x.note ? `<div class="small zh-note">${esc(x.note)}</div>` : ''}</div>
+        <div data-ans hidden>${x.pr ? `<div class="reading">${esc(x.pr)}</div>` : ''}<div class="meaning">${esc(x.zh)}</div>${x.ex ? `<div class="small card-ex"><span lang="${tr === 'zh' ? 'zh-CN' : tr}">${tr === 'zh' ? zhTap(x.ex[0]) : tr === 'en' ? enTap(x.ex[0]) : esc(x.ex[0])}</span>${x.ex[2] ? `<br><span class="muted zh-py">${esc(x.ex[2])}</span>` : ''}<br><span class="muted">${esc(x.ex[1])}</span></div>` : tr === 'zh' && x.L >= 4 ? memHint('zh', 'HSK4 以上の例文と音声はメンバー向けです。', 'メンバーについて') : ''}${x.note ? `<div class="small zh-note">${esc(x.note)}</div>` : ''}</div>
         <div class="hint" data-hint>${tj('先想一想意思，再点卡片看答案（空格键）', '意味を思い浮かべてから、カードをタップして答えを確認（スペースキー）')}</div></div>
       <div class="grades" data-grades hidden style="margin-top:12px">
         ${(uiJa() ? ['もう一度', '難しい', '覚えた', '簡単'] : ['重来', '困难', '记得', '简单']).map((t, g) => `<button class="btn g${g}" type="button" data-g="${g}">${t}<small>${fmtDays(preview(c, g))}</small></button>`).join('')}</div>`;

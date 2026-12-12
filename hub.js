@@ -83,7 +83,7 @@ function hubMainCard(tr) {
     const st = (en ? S.enCourse : S.zhCourse) || {}, done = t.lessons.filter(l => l.id in st).length, i = t.lessons.findIndex(l => !(l.id in st)), next = t.lessons[i];
     const title = x => en ? `<span lang="en">${esc(x.title_en)}</span>` : esc(x.title), sub = x => en ? esc(enCoTitle(x)) : '';
     card.href = next ? (next.lock && !(en ? enCoMem() : isMember('zh')) ? '#vip' : `#${tr}/course/${tid}/${next.id}`) : `#${tr}/course/${tid}`;
-    card.querySelector('[data-t]').innerHTML = next ? `<b>${i + 1}. ${title(next)}</b>${sub(next) ? `<span class="small muted">${sub(next)}</span>` : ''}` : `<b>${esc(L(`${tid.toUpperCase()} 全部学完了`, `${tid.toUpperCase()} 全課修了`, `${tid.toUpperCase()} complete`))}</b>`;
+    card.querySelector('[data-t]').innerHTML = next ? `<b>${i + 1}. ${title(next)}${next.lock && !(en ? enCoMem() : isMember('zh')) ? ' ' + vipTag('inl') : ''}</b>${sub(next) ? `<span class="small muted">${sub(next)}</span>` : ''}` : `<b>${esc(L(`${tid.toUpperCase()} 全部学完了`, `${tid.toUpperCase()} 全課修了`, `${tid.toUpperCase()} complete`))}</b>`;
     card.querySelector('[data-go]').textContent = next ? (done ? L('继续学习', '続きから', 'Continue') : L('开始第 1 课', '第 1 課から', 'Start lesson 1')) : L('查看课程', 'コースを見る', 'View the course');
     card.append(h(`<div class="row between les-prog"><span class="small muted">${done} / ${t.lessons.length}</span><div class="bar"><i style="width:${Math.round(done / t.lessons.length * 100)}%"></i></div></div>`));
   }).catch(() => {});
