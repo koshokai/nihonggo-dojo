@@ -2568,3 +2568,8 @@ main { overflow-wrap: break-word; }
 .nw-past-it > div { display: grid; gap: 2px; min-width: 0; } .nw-past-it b { font-size: 1rem; line-height: 1.45; }
 /* 课程「读一读 · 听一听」连续播放：正在读的句子高亮 */
 .les-step .ex.on { background: var(--ai-soft); border-radius: 10px; box-shadow: inset 3px 0 0 var(--ai); }
+
+/* 页脚：静态页目录（给搜索引擎的入口） */
+.foot-idx { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: .78rem; }
+.foot-idx a { color: var(--muted, #7A6E80); text-decoration: none; }
+.foot-idx a:hover { text-decoration: underline; }
