@@ -118,7 +118,8 @@ function studyHubJa() {
     { ic: '课', t: T('情景课程', 'シーン別レッスン'), href: '#course', sub: T('生活、职场、校园、旅行……真实场景的会话', '生活・職場・学校・旅行…本物の場面の会話'), tag: cn ? T(`已学 ${cn} 课`, `${cn} 課 学習済み`) : '' },
     { ic: '劇', t: T('动漫·日剧台词', 'アニメ・ドラマのセリフ'), href: '#anime', sub: T('名台词和生活里的用法', '名セリフと日常での使い方') },
     { ic: '報', t: tje('每日时事', '今日の日本', 'Japan Today'), href: '#news', sub: tje('每天 10 条日本新闻，用简单的日语读', '毎日10本のニュースをやさしい日本語で', 'Ten stories a day in easy Japanese'), tag: tje('每日', '毎日', 'Daily') },
-    { ic: '流', t: tje('热词翻译所', '流行語ラボ', 'Buzzword Lab'), href: '#bz', sub: tje('打工人、内卷、躺平……日语和英语怎么说', '中国のネット流行語を日本語と英語で', 'Chinese internet slang in Japanese and English'), tag: tje('新', 'NEW', 'New') },
+    { ic: '見', t: tje('一看就懂的日语', '見てわかる日本語', 'Japanese at a Glance'), href: '#nm', sub: tje('厨房、小吃、神社、旅馆、庭园、景点里的东西，日语叫什么？', '台所・屋台・神社・旅館・庭園・観光地のものを写真で', 'Kitchen, street food, shrines, ryokan, gardens and sights, in photos'), tag: tje('新', 'NEW', 'New') },
+    { ic: '流', t: tje('热词翻译所', '流行語ラボ', 'Buzzword Lab'), href: '#bz', sub: tje('打工人、内卷、躺平……日语和英语怎么说', '中国のネット流行語を日本語と英語で', 'Chinese internet slang in Japanese and English'), tag: '' },
     { ic: '商', t: T('商务日语', 'ビジネス日本語'), href: '#biz', sub: T('敬语、邮件、会议', '敬語・メール・会議') }], 'rows'));
   // ④ 考试与测试（底部导航不再单独放「考试」）
   frag.append(hubExams('ja'));
