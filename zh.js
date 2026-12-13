@@ -580,10 +580,16 @@ function zhDictOverlay(q) {
 
 /* ---------- 带拼音的中文（读物、会话） ---------- */
 // toks: [[片段, 逐字拼音(空格分隔), 可查]] → 每个字上面标拼音；可查的词点开看意思
+// 聊天课文里的 [抱拳]、[图片] 这类表情、消息类型标记：不标拼音（录音也不读）
 function zhRuby(toks) {
+  let tag = false;
   return toks.map(([seg, py, can]) => {
     const pys = py ? py.split(' ') : [];
-    const inner = /[一-鿿]/.test(seg) ? [...seg].map((c, i) => pys[i] ? `<ruby>${esc(c)}<rt>${esc(pys[i])}</rt></ruby>` : esc(c)).join('') : esc(seg);
+    const inner = [...seg].map((c, i) => {
+      if (c === '[') tag = true;
+      else if (c === ']') tag = false;
+      return !tag && pys[i] && /[一-鿿]/.test(c) ? `<ruby>${esc(c)}<rt>${esc(pys[i])}</rt></ruby>` : esc(c);
+    }).join('');
     return can ? `<span class="zh-tok" data-tok="${esc(seg)}">${inner}</span>` : inner;
   }).join('');
 }
