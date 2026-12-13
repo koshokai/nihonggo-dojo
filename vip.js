@@ -27,7 +27,8 @@ const VIP_CAT = {
   wordinfo: ['单词信息、练习', '単語情報・練習', 'Word info & practice'],
   dict: ['词典', '辞書', 'Dictionary'],
   wb: ['构词专题', '構成語の特集', 'Word building'],
-  news: ['每日时事', '今日の日本', 'Japan Today']
+  news: ['每日时事', '今日の日本', 'Japan Today'],
+  bz: ['热词', '流行語', 'Buzzwords']
 };
 const VIP_PERKS = {
   ja: [
@@ -63,7 +64,8 @@ const VIP_PERKS = {
     ['read', '每个级别的全部文章，带配音和生词（免费是每个级别的一部分）', '各レベルの読み物をすべて、音声・単語つきで（無料は各レベルの一部）', 'All articles at every level, with audio and vocabulary (free: part of each level)'],
     ['listen', '每个级别的全部听力题，带配音、原文和解说（免费是每个级别的一部分）', '各レベルのリスニング問題をすべて、音声・スクリプト・解説つきで（無料は各レベルの一部）', 'All listening questions at every level, with audio, script and explanations (free: part of each level)'],
     ['biz', '商务英语的全部邮件范文、全部商务词汇（免费是样课）', 'ビジネス英語のメール全例文、ビジネス単語のすべて（無料はサンプル）', 'All business English email samples and all business vocabulary (free: samples)'],
-    ['play', '学习路线每个级别第 16 关以后', '学習ルートの各レベル第 16 ステージ以降', 'Learning-path stages from 16 onward at every level']
+    ['play', '学习路线每个级别第 16 关以后', '学習ルートの各レベル第 16 ステージ以降', 'Learning-path stages from 16 onward at every level'],
+    ['bz', '热词翻译所：36 个中文网络热词的地道英语说法、语气讲解和小测', '流行語ラボ：中国のネット流行語 36 語の自然な英語表現と解説、ミニテスト', 'Buzzword Lab: natural English for 36 Chinese internet buzzwords, with usage notes and quizzes']
   ]
 };
 const VIP_ALL = [['学习路线完整开放：会员级别的阅读、模拟考也排进路线，毕业测试一步不少', '学習ルートがすべて使える：メンバー対象レベルの読み物・模擬試験もルートに入り、卒業テストまで進める', 'The full learning roadmap: member-level reading and mock exams are part of your route, all the way to graduation'],

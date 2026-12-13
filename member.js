@@ -144,9 +144,11 @@ function memberData(track, path) {
   const key = `${track}/${path}`;
   if (memberMem[key]) return memberMem[key];
   const gen = memberGen, still = () => gen === memberGen && isMember(track);
-  const net = typeof sbUser !== 'undefined' && sbUser
-    ? cloudClient().then(c => c.from('member_content').select('data').eq('track', track).eq('kind', 'file').eq('id', path).maybeSingle())
-    : Promise.reject(new Error('offline'));
+  // 刚打开网站时登录状态还在恢复（sbUser 还是空的）：等它恢复好再取，不当成离线
+  // （以前这时直接用设备里存的旧版本，设备里没有就退回公开版 —— 会员一打开就复习，当前级别的例句是空的）
+  const net = typeof cloudClient !== 'function' ? Promise.reject(new Error('offline'))
+    : cloudClient().then(c => (typeof sbUser !== 'undefined' && sbUser ? Promise.resolve(true) : c.auth.getSession().then(({ data }) => !!(data && data.session)))
+      .then(ok => { if (!ok) throw new Error('offline'); return c.from('member_content').select('data').eq('track', track).eq('kind', 'file').eq('id', path).maybeSingle(); }));
   let p = null;
   p = net.then(({ data, error }) => {
     if (error) throw error;

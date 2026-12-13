@@ -82,6 +82,7 @@ function viewEnglish(sub) {
   // 情景课程、商务英语（en-course.js）
   if (s0 === 'course' && typeof enCoursePage === 'function') return enCoursePage(sub.split('/').slice(1));
   if (s0 === 'biz' && typeof enBizPage === 'function') return enBizPage(sub.split('/').slice(1));
+  if (s0 === 'bz' && typeof enBzPage === 'function') return enBzPage(sub.split('/').slice(1));   // 热词翻译所的英语版（buzz.js）
   // 字母音标、听写、翻译练习（practice2.js）
   if (s0 === 'week') return w2Page('en', s1);   // 每周精选（week2.js）
   if (s0 === 'dict') return enDictPage();

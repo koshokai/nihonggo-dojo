@@ -167,7 +167,8 @@ function studyHubLang(tr) {
       out.push(hubSection('Basics, reading & listening', 'g-base', base, 'tiles'));
       const course = { ic: '話', t: 'Scenario course', href: '#en/course', sub: enNat('住房、购物、看病、工作……生活和工作的场景', '住まい・買い物・病院・仕事…暮らしと仕事の場面') };
       const biz = { ic: '商', t: 'Business English', href: '#en/biz', sub: enNat('商务邮件和商务词汇', 'ビジネスメールとビジネス単語') };
-      out.push(hubSection('Scenes & topics', 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course] : [course, biz], 'rows'));
+      const bz = { ic: '流', t: 'Buzzword Lab', href: '#en/bz', sub: enNat('打工人、内卷、躺平……英语怎么说', '中国のネット流行語を英語で') };
+      out.push(hubSection('Scenes & topics', 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course, bz] : [course, biz, bz], 'rows'));
       out.push(hubExams('en'));
       const st = (S.enPath || {})[lv] || {}, ns = D.words.length ? Math.min(Math.ceil(D.words.length / 10), Object.keys(st).length + 1) : 1;
       out.push(hubFold('More practice & games', [

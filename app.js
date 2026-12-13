@@ -16,7 +16,21 @@ const speakBtn = (text, label) => `<button class="speak" type="button" data-say=
 const exSpeakBtn = text => speakBtn(text, tj('朗读例句', '例文を読み上げ')).replace('<button ', '<button data-exq ');
 // 例句：把单词（动词、形容词取词干）在句子里标出来
 // 例句：优先用这个词的专属例句；没有的话，从全站例句库（单词例句 + 语法例句）里找含这个词的句子
-const exList = w => {
+// N3–N1 的单词：例句（连同假名、录音）是会员内容。别的词的公开例句里碰巧含这个词，也不拿来显示
+let exLockIdx = null, exLockN = -1;
+const exLocked = w => {
+  if (typeof isMember === 'function' && isMember('ja')) return false;
+  if (typeof VOCAB === 'undefined' || typeof LEVELS === 'undefined') return false;
+  const n = LEVELS.reduce((t, L) => t + (VOCAB[L] || []).length, 0);
+  if (!exLockIdx || n !== exLockN) {
+    exLockN = n; exLockIdx = new Set();
+    for (const L of ['N3', 'N2', 'N1']) for (const v of VOCAB[L] || []) exLockIdx.add(v.w);
+    for (const L of ['N5', 'N4']) for (const v of VOCAB[L] || []) exLockIdx.delete(v.w);
+  }
+  return exLockIdx.has(w);
+};
+const exList = (w, L) => {
+  if (L ? ['N3', 'N2', 'N1'].includes(L) && !(typeof isMember === 'function' && isMember('ja')) : exLocked(w)) return [];
   const own = (typeof EXAMPLES !== 'undefined' && EXAMPLES[w]) || [];
   if (own.length >= 3 || typeof sentencesWith !== 'function' || w.length < 2 && !/[\u4e00-\u9fff]/.test(w)) return own;
   const seen = new Set(own.map(x => x[0]));
@@ -120,7 +134,7 @@ function jlptMember() {
 // 会员提示（一行）：非会员在这里少看到的东西是什么。text 用当前界面的语言写好再传进来
 const memHint = (tr, text, more) => typeof isMember === 'function' && isMember(tr) ? '' : `<p class="muted small ex-lock">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${text} <a href="#vip">${more || tje('了解会员', 'メンバーについて', 'About membership')} ›</a></p>`;
 const exLockHTML = v => ['N3', 'N2', 'N1'].includes(v.L) && !(typeof isMember === 'function' && isMember('ja')) ? `<p class="muted small ex-lock">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje(`${v.L} 单词的例句和例句录音是会员内容。`, `${v.L} の例文と音声はメンバー向けです。`, `Example sentences and their audio for ${v.L} words are for members.`)} <a href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')} ›</a></p>` : '';
-const exHTML = (w, n = 5) => exList(w).slice(0, n).map(([jp, kana, zh, furi, src]) => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi jtap" lang="ja">${markWord(jp, w, furi, 1)}</div><div class="small muted">${esc(zh)}${src === 'T' ? ' <a class="tatoeba" href="https://tatoeba.org" target="_blank" rel="noopener" title="人工翻译例句，CC BY 2.0 FR">Tatoeba</a>' : ''}</div></div>${exSpeakBtn(kana)}${reportBtn(jp, zh)}</div>`).join('');
+const exHTML = (w, n = 5, L) => exList(w, L).slice(0, n).map(([jp, kana, zh, furi, src]) => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi jtap" lang="ja">${markWord(jp, w, furi, 1)}</div><div class="small muted">${esc(zh)}${src === 'T' ? ' <a class="tatoeba" href="https://tatoeba.org" target="_blank" rel="noopener" title="人工翻译例句，CC BY 2.0 FR">Tatoeba</a>' : ''}</div></div>${exSpeakBtn(kana)}${reportBtn(jp, zh)}</div>`).join('');
 
 /* ---------- 数据 ---------- */
 const VOCAB = {}, KANJI = {}, GRAM = {}, ITEMS = {};
@@ -811,7 +825,7 @@ function startCards(host, ids, title, onExit) {
         <div data-ans hidden><div class="reading" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}${romaHTML(v.r)}</div><div class="meaning">${esc(v.m)}</div>${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r), 1)}</div>
         <div class="hint" data-hint>${tj('先想一想读音和意思，再点卡片看答案（空格键）', '読み方と意味を思い浮かべてから、カードをタップして答えを確認（スペースキー）')}</div>
       </div>
-      <div class="ex-box" data-exbox hidden>${exList(v.w).length ? `<div class="eyebrow">${tj('例句', '例文')}</div>${exHTML(v.w)}` : ''}${exLockHTML(v)}</div>
+      <div class="ex-box" data-exbox hidden>${exList(v.w, v.L).length ? `<div class="eyebrow">${tj('例句', '例文')}</div>${exHTML(v.w, 5, v.L)}` : ''}${exLockHTML(v)}</div>
       <div class="grades" data-grades hidden style="margin-top:12px">
         ${(uiJa() ? ['もう一度', '難しい', '正解', '簡単'] : typeof uiEn === 'function' && uiEn() ? ['Again', 'Hard', 'Good', 'Easy'] : ['重来', '困难', '记得', '简单']).map((t, g) => `<button class="btn g${g}" type="button" data-g="${g}">${t}<small>${fmtDays(preview(c, g))}</small></button>`).join('')}
       </div>`;
@@ -889,13 +903,13 @@ function qVocab(v, kind) {
     if (typeof hardMode === 'function' && hardMode(v.L)) { const cf = confuseReadings(v.r, 3); if (cf.length >= 2) opts = [...new Set([...cf.slice(0, S.demon ? 3 : 2), ...opts])].filter(r => r !== v.r).slice(0, 3); }
     return makeQ(v, 'reading', opts, v.r, {
       prompt: `<div class="eyebrow">选择正确的读音</div><div class="q-big" lang="ja">${esc(v.w)}</div>`, optLang: 'ja', say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}${exLockHTML(v)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w, v.L)}${exLockHTML(v)}`
     });
   }
   if (kind === 'listen') {
     return makeQ(v, 'listen', distract(v.w, same.filter(x => x.r !== v.r).map(x => x.w)), v.w, {
       prompt: `<div class="eyebrow">听发音，选出对应的单词</div><button class="listen" type="button" data-say="${esc(v.r)}" aria-label="再听一次">${SPEAK_SVG}<span>再听一次</span></button>`, optLang: 'ja', autoSay: v.r, say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}${exLockHTML(v)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w, v.L)}${exLockHTML(v)}`
     });
   }
   if (kind === 'word') {
@@ -904,17 +918,17 @@ function qVocab(v, kind) {
     const wopts = hard.length >= 2 ? [...hard, ...distract(v.w, same.map(x => x.w))].filter((x, i, a) => x !== v.w && a.indexOf(x) === i).slice(0, 3) : nearPick(v, same, (a, y) => hanSim(v.w, v.m)(y, y.w, y.m), y => y.w, nearN(v.L)).map(y => y.w);
     return makeQ(v, 'word', wopts, v.w, {
       prompt: `<div class="eyebrow">哪个日语单词是这个意思？</div><div class="q-big" style="font-family:var(--f-ui);font-size:1.8rem">${esc(v.m)}</div>`, optLang: 'ja', say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}${exLockHTML(v)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w, v.L)}${exLockHTML(v)}`
     });
   }
   const sim = hanSim(v.w, v.m);
   return makeQ(v, 'meaning', nearPick(v, same, (a, y) => sim(y, y.w, y.m), y => y.m, nearN(v.L)).map(y => y.m), v.m, {
     prompt: `<div class="eyebrow">这个单词是什么意思？</div><div class="q-big" lang="ja">${esc(v.w)}</div>`, say: v.r,
-    explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w)}${exLockHTML(v)}`
+    explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w, v.L)}${exLockHTML(v)}`
   });
 }
-function exTip(w) {
-  const e = exList(w); if (!e.length) return '';
+function exTip(w, L) {
+  const e = exList(w, L); if (!e.length) return '';
   const [jp, kana, zh, furi] = e[Math.floor(Math.random() * e.length)];
   // 选完答案后的例句也能听（单词闯关等）：免费用户按每日额度；和其他例句一样，画线的词点一下看释义
   return `<br><span class="small ex-tip"><span lang="ja" class="furi jtap">${markWord(jp, w, furi, 1)}</span>${kana ? exSpeakBtn(kana) : ''}<br><span class="muted">${esc(zh)}</span></span>`;
@@ -1639,7 +1653,7 @@ function exportAnki() {
   const clean = s => String(s).replace(/[\t\n\r]+/g, ' ');
   const lines = ['#separator:tab', '#html:true', '#notetype:Basic', '#deck:猫先生', '#tags column:3'];
   for (const v of cards) {
-    const ex = exList(v.w)[0];
+    const ex = exList(v.w, v.L)[0];
     const back = `${clean(v.r)}<br>${clean(v.m)}${ex ? `<br><br>${clean(ex[0])}<br>${clean(ex[2])}` : ''}`;
     lines.push([clean(v.w), back, `JLPT_${v.L}`].join('\t'));
   }
@@ -1709,7 +1723,7 @@ function viewVocab() {
     tr.setAttribute('aria-expanded', 'true');
     const v = ITEMS[tr.dataset.id];
     const extra = `${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}${v.en && !(typeof uiEn === 'function' && uiEn()) ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}`;
-    tr.insertAdjacentHTML('afterend', `<tr class="vex"><td colspan="5">${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r))}<div class="ex-box">${extra}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? '' : exHTML(v.w) || '<span class="muted small">这个词的例句还在补充中。</span>'}${exLockHTML(v)}</div></td></tr>`);
+    tr.insertAdjacentHTML('afterend', `<tr class="vex"><td colspan="5">${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r))}<div class="ex-box">${extra}${['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? '' : exHTML(v.w, 5, v.L) || '<span class="muted small">这个词的例句还在补充中。</span>'}${exLockHTML(v)}</div></td></tr>`);
   };
   tbl.querySelector('tbody').addEventListener('click', e => { const tr = e.target.closest('tr.vrow'); if (tr) toggle(tr); });
   tbl.querySelector('tbody').addEventListener('keydown', e => { const tr = e.target.closest('tr.vrow'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
@@ -2346,7 +2360,7 @@ const EX_MEMBER_LV = ['N3', 'N2', 'N1'];   // 这几级的例句是会员内容
   const next = () => {
     if (n >= order.length) return;
     const L = order[n++];
-    exFetch(L).then(d => { EXAMPLES = Object.assign(EXAMPLES || {}, d); done(n === order.length); next(); });
+    exFetch(L).then(d => { EXAMPLES = Object.assign(EXAMPLES || {}, d); done(n === order.length); if (n === order.length) exMemberRetry(); next(); });
   };
   // 在学中文、英语，或者还在欢迎页的人先不下载（约 800 KB，会和他们自己要用的数据抢网速）；换到日语、打开日语页面时再开始
   const wantJa = () => S.onboarded && ((S.track || 'ja') === 'ja' || (/^#\w/.test(location.hash) && trackOf(location.hash.slice(1).split('/')[0]) === 'ja' && !/^#(me|path|check|diag|fav|calendar|offline|buddy|duel|vip|hi|about|commute|plan)\b/.test(location.hash)));
@@ -2366,14 +2380,33 @@ function exFetch(L) {
 }
 // 会员身份变了（member.js 调用）：N3–N1 的例句重新加载（成为会员时加上，到期时去掉）
 function exMemberReload() {
-  if (typeof EXAMPLES === 'undefined' || !EXAMPLES) return;
+  if (typeof EXAMPLES === 'undefined' || !EXAMPLES) EXAMPLES = {};   // 第一份还没加载完也要重新取（以前这里直接返回，当前级别就一直是公开的空文件）
   const words = new Set(EX_MEMBER_LV.flatMap(L => (VOCAB[L] || []).map(v => v.w)));
   const low = new Set(['N5', 'N4'].flatMap(L => (VOCAB[L] || []).map(v => v.w)));
   for (const w of Object.keys(EXAMPLES)) if (words.has(w) && !low.has(w)) delete EXAMPLES[w];
   if (typeof CORPUS !== 'undefined') CORPUS = null;
   if (typeof TR_POOL !== 'undefined') TR_POOL = null;
-  Promise.all(EX_MEMBER_LV.map(exFetch)).then(ds => { for (const d of ds) Object.assign(EXAMPLES, d); });
+  Promise.all(EX_MEMBER_LV.map(exFetch)).then(ds => { for (const d of ds) Object.assign(EXAMPLES, d); exMemberRetry(); });
 }
+// 会员的 N3–N1 例句没取到（服务器一时连不上、设备里也没有存）：过一会儿再取，最多 6 次
+let exRetryN = 0, exRetryT = 0;
+function exMemberRetry() {
+  clearTimeout(exRetryT);
+  if (typeof isMember !== 'function' || !isMember('ja') || typeof EXAMPLES === 'undefined' || !EXAMPLES) return;
+  const low = new Set(['N5', 'N4'].flatMap(L => (VOCAB[L] || []).map(v => v.w)));
+  const miss = EX_MEMBER_LV.filter(L => !(VOCAB[L] || []).some(v => !low.has(v.w) && EXAMPLES[v.w]));
+  if (!miss.length) { exRetryN = 0; return; }
+  if (exRetryN >= 6) return;
+  exRetryT = setTimeout(() => {
+    exRetryN++;
+    Promise.all(miss.map(exFetch)).then(ds => {
+      let got = 0; for (const d of ds) { got += Object.keys(d).length; Object.assign(EXAMPLES, d); }
+      if (got) { if (typeof CORPUS !== 'undefined') CORPUS = null; if (typeof TR_POOL !== 'undefined') TR_POOL = null; }
+      exMemberRetry();
+    });
+  }, 4000 * (exRetryN + 1));
+}
+addEventListener('online', () => { exRetryN = 0; exMemberRetry(); });
 if (hasTTS) speechSynthesis.onvoiceschanged = () => { if ((location.hash || '').slice(1) === 'me') render(); };
 
 // 页面里的长说明（加了 data-tip="名字" 的段落）：每种说明第一次看到时展开，之后收成一个「ⓘ 使用说明」小按钮，点开再看

@@ -155,7 +155,7 @@ function trRefSheet(x, tr) {
       <div class="ex-box">${r.g2.eg.map(([t, zh]) => `<div class="ex"><div style="flex:1;min-width:0"><div lang="${tr}">${esc(t)}</div><div class="small muted">${esc(zh)}</div></div>${say(t)}</div>`).join('')}</div>`;
   } else if (r.v) {   // 日语单词
     body = `<div class="eyebrow">${esc(r.v.L)} 单词</div><div class="row"><b class="ws-word" lang="ja">${esc(r.v.w)}</b>${speakBtn(r.v.r)}</div><div lang="ja" class="muted">${esc(r.v.r)}</div><div>${esc(r.v.m)}</div>
-      <div class="ex-box">${exHTML(r.v.w, 3)}</div>`;
+      <div class="ex-box">${exHTML(r.v.w, 3, r.v.L)}</div>`;
   } else if (r.w2) {   // 韩语、英语单词
     body = `<div class="eyebrow">单词</div><div class="row"><b class="ws-word" lang="${tr}">${esc(r.w2)}</b>${say(r.w2)}</div>
       <div class="ex-box">${r.ex.slice(0, 3).map(([t, zh]) => `<div class="ex"><div style="flex:1;min-width:0"><div lang="${tr}">${esc(t)}</div><div class="small muted">${esc(zh)}</div></div>${say(t)}</div>`).join('')}</div>`;

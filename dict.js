@@ -224,7 +224,7 @@ function openDict(q) {
 }
 
 function vocabCard(v) {
-  const sents = exList(v.w).length ? exList(v.w).map(([jp, kana, zh, furi]) => ({ jp, kana, zh, furi })) : sentencesWith(v.w, 4);
+  const sents = exList(v.w, v.L).length ? exList(v.w, v.L).map(([jp, kana, zh, furi]) => ({ jp, kana, zh, furi })) : ['N3', 'N2', 'N1'].includes(v.L) && !isMember('ja') ? [] : sentencesWith(v.w, 4);
   const inDeck = !!S.srs[v.id], EN = typeof uiEn === 'function' && uiEn();   // 英语母语：释义用英语
   const c = h(`<section class="panel dict-card">
     <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(v.w, v.r)}</span><span class="dict-r" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}${romaHTML(v.r)}</span>${speakBtn(v.r)}</div><span class="tag learn">${v.L}</span></div>

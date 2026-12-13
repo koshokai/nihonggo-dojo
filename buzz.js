@@ -122,3 +122,113 @@ function bzQuiz(cat, full) {
   setTimeout(() => runQuiz(host, qs, { title, noRecord: true, xpEach: 5, onDone: r => { if (!r) { location.hash = '#bz'; return; } quizSummary(host, r, { title, again: () => { main.innerHTML = ''; viewBz('q'); } }); } }), 0);
   return host;
 }
+
+/* ====================== 英语方向：Buzzword Lab（#en/bz） ======================
+   同一批中文热词，告诉学英语的人英语怎么说（tools/build_buzz.py 同时生成 lang/en-buzz.json 和会员版 en-buzz.json）。
+   没有「从日语来的词」那一组。学习记录 S.enBz = { id: 1 看过 | 2 小测答对 }。母语是日语的人看英文讲解。 */
+let EBZ_CAT = null, EBZ_CAT_P = null;
+const ebzN = (zh, en) => (typeof enJa === 'function' && enJa() ? en : zh);
+const ebzL = o => o ? ebzN(o.zh, o.en) : '';
+function ebzCat() {
+  if (EBZ_CAT) return Promise.resolve(EBZ_CAT);
+  if (!EBZ_CAT_P) EBZ_CAT_P = (typeof fetchJsonRetry === 'function' ? fetchJsonRetry('lang/en-buzz.json') : fetch('lang/en-buzz.json').then(r => r.json()))
+    .then(d => { if (!d) throw new Error('no catalog'); EBZ_CAT = d; return d; }).catch(e => { EBZ_CAT_P = null; throw e; });
+  return EBZ_CAT_P;
+}
+const ebzMember = () => typeof isMember === 'function' && isMember('en');
+const ebzFull = () => ebzMember() && typeof memberData === 'function' ? memberData('en', 'en-buzz.json').catch(() => null) : Promise.resolve(null);
+const ebzState = () => (S.enBz = S.enBz || {});
+const ebzGet = (cat, full, id) => { const p = cat.items.find(it => it.id === id); return p && p.free ? p : (full && full.items.find(it => it.id === id)) || null; };
+const ebzBack = () => `<a class="small" href="#en/bz">← Buzzword Lab</a>`;
+
+function enBzPage(parts) {
+  const a = (parts || [])[0] || '';
+  const hold = h('<section class="panel"><div class="skel" role="status"><i></i><i></i><i></i></div></section>'); main.append(hold);
+  Promise.all([ebzCat(), ebzFull()]).then(([cat, full]) => {
+    if (!hold.isConnected) return;
+    const node = a === 'q' ? ebzQuiz(cat, full) : a ? ebzItem(cat, full, a) : ebzHome(cat, full);
+    if (node) hold.replaceWith(node); else hold.remove();
+  }).catch(() => { if (hold.isConnected) hold.innerHTML = `<p class="muted">${ebzN('暂时打不开，请检查网络后再试。', 'Could not load. Please check your connection and try again.')}</p>`; });
+}
+function ebzHome(cat, full) {
+  const items = cat.items, st = ebzState(), done = items.filter(it => st[it.id]).length, mem = ebzMember();
+  const open = it => !!(it.free || full);
+  const next = items.find(it => open(it) && !st[it.id]) || items[0];
+  const f = document.createDocumentFragment();
+  f.append(h(`<section class="panel bz-hero">
+    <div class="eyebrow">Topic</div>
+    <h2 class="bz-title">Buzzword Lab<small>${ebzN('打工人、内卷、躺平……用英语怎么说？', 'Chinese internet slang, in natural English')}</small></h2>
+    <div class="bz-demo" aria-hidden="true"><span>内卷</span><i>→</i><s lang="en">involution</s><i>→</i><b lang="en">rat race</b></div>
+    <p class="small">${ebzN('字面翻译外国人听不懂。每个热词给你两三个地道的英语说法，讲清楚语气和用在哪里，再用小测检查一下。', 'Word-for-word translations rarely work. Each buzzword comes with two or three natural English expressions, notes on tone and usage, and a quick quiz.')}</p>
+    <div class="row between wb-prog"><span class="small muted">${done} / ${items.length}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
+    <div class="row"><a class="btn pri" href="#en/bz/${next.id}">${done ? 'Continue' : 'Start'}</a><a class="btn" href="#en/bz/q">Quick quiz</a></div>
+  </section>`));
+  for (const s of cat.secs) {
+    const its = items.filter(it => it.sec === s.id);
+    f.append(h(`<section class="panel wb-sec">
+      <div class="bz-sec-head"><b>${esc(ebzL(s))}</b><span class="small muted">${esc(ebzN(s.sub_zh, s.sub_en))}</span></div>
+      <div class="bz-grid">${its.map(it => `<a class="bz-card ${st[it.id] ? 'done' : ''}" href="#en/bz/${it.id}">
+        <b class="bz-zh" lang="zh">${esc(it.zh)}</b><span class="bz-ja" lang="en">${esc(it.en[0].w)}</span>
+        <span class="bz-mark">${st[it.id] === 2 ? '✓' : st[it.id] ? '•' : open(it) ? '' : '🔒'}</span></a>`).join('')}</div>
+    </section>`));
+  }
+  if (!mem) f.append(h(`<section class="panel"><p class="small muted">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${ebzN(`这里的 ${items.length} 个热词是会员内容：英语说法、语气讲解和小测。`, `These ${items.length} buzzwords are for members: English expressions, usage notes and quizzes.`)} <a href="#vip">${ebzN('了解会员 ›', 'About membership ›')}</a></p></section>`));
+  return f;
+}
+// 一道题：这个热词英语怎么说（干扰项是别的热词的说法）
+function ebzQ(it, pool) {
+  const opts = shuffle([it.en[0].w, ...shuffle(pool.filter(x => x.id !== it.id)).slice(0, 3).map(x => x.en[0].w)]);
+  return { opts, a: opts.indexOf(it.en[0].w) };
+}
+function ebzItem(cat, full, id) {
+  const pub = cat.items.find(it => it.id === id);
+  if (!pub) { location.replace('#en/bz'); return null; }
+  const i = cat.items.indexOf(pub), prev = cat.items[i - 1], nextIt = cat.items[i + 1], it = ebzGet(cat, full, id);
+  const nav = `<div class="row between wb-nav">${prev ? `<a class="btn ghost" href="#en/bz/${prev.id}">← ${esc(prev.zh)}</a>` : '<span></span>'}${nextIt ? `<a class="btn ghost" href="#en/bz/${nextIt.id}">${esc(nextIt.zh)} →</a>` : `<a class="btn ghost" href="#en/bz/q">Quiz →</a>`}</div>`;
+  const head = `${ebzBack()}
+    <div class="bz-head"><h2 class="bz-big" lang="zh">${esc(pub.zh)}</h2><span class="small muted">${esc(pub.py)}</span></div>
+    <p class="wb-mean">${esc(ebzL(pub.gist))}</p>`;
+  const say = w => (typeof sayBtn === 'function' ? sayBtn(w, 'en-US') : '');
+  if (!it) {   // 不是会员：热词、一句话意思、第一个英语说法（没有讲解和小测）
+    return h(`<section class="panel wb-item">${head}
+      <div class="wb-card"><h3>In English</h3><div class="bz-row-h"><span class="bz-w bz-enw" lang="en">${esc(pub.en[0].w)}</span>${say(pub.en[0].w)}</div></div>
+      <div class="wb-locked"><div class="wb-blur" aria-hidden="true"><p>…………</p><p>…………………………</p><p>…………………</p></div>
+        <p><b>${ebzN('这个热词的其他说法、语气讲解和小测是会员内容', 'The other expressions, the usage notes and the quiz for this one are for members')}</b></p>
+        <a class="btn pri" href="#vip">${ebzN('了解会员', 'About membership')}</a></div>${nav}</section>`);
+  }
+  const st = ebzState(); st[id] = st[id] || 1; save();
+  const pool = cat.items, q = ebzQ(it, pool);
+  const p = h(`<section class="panel wb-item bz-item">${head}
+    <div class="wb-card"><h3>In English</h3>
+      ${it.en.map(e => `<div class="bz-row"><div class="bz-row-h"><span class="bz-w bz-enw" lang="en">${esc(e.w)}</span>${say(e.w)}</div><p class="small">${esc(ebzL(e))}</p></div>`).join('')}</div>
+    <div class="wb-card"><h3>Quick check</h3>
+      <div class="wb-q" data-q><p>${ebzN(`「${esc(it.zh)}」用英语怎么说最接近？`, `Which English expression is closest to ${esc(it.zh)}?`)}</p><div class="wb-opts bz-opts">${q.opts.map((o, j) => `<button type="button" class="chip-btn" data-o="${j}" lang="en">${esc(o)}</button>`).join('')}</div><div class="small" data-fb></div></div></div>
+    ${nav}</section>`);
+  const box = p.querySelector('[data-q]'), fb = box.querySelector('[data-fb]');
+  box.querySelectorAll('[data-o]').forEach(btn => {
+    btn.onclick = () => {
+      if (box.classList.contains('ans')) return;
+      const ok = +btn.dataset.o === q.a;
+      box.classList.add('ans');
+      box.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (+x.dataset.o === q.a) x.classList.add('right'); });
+      if (!ok) btn.classList.add('wrong');
+      fb.textContent = `${ok ? '⭕ ' : '❌ '}${it.en[0].w}：${ebzL(it.en[0])}`;
+      if (ok && st[id] !== 2) { st[id] = 2; save(); if (typeof addXP === 'function') addXP(5); }
+    };
+  });
+  return p;
+}
+function ebzQuiz(cat, full) {
+  const pool = cat.items.map(it => ebzGet(cat, full, it.id)).filter(Boolean), st = ebzState();
+  if (pool.length < 4) return h(`<section class="panel">${ebzBack()}<p>🔒 ${ebzN('热词小测是会员内容。', 'The buzzword quiz is for members.')} <a href="#vip">${ebzN('了解会员 ›', 'About membership ›')}</a></p></section>`);
+  const seen = pool.filter(it => st[it.id]), base = shuffle((seen.length >= 4 ? seen : pool).slice()).slice(0, 8);
+  const qs = base.map(it => {
+    const q = ebzQ(it, cat.items);
+    return { id: null, kind: 'grammar', options: q.opts, answer: q.a, optLang: 'en',
+      prompt: `<div class="eyebrow">${ebzN('英语怎么说？', 'How do you say it in English?')}</div><div class="q-big" lang="zh">${esc(it.zh)}</div><div class="small muted">${esc(ebzL(it.gist))}</div>`,
+      explain: `<div><span lang="en">${esc(it.en[0].w)}</span>：${esc(ebzL(it.en[0]))}</div><div class="small muted"><a href="#en/bz/${it.id}">${esc(it.zh)}</a></div>` };
+  });
+  const host = h('<div></div>'), title = 'Buzzword quiz';
+  setTimeout(() => runQuiz(host, qs, { title, noRecord: true, xpEach: 5, onDone: r => { if (!r) { location.hash = '#en/bz'; return; } quizSummary(host, r, { title, again: () => { main.innerHTML = ''; enBzPage(['q']); } }); } }), 0);
+  return host;
+}
