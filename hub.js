@@ -161,7 +161,7 @@ function studyHubLang(tr) {
     const out = [];
     if (en) {
       const rp = D.reads.length ? hubRatio(D.reads, a => (S.enRead || {})[a.id] != null) : null, lp = D.listens.length ? hubRatio(D.listens, x => (S.enListen || {})[x.id] != null) : null;
-      const base = [{ ic: '词', t: 'Words', href: `#en/words/${lv}`, p: wp, sub: `${lv} · ${hubPct(wp)}%`, done: wp >= 1 }, { ic: '文', t: 'Grammar', href: `#en/grammar/${lv}`, p: gp, sub: `${lv} · ${hubPct(gp)}%`, done: gp >= 1 },
+      const base = [{ ic: enJa() ? '語' : '词', t: 'Words', href: `#en/words/${lv}`, p: wp, sub: `${lv} · ${hubPct(wp)}%`, done: wp >= 1 }, { ic: '文', t: 'Grammar', href: `#en/grammar/${lv}`, p: gp, sub: `${lv} · ${hubPct(gp)}%`, done: gp >= 1 },
         { ic: '読', t: 'Reading', href: `#en/read/${lv}`, p: rp, sub: rp == null ? enNat('会员内容', 'メンバー限定') : `${lv} · ${hubPct(rp)}%`, done: rp >= 1 }, { ic: '聴', t: 'Listening', href: `#en/listen/${lv}`, p: lp, sub: lp == null ? enNat('会员内容', 'メンバー限定') : `${lv} · ${hubPct(lp)}%`, done: lp >= 1 }];
       base.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
       out.push(hubSection('Basics, reading & listening', 'g-base', base, 'tiles'));

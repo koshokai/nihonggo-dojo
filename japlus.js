@@ -164,11 +164,11 @@ function demonChallenge() {
   if (typeof audioIdx === 'function') audioIdx('conj');   // 难读词的录音和变形练习放在同一个索引里
   demonList().then(list => {
     S.demon = true;
-    const qs = [];
+    const qs = [], uiEnD = typeof uiEn === 'function' && uiEn();
     // 难读词：手写的 3 个最像的错误读音
     sample(list, 9).forEach(d => qs.push(makeQ(null, 'reading', d.bad, d.r, {
       prompt: `<div class="eyebrow">😈 选择正确的读音${d.t ? ` · ${esc(d.t)}` : ''}</div><div class="q-big" lang="ja">${esc(d.w)}</div>`, optLang: 'ja', say: d.r,
-      explain: `<span lang="ja">${esc(d.w)}（${esc(d.r)}）</span>：${esc(d.zh)}${d.ex ? `<br><span lang="ja">${esc(d.ex[0])}</span><br><span class="muted">${esc(d.ex[1])}</span>` : ''}`
+      explain: `<span lang="ja">${esc(d.w)}（${esc(d.r)}）</span>：${esc(uiEnD ? d.en || d.zh : d.zh)}${d.ex ? `<br><span lang="ja">${esc(d.ex[0])}</span><br><span class="muted">${esc(uiEnD ? d.exen || '' : d.ex[1])}</span>` : ''}`   // 英语界面用英文释义和译文
     })));
     // N1 单词：形近读音 / 同音词
     const n1 = VOCAB.N1.filter(v => v.q && v.w !== v.r);

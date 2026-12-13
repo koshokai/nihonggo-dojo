@@ -1686,7 +1686,7 @@ a.panel, a.wk-more, a.en-more { text-decoration: none; color: inherit; }
 .sh-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
 .sh-row:last-child { border-bottom: 0; }
 .sh-row-t { flex: 1; min-width: 0; display: grid; }
-.sh-row-t .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-row-t .small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }   /* 最多两行，手机上不再只剩半句 */
 .sh-go { color: var(--muted); font-size: 1.2rem; }
 .sh-tool-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .sh-tool { display: grid; justify-items: center; gap: 4px; padding: 6px 0; text-decoration: none; color: inherit; text-align: center; }
@@ -1726,7 +1726,7 @@ details.gp summary > :last-child:not(.pat):not(.muted) { grid-area: fav; }
 .me-list .me-row:last-child { border-bottom: 0; }
 .me-list .me-row:hover { background: var(--ai-soft); }
 .me-list .me-row .course-ic { width: 34px; height: 34px; font-size: .95rem; }
-.me-list .me-row .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-list .me-row .small { overflow-wrap: anywhere; }   /* 说明文字换行显示，不截断 */
 .me-menu .me-group { margin: 12px 4px 4px; }
 .lc-pt { padding: 10px 12px; border-radius: 12px; background: var(--ai-soft); }
 /* 邀请好友（invite.js） */
@@ -2147,7 +2147,7 @@ html.boot body::after { content: ''; position: fixed; inset: 0; margin: auto; wi
 /* ② 首页顶部：问候压成一行，今天经验改成右边的小圆环，数字收成小徽章 */
 .hi-compact .hi-top { align-items: center; }
 .hi-compact .hi-txt { flex: 1; min-width: 0; }
-.hi-compact .hi-txt .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hi-compact .hi-txt .small { overflow-wrap: anywhere; }   /* 窄屏换行，不截断 */
 .hi-ring { position: relative; width: 46px; height: 46px; flex: none; }
 .hi-ring svg { width: 46px; height: 46px; transform: rotate(-90deg); }
 .hi-ring circle { fill: none; stroke-width: 5; }
@@ -2156,8 +2156,8 @@ html.boot body::after { content: ''; position: fixed; inset: 0; margin: auto; wi
 .hi-ring span { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1; }
 .hi-ring b { font-size: .8rem; color: var(--ai); }
 .hi-ring small { font-size: .55rem; color: var(--muted); }
-.hi-compact .hi-stats { margin: 8px 0 0; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
-.hi-pill { padding: 2px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hi-compact .hi-stats { margin: 8px 0 0; gap: 6px; flex-wrap: wrap; }
+.hi-pill { padding: 2px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .home-head > .today-art { grid-template-columns: 84px minmax(0, 1fr); gap: 10px; padding: 8px; }
 .home-head > .today-art .ta-img { height: 64px; }
 .home-head > .today-art .rc-title { font-size: 1rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }

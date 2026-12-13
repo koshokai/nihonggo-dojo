@@ -778,6 +778,12 @@ const EN_UI_FORCE = {
     '← 場面別会話': '← Conversations by situation', '文型': 'Patterns', '場面のポイント': 'Key points for this situation', '◎ こう言えば伝わる': '◎ Say it this way', '△ 気をつけたいこと': '△ Watch out for', '♡ 相手の気持ち': "♡ How the other person feels",
     '站内其他内容': 'Elsewhere on the site', 'すべての結果を見る →': 'See all results →',
     // 功能地图、学习页（新手信息）
+    '每日时事': 'Japan Today', '每天 10 条日本新闻，用简单日语重新写，有注音、录音、翻译和小题。按经济、文化、体育等分类挑着看。标题大家都能看，正文是会员内容。': 'Ten news stories from Japan every day, rewritten in easy Japanese with readings, audio, translations and quick questions. Browse by economy, culture, sports and more. Headlines are free; the full stories are for members.',
+    '热词翻译所': 'Buzzword Lab', '内卷、摆烂、AI 幻觉……网络热词和日本流行语用日语怎么说，配对话录音（会员内容）。': 'Rat race, giving up, AI hallucinations… how to say internet slang and Japanese buzzwords in Japanese, with recorded dialogues (members).',
+    '继续学习': 'Continue', '続きから': 'Continue',
+    'HSK4 以上の例文と音声はメンバー向けです。HSK1〜3 は無料で練習できます。': 'Example sentences and audio for HSK4 and above are for members. HSK1–3 are free to practice.',
+    'HSK4 以上の例文と音声はメンバー向けです': 'Example sentences and audio for HSK4 and above are for members.',
+    'メンバーになると、リスニング問題がさらに増えます。': 'Members get many more listening questions.',
     '单词信息': 'Word info', '查词典时，动词的类别、自他、形容词类型、常用变形、音调都标出来了。标签点一下有说明。': 'In the dictionary every word shows its verb group, transitivity, adjective type, common forms and pitch. Tap a tag for an explanation.',
     '汉字卡': 'Kanji cards', '词典卡片里点单词中的汉字：笔顺动画、音读训读、中文意思、用到这个字的单词，还能写一写。': 'Tap a kanji in a dictionary card for stroke order, on and kun readings, meaning, words that use it — and write it yourself.',
     '主线课程': 'Main course', '学习页最上面：从第 1 课开始一课一课学，每课有新词、语法、汉字和一段会话，只用前面学过的东西，过关解锁下一课。': 'At the top of Learn: go lesson by lesson from lesson 1. Each lesson has new words, grammar, kanji and a dialogue, uses only what came before, and passing unlocks the next.',

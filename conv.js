@@ -14,7 +14,7 @@ function sayJa(text) { return new Promise(res => { let done = false; const fin =
 function sayTTS(text) { return waitMs(Math.min(3500, 900 + text.length * 120)); }
 // 通勤听力的「意思」：用母语录音（音频仓库的 index-mean-<语言>.json，tools/gen_meaning_audio.py 生成）。没有录音就静静等一会儿（不提示）
 // 朗读用的释义：只读第一个意思，去掉〔副〕、括号里的注释和 ～ …（生成录音时用的是同一个整理方法：tools/meaning_<语言>.json）
-const meanSay = t => { const s = String(t || '').split(/[；;]/)[0].replace(/〔[^〕]*〕|（[^）]*）|\([^)]*\)|【[^】]*】/g, '').replace(/[～〜~…]+/g, '').replace(/\s+/g, ' ').trim(); return s || String(t || '').trim(); };
+const meanSay = t => { const s = String(t || '').replace(/〔[^〕]*〕|（[^）]*）|\([^)]*\)|【[^】]*】/g, '').split(/[；;]/)[0].replace(/[（(【〔].*$/, '').replace(/[～〜~…]+/g, '').replace(/\s+/g, ' ').trim(); return s || String(t || '').trim(); };   // 先去掉括号里的注释再取第一个意思，免得「一楼（英；美…）」读成「一楼英」
 const MEAN_IDX = {};
 const meanIdx = l => MEAN_IDX[l] || (MEAN_IDX[l] = jsonOr(`${AUD_EN}index-mean-${l}.json`).catch(() => ({})));
 // 释义是哪种语言（= 用户的母语）
