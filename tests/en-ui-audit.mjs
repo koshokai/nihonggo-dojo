@@ -62,8 +62,10 @@ for (const tr of TRACKS) {
       // 输入框的提示文字、按钮的说明、下拉选项（选项本身没有尺寸，按所在的下拉框判断）
       const mixedOk = t => { const nCjk = (t.match(/[\u3040-\u30ff\u3400-\u9fff]/g) || []).length, nLat = (t.match(/[A-Za-z]/g) || []).length; return nLat > nCjk * 2; };
       const shown = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width && r.height && cs.visibility !== 'hidden' && cs.display !== 'none' && !el.closest('[hidden],[aria-hidden="true"]'); };
+      const learnLang = new RegExp('^' + (tr === 'zh' ? 'zh' : 'ja'), 'i');
       for (const el of document.querySelectorAll('[placeholder],[title],[aria-label]')) {
         if (!shown(el)) continue;
+        if (learnLang.test((el.closest('[lang]') || {}).lang || '')) continue;   // 和文字一样：标了所学语言的是学习内容（例如汉字格子的 aria-label「日」）
         for (const a of ['placeholder', 'title', 'aria-label']) { const t = (el.getAttribute(a) || '').trim(); if (t && cjk.test(t) && !mixedOk(t) && !/^[\s猫先生·]+$/.test(t)) out.push(`[${a}] ` + t.slice(0, 110)); }
       }
       for (const o of document.querySelectorAll('select option')) {

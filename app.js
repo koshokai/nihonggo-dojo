@@ -206,8 +206,8 @@ const toKata = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeA
 const kanaList = set => (set === 'basic' ? KANA_BASIC : set === 'daku' ? KANA_DAKU : KANA_YOON).flat().filter(Boolean);
 
 const RANKS = [
-  [0, '入門者', '入门者'], [200, '初心者', '初学者'], [600, '見習い', '见习生'], [1500, '弟子', '弟子'],
-  [3000, '中級者', '中级者'], [6000, '上級者', '高级者'], [10000, '達人', '达人'], [20000, '師範', '师范']
+  [0, '入門者', '入门者', 'Newcomer'], [200, '初心者', '初学者', 'Beginner'], [600, '見習い', '见习生', 'Apprentice'], [1500, '弟子', '弟子', 'Disciple'],
+  [3000, '中級者', '中级者', 'Intermediate'], [6000, '上級者', '高级者', 'Advanced'], [10000, '達人', '达人', 'Expert'], [20000, '師範', '师范', 'Master']
 ];
 
 /* ---------- 进度存储 ---------- */
@@ -306,7 +306,7 @@ function addXP(n) {
   if (goalHit) S.goalDays[k] = 1;
   // 里程碑（每日目标、累计经验、连续天数、升级）：烟花 + 经验火焰 + 吉祥物的一句话（fx.js）
   if (goalHit || r1 > r0 || typeof fxCheck === 'function') {
-    if (typeof fxCheck === 'function') fxCheck(S.xp - n, S.xp, n, goalHit, r1 > r0 ? [r1, RANKS[r1][1], uiJa() ? '' : RANKS[r1][2]] : null);
+    if (typeof fxCheck === 'function') fxCheck(S.xp - n, S.xp, n, goalHit, r1 > r0 ? [r1, RANKS[r1][1], uiEn() ? RANKS[r1][3] : uiJa() ? '' : RANKS[r1][2]] : null);
     else if (goalHit || r1 > r0) celebrate();
   }
   if (typeof habitLog === 'function') habitLog();   // 智能提醒：记下平时几点学习（conv.js）
@@ -1558,9 +1558,9 @@ function homeProgress() {
         <div class="ring-c"><b>${tx}</b><span class="small muted">/ ${S.goal} ${tj('经验', 'XP')}</span></div></div>
       <div class="rank">
         <div class="eyebrow">${tje('当前段位', '現在のランク', 'Rank')}</div>
-        <div class="rank-name"><span lang="ja">${rk[1]}</span> ${uiJa() ? '' : `<span class="small muted" style="font-family:var(--f-ui);font-weight:400">${rk[2]}</span>`}</div>
+        <div class="rank-name"><span lang="ja">${rk[1]}</span> ${uiJa() && !uiEn() ? '' : `<span class="small muted" style="font-family:var(--f-ui);font-weight:400">${uiEn() ? rk[3] : rk[2]}</span>`}</div>
         <div class="bar"><i style="width:${nx ? (S.xp - rk[0]) / (nx[0] - rk[0]) * 100 : 100}%"></i></div>
-        <p class="small muted">${nx ? tj(`累计 ${S.xp} 经验，距离「${nx[2]}」还差 ${nx[0] - S.xp}`, `累計 ${S.xp} XP・「${nx[1]}」まであと ${nx[0] - S.xp}`) : tj(`累计 ${S.xp} 经验，已是最高段位`, `累計 ${S.xp} XP・最高ランクに到達`)}</p>
+        <p class="small muted">${nx ? tje(`累计 ${S.xp} 经验，距离「${nx[2]}」还差 ${nx[0] - S.xp}`, `累計 ${S.xp} XP・「${nx[1]}」まであと ${nx[0] - S.xp}`, `${S.xp} XP in total · ${nx[0] - S.xp} more to ${nx[3]}`) : tje(`累计 ${S.xp} 经验，已是最高段位`, `累計 ${S.xp} XP・最高ランクに到達`, `${S.xp} XP in total · top rank reached`)}</p>
       </div>
     </div>
   </section>`);
@@ -1970,7 +1970,7 @@ function viewMe(sec) {
   const opt = (arr, cur, attr) => arr.map(([v, t]) => `<button type="button" ${attr}="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('');
   const J = uiJa(), onOff = [[1, tj('开', 'オン')], [0, tj('关', 'オフ')]];
   const p = h(`<section class="panel"><h2>${tj('学习设置', '学習設定')}</h2>
-    <div class="row between"><span>${tj('我的母语', '母語', 'My native language')}</span><div class="seg" data-noen>${opt([['zh', '中文'], ['ja', '日本語'], ...(enUiOpen() ? [['en', 'English']] : [])], nativeLang(), 'data-native')}</div></div>
+    <div class="row between"><span>${tj('我的母语', '母語', 'My native language')}</span><div class="seg" data-noen>${opt([['zh', '中文'], ['ja', '日本語'], ...(enUiOpen() ? [['en', 'English']] : [])], nativeLang(), 'data-native').replace(/data-native="(zh|ja|en)"/g, (m, k) => `${m} lang="${k === 'zh' ? 'zh-CN' : k}"`)}</div></div>
     <div class="row between"><span>${tj('正在学', '学習中の言語', 'Learning')}</span><div class="seg">${Object.entries(TRACKS).filter(([k]) => k !== nativeLang()).map(([k, t]) => `<button type="button" data-trk-set="${k}" class="${(S.track || 'ja') === k ? 'on' : ''}">${t.name}</button>`).join('')}</div></div>
     ${(S.track || 'ja') === 'ja' ? `<div class="row between"><span>日语目标级别</span>${levelSeg(S.level)}</div>` : ''}
     ${S.track === 'zh' ? `<div class="row between"><span>目標の級</span><div class="seg read-lv">${opt(ZH_LEVELS.map(([L]) => [L, L]), zhLevel(), 'data-zlv')}</div></div>` : ''}
@@ -2118,8 +2118,8 @@ function viewMe(sec) {
   let wl = 0; try { wl = wordsLearned(); } catch (e) { wl = Object.values(S.srs).filter(c => c && c.r > 0).length; }
   const card = h(`<section class="panel me-card">
     <div class="me-who"><img src="icon-192.png" alt="" width="56" height="56"><div><b class="me-nick">${esc(nick)}</b>
-      <span class="small"><span class="tag">${esc(uiJa() || S.track === 'en' ? RANKS[ri][1] : RANKS[ri][2])}</span> ${mem ? `<span class="tag me-vip">${tje('会员', 'メンバー', 'Member')}</span>${mu && mu < 4e12 ? ` <span class="muted">${tje(`到 ${dkey(new Date(mu))}`, `${dkey(new Date(mu))} まで`, `until ${dkey(new Date(mu))}`)}</span>` : ''}` : `<a href="#vip">${tje('免费版 · 了解会员 ›', '無料版 · メンバーについて ›', 'Free plan · Membership ›')}</a>`}</span></div></div>
-    ${nextR ? `<div class="me-rank"><div class="bar"><i style="width:${Math.min(100, Math.round((S.xp - RANKS[ri][0]) / (nextR[0] - RANKS[ri][0]) * 100))}%"></i></div><span class="small muted">${tje(`再得 ${nextR[0] - S.xp} 经验升到「${nextR[2]}」`, `あと ${nextR[0] - S.xp} XP で「${nextR[1]}」`, `${nextR[0] - S.xp} XP to “${nextR[1]}”`)}</span></div>` : ''}
+      <span class="small"><span class="tag">${esc(uiEn() ? `${RANKS[ri][1]} · ${RANKS[ri][3]}` : uiJa() || S.track === 'en' ? RANKS[ri][1] : RANKS[ri][2])}</span> ${mem ? `<span class="tag me-vip">${tje('会员', 'メンバー', 'Member')}</span>${mu && mu < 4e12 ? ` <span class="muted">${tje(`到 ${dkey(new Date(mu))}`, `${dkey(new Date(mu))} まで`, `until ${dkey(new Date(mu))}`)}</span>` : ''}` : `<a href="#vip">${tje('免费版 · 了解会员 ›', '無料版 · メンバーについて ›', 'Free plan · Membership ›')}</a>`}</span></div></div>
+    ${nextR ? `<div class="me-rank"><div class="bar"><i style="width:${Math.min(100, Math.round((S.xp - RANKS[ri][0]) / (nextR[0] - RANKS[ri][0]) * 100))}%"></i></div><span class="small muted">${tje(`再得 ${nextR[0] - S.xp} 经验升到「${nextR[2]}」`, `あと ${nextR[0] - S.xp} XP で「${nextR[1]}」`, `${nextR[0] - S.xp} XP to ${nextR[3]}`)}</span></div>` : ''}
     <div class="me-stats">
       <a href="#calendar"><b>${streak()}</b><span>${tje('连续天数', '連続日数', 'Day streak')}</span></a>
       <a href="#calendar"><b>${dStudied}</b><span>${tje('学习天数', '学習日数', 'Days studied')}</span></a>

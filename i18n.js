@@ -125,6 +125,9 @@ const tje = (zh, ja, en) => { try { if (typeof S !== 'undefined' && S && S.track
 // 第一次换之前把原来的中文存进 data-zh / data-zh-<属性名>，切回其他语言时还原。lang.js 的 applyTrack 每次渲染都会调用。
 function i18nStatic() {
   const ja = uiJa();
+  // 页脚的索引链接三种语言都写在网页里（给搜索引擎），只显示用户界面语言那一组（style.css 的 html[data-ui]）
+  const enTrack = typeof S !== 'undefined' && S && S.track === 'en';
+  document.documentElement.dataset.ui = uiEn() ? 'en' : enTrack ? (S.enNative === 'ja' ? 'ja' : 'zh') : ja ? 'ja' : 'zh';
   document.querySelectorAll('[data-ja]').forEach(el => {
     if (!('zh' in el.dataset)) el.dataset.zh = el.textContent;
     const en = 'en' in el.dataset && ((typeof S !== 'undefined' && S && S.track === 'en') || uiEn());   // 英语板块、英语母语的用户：有 data-en 的用英语
@@ -171,6 +174,8 @@ function enLookup(text) {
   const k = String(text).replace(/\s+/g, ' ').trim();
   if (!k || !EN_CJK.test(k)) return null;
   if (Object.prototype.hasOwnProperty.call(EN_UI, k)) return EN_UI[k];
+  const k2 = /。$/.test(k) ? k.slice(0, -1) : k + '。';   // 句末有没有「。」都能对上（对照表里只写了一种）
+  if (Object.prototype.hasOwnProperty.call(EN_UI, k2)) return EN_UI[k2];
   for (const [re, f] of enPats()) { const m = k.match(re); if (m) { const r = f(m); if (r !== k) return r; } }   // 结果没变（例如通用的「{w} · {lv}」两边都查不到）就继续试后面更具体的规则
   return null;
 }
@@ -180,6 +185,19 @@ function enSkip(el) {
   const lg = el.closest('[lang]');
   const tr = (document.body && document.body.dataset.track) || 'ja';
   return !!(lg && (tr === 'zh' ? /^zh/i : /^ja/i).test(lg.lang));
+}
+// 单字图标（卡片、按钮左边装饰用的一个汉字）：英语界面不翻译，但写法跟着正在学的语言走——学中文用简体字，学日语用日本的写法，
+// 并标上 lang（读屏按这门语言读，也不算没翻译的界面文字）
+const EN_ICON_J2S = Object.fromEntries('語语 聴听 訳译 仮假 極极 業业 満满 書书 頂顶 買买 銭钱 網网 職职 関关 戦战 車车 報报 見见 熱热 課课 構构 貿贸 駕驾 楽乐 読读 話话 詞词 練练 習习 単单 記记 試试 験验 間间 図图 計计 説说 発发 館馆 歴历 帰归 転转 鉄铁 飲饮 飯饭 時时 問问 題题 頭头 顔颜 風风 電电 気气 東东 長长 門门 開开 閉闭 対对 歳岁 数数 様样 囲围 員员 個个 価价 決决 処处 実实 専专 尋寻 層层 広广 応应 悪恶 愛爱 戸户 拡扩 挙举 済济 経经 営营 労劳 働动 務务 総总 統统 続续 紙纸 線线 細细 終终 結结 給给 絵绘 緑绿 縁缘 縄绳 織织 調调 談谈 論论 識识 議议 護护 譲让 認认 誌志 請请 語语 誤误 説说 証证 評评 訪访 設设 許许 詳详 誕诞 誘诱 豊丰 貝贝 負负 財财 貨货 責责 費费 賃赁 資资 質质 贈赠 趣趣 跡迹 軽轻 輪轮 輸输 農农 辺边 運运 過过 達达 違违 遅迟 遠远 選选 遺遗 郵邮 酔醉 釈释 録录 鏡镜 長长 闘斗 陽阳 険险 隊队 際际 隣邻 雑杂 難难 雲云 静静 響响 順顺 預预 領领 類类 飛飞 養养 馬马 験验 驚惊 髪发 鳥鸟 鶏鸡 麦麦 黄黄 黒黑 歯齿 竜龙 亀龟 広广 庁厅 弾弹 徳德 恵惠 悩恼 懐怀 戻戾 担担 拝拜 挟挟 捜搜 摂摄 撃击 数数 断断 旧旧 昼昼 暁晓 暦历 様样 権权 横横 欧欧 歓欢 殺杀 毎每 気气 沢泽 浄净 涙泪 渇渴 湾湾 満满 滞滞 灯灯 炉炉 焼烧 犠牺 犬犬 狭狭 猟猎 獣兽 発发 盗盗 県县 真真 研研 砕碎 礼礼 禅禅 稲稻 穏稳 窓窗 竜龙 粋粹 糸丝 紅红 純纯 紹绍 組组 経经 綿绵 縦纵 繊纤 聴听 肃肃 脳脑 臓脏 舗铺 艶艳 芸艺 茎茎 荘庄 薬药 虫虫 蛍萤 衆众 衛卫 装装 褒褒 覇霸 覧览 観观 触触 訓训 託托 詩诗 誉誉 謡谣 譜谱 讃赞 豚豚 貯贮 賛赞 賞赏 賢贤 購购 躍跃 転转 軒轩 較较 輝辉 辞辞 逓递 遊游 選选 銀银 銘铭 錬炼 鋭锐 鍛锻 鎖锁 閲阅 闇暗 陸陆 険险 雇雇 雰雰 頻频 額额 顧顾 飾饰 駆驱 騒骚 験验 魚鱼 鳴鸣 麺面 黙默'.split(' ').filter(p => [...p].length === 2 && p[0] !== p[1]).map(p => [...p]));
+const EN_ICON_S2J = Object.fromEntries(Object.entries(EN_ICON_J2S).map(([j, s]) => [s, j]));
+const EN_ONE_HAN = /^[\u3400-\u9fff]$/;
+function enIcon(n, k) {
+  const el = n.parentElement, tr = (document.body && document.body.dataset.track) || 'ja';
+  if (!el || tr === 'en' || el.textContent.trim() !== k) return false;   // 只有这一个字的元素才算图标
+  const v = (tr === 'zh' ? EN_ICON_J2S : EN_ICON_S2J)[k];
+  if (v) n.nodeValue = n.nodeValue.replace(k, v);
+  el.lang = tr === 'zh' ? 'zh-CN' : 'ja';
+  return true;
 }
 const enUiHits = new WeakMap();   // 每个文字节点最多改 3 次：万一两条规则互相改来改去，也不会卡死页面
 function enTextNode(n) {
@@ -193,6 +211,7 @@ function enTextNode(n) {
     return;
   }
   const en = enLookup(t);
+  if (en == null && EN_ONE_HAN.test(k) && enIcon(n, k)) return;
   if (en == null || en === k) return;
   const c = enUiHits.get(n) || 0; if (c >= 3) return; enUiHits.set(n, c + 1);
   n.nodeValue = t.replace(k, en);   // 结果和原文一样时不改（改了会再触发 MutationObserver，循环）
@@ -206,7 +225,7 @@ function enTranslate(root) {
   list.forEach(enTextNode);
   [root, ...root.querySelectorAll(EN_ATTRS.map(a => `[${a}]`).join(','))].forEach(el => {
     if (!el.getAttribute || enSkip(el)) return;
-    for (const a of EN_ATTRS) { const v = el.getAttribute(a); if (v && EN_CJK.test(v)) { const en = enLookup(v); if (en != null && en !== v) el.setAttribute(a, en); } }
+    for (const a of EN_ATTRS) { const v = el.getAttribute(a); if (v && EN_CJK.test(v)) { const en = enLookup(v); if (en != null && en !== v) el.setAttribute(a, en); else if (en == null && EN_ONE_HAN.test(v.trim()) && !el.lang) el.lang = document.body.dataset.track === 'zh' ? 'zh-CN' : 'ja'; } }
   });
 }
 let enObs = null;

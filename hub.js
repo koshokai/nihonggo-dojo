@@ -179,7 +179,7 @@ function studyHubLang(tr) {
         { ic: '写', t: 'Dictation', href: '#en/dictation', sub: enNat('听一句，写一句，自动比对', '1 文聞いて書き取る・自動で答え合わせ') },
         { ic: '通', t: 'Commute listening', href: '#commute', sub: enNat('不用看屏幕，自动连续播放', '画面を見ずに聞き流し') },
         { ic: '訳', t: 'Translation', href: '#en/trans', sub: enNat('中英互译，自己打分', '日本語⇄英語を訳して自己採点') },
-        { ic: '関', t: 'Word path', href: `#en/path/${lv}`, sub: enNat('每关一组新词，3 条命', '1 ステージ 1 セット、ライフ 3 つ'), tag: `Stage ${ns}` },
+        { ic: '関', t: 'Word path', href: `#en/path/${lv}`, sub: enNat('每关一组新词，3 条命，还有 60 秒冲刺和配对消除', '1 ステージ 1 セット、ライフ 3 つ。60 秒スプリントとペアマッチも'), tag: `Stage ${ns}` },
         { ic: '戦', t: 'Duel', href: '#duel', sub: enNat('和别人比单词速答', '単語のスピード対戦') }]));
       out.push(hubTools(tr, [['#en/dict', '🔍', 'Dictionary'], ['#fav', '★', 'Favorites'], ['#me/weak', '弱', 'Weak spots'], ['#buddy', '伴', 'Buddy']]));
       return out;

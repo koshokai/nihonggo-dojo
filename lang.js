@@ -730,7 +730,7 @@ function homeHi(title, text, tx, streakN, extra) {
   // 一行：小猫 + 问候（下面一行小字）+ 右边今天经验的小圆环；再一行小徽章：连续天数、已学词数等
   const R = 19, C = 2 * Math.PI * R;
   const el = h(`<section class="hi-line hi-compact">
-    <div class="hi-top">${neko('happy', 'mini')}<div class="hi-txt"><b>${esc(title)}</b><div class="small muted">${esc(text)}</div></div>
+    <div class="hi-top">${neko('happy', 'mini')}<div class="hi-txt"><b${/^(おはようございます|こんにちは|こんばんは)$/.test(title) ? ' lang="ja"' : ''}>${esc(title)}</b><div class="small muted">${esc(text)}</div></div>
       <div class="hi-ring" title="${tje(`今天 ${tx}/${S.goal} 经验`, `今日 ${tx}/${S.goal} XP`, `Today ${tx}/${S.goal} XP`)}"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="${R}" class="hr-bg"/><circle cx="23" cy="23" r="${R}" class="hr-fg" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}"/></svg><span><b>${tx}</b><small>/${S.goal}</small></span></div></div>
     <div class="hi-stats small"><span class="hi-pill">🔥 ${tje(`连续 <b>${streakN}</b> 天`, `<b>${streakN}</b> 日連続`, `<b>${streakN}</b>-day streak`)}</span><span class="hi-pill muted">${esc(extra)}</span></div>
   </section>`);

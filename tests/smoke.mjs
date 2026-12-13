@@ -24,31 +24,46 @@ const PAGES = ['week', 'en', 'en/words/A1', 'en/words/C1', 'en/ri', 'en/grammar/
 const NEWS_SAMPLE = await readFile(new URL('./news-sample.json', import.meta.url), 'utf8');
 const fails = [];
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
-await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: MOCK }));
-await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());   // 不访问外网
-await ctx.route('**/nihonggo-dojo-audio/news/latest.json*', r => r.fulfill({ contentType: 'application/json', body: NEWS_SAMPLE }));   // 每日时事：用测试样本
-const page = await ctx.newPage();
-let cur = '';
-page.on('pageerror', e => fails.push(`${cur}: JS 错误 ${e.message}`));
-page.on('console', m => { if (/Content Security Policy|Refused to (load|execute|connect|apply)/.test(m.text())) fails.push(`${cur}: 被安全策略（CSP）拦下 ${m.text().slice(0, 160)}`); });
-await page.addInitScript(() => {
-  if (!localStorage.getItem('nihongo-dojo:v1')) localStorage.setItem('nihongo-dojo:v1', JSON.stringify({ onboarded: true, xp: 40, track: 'ja', petals: false, uiV2: 1, installHint: 1, level: 'N5' }));
-  localStorage.setItem('sb-test-auth-token', '1');
-});
+// 几组同时跑（每组自己的浏览器环境，互不影响）：页面分 N 组、窄屏版面检查分 N 组、关键流程一组。SMOKE_WORKERS=1 就是原来一个一个跑
+const N = Math.max(1, +process.env.SMOKE_WORKERS || 4);
+const split = arr => Array.from({ length: N }, (_, i) => arr.filter((_, j) => j % N === i));
+const mainCtx = async () => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+  await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: MOCK }));
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());   // 不访问外网
+  await ctx.route('**/nihonggo-dojo-audio/news/latest.json*', r => r.fulfill({ contentType: 'application/json', body: NEWS_SAMPLE }));   // 每日时事：用测试样本
+  await ctx.addInitScript(() => {
+    if (!localStorage.getItem('nihongo-dojo:v1')) localStorage.setItem('nihongo-dojo:v1', JSON.stringify({ onboarded: true, xp: 40, track: 'ja', petals: false, uiV2: 1, installHint: 1, level: 'N5' }));
+    localStorage.setItem('sb-test-auth-token', '1');
+  });
+  return ctx;
+};
+// 页面出错时记在哪一页（每组各自记）
+const watch = (page, at, tag = '') => {
+  page.on('pageerror', e => fails.push(`${at.cur}${tag}: JS 错误 ${e.message}`));
+  page.on('console', m => { if (/Content Security Policy|Refused to (load|execute|connect|apply)/.test(m.text())) fails.push(`${at.cur}: 被安全策略（CSP）拦下 ${m.text().slice(0, 160)}`); });
+};
 
-for (const p of PAGES) {
-  cur = '#' + p;
-  await page.goto(BASE + '#' + p);
-  await page.waitForTimeout(900);
-  const text = await page.evaluate(() => (document.querySelector('main') || document.body).innerText.trim());
-  if (text.length < 20) fails.push(`${cur}: 页面几乎是空的`);
-  if (/加载失败/.test(text)) fails.push(`${cur}: 显示“加载失败”`);
+async function runPages(list) {
+  const ctx = await mainCtx(), page = await ctx.newPage(), at = { cur: '' };
+  watch(page, at);
+  for (const p of list) {
+    at.cur = '#' + p;
+    await page.goto(BASE + '#' + p);
+    await page.waitForTimeout(900);
+    const text = await page.evaluate(() => (document.querySelector('main') || document.body).innerText.trim());
+    if (text.length < 20) fails.push(`${at.cur}: 页面几乎是空的`);
+    if (/加载失败/.test(text)) fails.push(`${at.cur}: 显示“加载失败”`);
+  }
+  await ctx.close();
 }
 
-// 关键流程
 let nFlow = 0;
-const flow = async (name, fn) => { cur = name; nFlow++; try { await page.goto(BASE + 'blank'); await fn();   /* 每个流程从新页面开始（上一个流程可能还停在做题中） */ } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); } };
+async function runFlows() {
+const ctx = await mainCtx(), page = await ctx.newPage(), at = { cur: '' };
+watch(page, at);
+// 关键流程
+const flow = async (name, fn) => { at.cur = name; nFlow++; try { await page.goto(BASE + 'blank'); await fn();   /* 每个流程从新页面开始（上一个流程可能还停在做题中） */ } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); } };
 await flow('日语闯关第 1 关', async () => {
   await page.goto(BASE + '#study'); await page.goto(BASE + '#game');
   await page.$eval('.node:not([disabled])', b => b.click());
@@ -119,6 +134,18 @@ await flow('英语阅读文章', async () => {
   await page.goto(BASE + '#en/read/A1'); await page.click('a.read-card', { timeout: 5000 });
   await page.waitForSelector('.en-art', { timeout: 5000 });
 });
+await flow('英语小游戏：60 秒冲刺、配对消除', async () => {
+  await page.goto(BASE + '#en/path/A1'); await page.click('[data-g="sprint"]', { timeout: 8000 });
+  await page.click('.opt', { timeout: 5000 }); await page.click('[data-exit]', { timeout: 5000 });
+  await page.click('[data-g="match"]', { timeout: 8000 });
+  for (let r = 0; r < 3; r++) {
+    const ids = await page.$$eval('.tile[data-side="a"]', a => a.map(x => x.dataset.id), { timeout: 5000 });
+    if (ids.length !== 6) throw new Error(`第 ${r + 1} 轮只有 ${ids.length} 对`);
+    for (const id of ids) { await page.click(`.tile[data-side="a"][data-id="${id}"]`); await page.click(`.tile[data-side="b"][data-id="${id}"]`); }
+    await page.waitForTimeout(600);
+  }
+  await page.waitForSelector('[data-again]', { timeout: 5000 });
+});
 await flow('接受好友挑战', async () => {
   await page.goto(BASE + '#home'); await page.goto(BASE + '#buddy');
   await page.click('[data-chal]', { timeout: 8000 });
@@ -151,6 +178,8 @@ await flow('假名写一写', async () => {
 await flow('后台页面', async () => {
   await page.goto(BASE + 'admin.html'); await page.waitForSelector('table', { timeout: 8000 });
 });
+await ctx.close();
+}
 
 // 版面检查：在最窄的手机（320px）上把所有页面再打开一遍，任何内容超出屏幕都算失败。
 // 用很长、没有空格的文字（弱项、收藏、学习方案的一句话、16 字的昵称）压一压，以前「我的弱项」就是这样被撑出页面的
@@ -160,16 +189,17 @@ const wkLong = Object.fromEntries(['v', 'g', 'r', 'l', 'k'].map((sk, i) => ['x' 
 const stress = { onboarded: true, xp: 4000, track: 'ja', petals: false, uiV2: 1, installHint: 1, level: 'N5', tips: { dict: 1, read: 1, winfo: 1 }, wk: { ja: wkLong, zh: wkLong, en: wkLong }, lb: { on: true, nick: NICK },
   fav: [{ k: 'w', t: LONG, s: LONG, l: 'ja', at: Date.now() }, { k: 's', t: LONG, s: LONG, l: 'en', at: Date.now() }, { k: 's', t: LONG, s: LONG, l: 'zh', at: Date.now() }],
   plan: { why: 'travel', L: 'N5', mins: 15, days: [1, 2, 3, 4, 5, 6], it: { new: 10, rev: 1, gram: 1, read: 1, listen: 1, course: 1, anime: 0, biz: 0, game: 0 }, since: '2026-11-01', reviewed: '2026-11-01', motto: LONG } };
+async function runNarrow(items) {
 const narrow = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 320, height: 640 } });
 await narrow.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: MOCK.replace(/'小林'|'ゆい'|'たけし'/g, `'${NICK}'`) }));
 await narrow.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
 await narrow.route('**/nihonggo-dojo-audio/news/latest.json*', r => r.fulfill({ contentType: 'application/json', body: NEWS_SAMPLE }));
 await narrow.addInitScript(s => { if (!localStorage.getItem('nihongo-dojo:v1')) localStorage.setItem('nihongo-dojo:v1', JSON.stringify(s)); localStorage.setItem('sb-test-auth-token', '1'); }, stress);
-const np = await narrow.newPage();
-np.on('pageerror', e => fails.push(`${cur}（320px）: JS 错误 ${e.message}`));
+const np = await narrow.newPage(), at = { cur: '' };
+np.on('pageerror', e => fails.push(`${at.cur}（320px）: JS 错误 ${e.message}`));
 // 每一页都重新载入（只改网址的 # 时，前一页可能还留在屏幕上）；等骨架屏消失再量
 const overflowAt = async (name, h, track) => {
-  cur = name;
+  at.cur = name;
   if (track) await np.evaluate(t => { const s = JSON.parse(localStorage.getItem('nihongo-dojo:v1') || '{}'); s.track = t; localStorage.setItem('nihongo-dojo:v1', JSON.stringify(s)); }, track);
   await np.goto(`${BASE}?n=${Math.random().toString(36).slice(2)}#${h}`);
   await np.waitForTimeout(600);
@@ -187,13 +217,16 @@ const overflowAt = async (name, h, track) => {
   if (out.length) fails.push(`${name}: 窄屏（320px）上内容超出屏幕：${out.join('；')}`);
 };
 await np.goto(BASE + 'blank');
-for (const p of PAGES) await overflowAt('#' + p, p);
+for (const [name, hh, track] of items) await overflowAt(name, hh, track);
+await narrow.close();
+}
 // 三种语言共用的页面（「我的」里的各页、收藏、伙伴……）：日语、中文、英语各量一次
 const SHARED_PAGES = ['me', 'me/weak', 'fav', 'buddy', 'plan', 'calendar', 'me/exam', 'me/features', 'me/settings', 'me/inbox', 'me/account', 'me/device', 'path', 'check', 'commute', 'offline', 'duel'];
-for (const t of ['ja', 'zh', 'en']) for (const p of SHARED_PAGES) await overflowAt(`#${p}（${t}）`, p, t);
-await narrow.close();
+const NARROW = [...PAGES.map(p => ['#' + p, p]), ...['ja', 'zh', 'en'].flatMap(t => SHARED_PAGES.map(p => [`#${p}（${t}）`, p, t]))];
 
+const t0 = Date.now();
+await Promise.all([...split(PAGES).map(runPages), runFlows(), ...split(NARROW).map(runNarrow)]);
 await browser.close();
 server.close();
 if (fails.length) { console.error(`失败 ${fails.length} 项：\n` + fails.map(f => ' - ' + f).join('\n')); process.exit(1); }
-console.log(`全部通过：${PAGES.length} 个页面 + ${nFlow} 个流程 + 窄屏版面检查`);
+console.log(`全部通过：${PAGES.length} 个页面 + ${nFlow} 个流程 + 窄屏版面检查（${Math.round((Date.now() - t0) / 1000)} 秒）`);

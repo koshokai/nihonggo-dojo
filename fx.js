@@ -169,7 +169,7 @@ function fxCheck(before, after, n, goalHit, rankUp) {
   const cross = FX_XP.find(v => before < v && after >= v);
   const st = typeof streak === 'function' ? streak() : 0;
   const stHit = goalHit && FX_STREAK.includes(st);
-  if (rankUp) fxMilestone({ title: tj(`升级：${rankUp[1]}`, `ランクアップ：${rankUp[1]}`, `Rank up: ${(typeof enLookup === 'function' && rankUp[2] && enLookup(rankUp[2])) || rankUp[1]}`), sub: (typeof uiEn === 'function' && uiEn()) ? '' : rankUp[2] || '', xp: n, line: fxLine('rank'), badge: '⬆', mood: 'cheer' });
+  if (rankUp) fxMilestone({ title: tj(`升级：${rankUp[1]}`, `ランクアップ：${rankUp[1]}`, `Rank up: ${rankUp[2] || rankUp[1]}`), sub: (typeof uiEn === 'function' && uiEn()) ? rankUp[1] : rankUp[2] || '', xp: n, line: fxLine('rank'), badge: '⬆', mood: 'cheer' });
   if (cross) fxMilestone({ title: tj(`累计 ${cross} 经验！`, `累計 ${cross} XP 達成！`, `${cross} XP reached!`), sub: tj(`总经验 ${after}`, `これまでの合計 ${after} XP`, `Total: ${after} XP`), xp: n, line: fxLine(cross < 500 ? 'xpLow' : cross < 5000 ? 'xpMid' : 'xpHigh'), badge: '🔥', mood: cross < 500 ? 'wow' : 'cheer' });
   if (stHit) fxMilestone({ title: tj(`连续 ${st} 天！`, `${st} 日連続！`, `${st}-day streak!`), sub: tj('每天都来，真了不起', '毎日続けているあなたはすごい', 'Showing up every day is amazing.'), xp: n, line: fxLine('streak'), badge: '📅', mood: 'cheer' });
   else if (goalHit) fxMilestone({ title: tj('今日目标达成！', '今日の目標達成！', 'Daily goal reached!'), sub: tj(`连续 ${st} 天`, `${st} 日連続`, `${st}-day streak`), xp: n, line: fxLine('goal'), badge: '✓', mood: 'happy' });

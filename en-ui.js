@@ -783,6 +783,7 @@ const EN_UI_FORCE = {
     '继续学习': 'Continue', '続きから': 'Continue',
     'HSK4 以上の例文と音声はメンバー向けです。HSK1〜3 は無料で練習できます。': 'Example sentences and audio for HSK4 and above are for members. HSK1–3 are free to practice.',
     'HSK4 以上の例文と音声はメンバー向けです': 'Example sentences and audio for HSK4 and above are for members.',
+    'HSK4 以上の例文と音声はメンバー向けです。': 'Example sentences and audio for HSK4 and above are for members.',
     'メンバーになると、リスニング問題がさらに増えます。': 'Members get many more listening questions.',
     '单词信息': 'Word info', '查词典时，动词的类别、自他、形容词类型、常用变形、音调都标出来了。标签点一下有说明。': 'In the dictionary every word shows its verb group, transitivity, adjective type, common forms and pitch. Tap a tag for an explanation.',
     '汉字卡': 'Kanji cards', '词典卡片里点单词中的汉字：笔顺动画、音读训读、中文意思、用到这个字的单词，还能写一写。': 'Tap a kanji in a dictionary card for stroke order, on and kun readings, meaning, words that use it — and write it yourself.',

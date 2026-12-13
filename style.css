@@ -2618,3 +2618,8 @@ body { background:
 .les-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--c-blue) 13%, var(--surface)), color-mix(in srgb, var(--c-violet) 9%, var(--surface)) 60%, var(--surface)); }
 .nm-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--c-green) 14%, var(--surface)), color-mix(in srgb, var(--c-gold) 9%, var(--surface)) 60%, var(--surface)); }
 :root[data-look="clean"] .btn.pri { background: linear-gradient(100deg, var(--ai) 10%, var(--c-violet) 62%, color-mix(in srgb, var(--c-violet) 45%, var(--c-pink)) 115%); box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ai) 85%, transparent), inset 0 1px 0 rgb(255 255 255 / .2); }
+
+/* 页脚索引链接：只显示界面语言那一组（i18n.js 设置 html[data-ui]；没设置时全部显示） */
+html[data-ui="zh"] .foot-idx a:not([lang="zh-CN"]),
+html[data-ui="ja"] .foot-idx a:not([lang="ja"]),
+html[data-ui="en"] .foot-idx a:not([lang="en"]) { display: none; }

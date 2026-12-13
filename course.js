@@ -137,7 +137,7 @@ function courseLesson(t, l) {
     <div class="cl-lines">${l.lines.map((x, i) => {
       const w = who[x.k] || {};
       return `<div class="cl-line" data-i="${i}">
-        <span class="cl-av v-${esc(w.v || 'F')}" title="${esc(w.name || '')}">${esc(x.k)}</span>
+        <span class="cl-av v-${esc(w.v || 'F')}" title="${esc(w.name || '')}" lang="ja">${esc(x.k)}</span>
         <div class="cl-b">
           <div class="cl-name small muted" lang="ja">${esc(w.name || x.k)}</div>
           <div class="cl-jp furi" lang="ja">${courseJP(x)}</div>
