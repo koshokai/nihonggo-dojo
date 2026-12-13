@@ -71,6 +71,8 @@ h2 { font-size: 1.2rem; }
 h3 { font-size: 1rem; }
 p { margin: 0; }
 .wrap { max-width: 1000px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+/* 宽屏上的课文、文章页：正文栏收窄到适合阅读的宽度（例句和朗读按钮不再隔着大半个屏幕） */
+@media (min-width: 960px) { main.wrap:has(> :is(.les-page, .course-lesson, .zh-article, .read-art)) { max-width: 880px; } }
 
 /* 顶部 */
 .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
@@ -1026,7 +1028,13 @@ body.dict-open { overflow: hidden; }
 .zh-text { display: grid; gap: 14px; margin: 12px 0; } .zh-para { display: grid; gap: 10px; }
 .zh-line { font-size: 1.2rem; line-height: 2.3; } .zh-line ruby rt { font-family: var(--f-ui); font-size: .55em; color: var(--ai); }
 .zh-line .speak { vertical-align: middle; margin-left: 4px; }
+/* 朗读、跟读、收藏：一组一起换行，不会夹在句子中间；手机上单独一行放在句子下面 */
+.zh-acts { display: inline-flex; gap: 4px; vertical-align: middle; white-space: nowrap; } .zh-acts .speak { margin-left: 0; }
+.zh-acts > :first-child { margin-left: 4px; }
+@media (max-width: 560px) { .zh-acts { display: flex; margin-top: -2px; line-height: 1; } .zh-acts > :first-child { margin-left: 0; } }
 .no-py .zh-line ruby rt { visibility: hidden; } .no-py .zh-line { line-height: 1.9; } .no-ja .zh-tr { display: none; }
+/* 显示拼音时词和词之间留一点空：不然相邻两个词的拼音连成一串（hěnpiàoliang） */
+.zh-line .zh-tok { margin: 0 .1em; } .no-py .zh-line .zh-tok { margin: 0; }
 .zh-tok { cursor: pointer; border-radius: 4px; } .zh-tok:hover, .zh-tok.on { background: var(--ai-soft); }
 .zh-memo { background: var(--paper-2); border-radius: 12px; padding: 10px 12px; line-height: 1.8; }
 .zh-who { display: grid; gap: 4px; } .zh-who > div { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
@@ -1695,6 +1703,14 @@ a.panel, a.wk-more, a.en-more { text-decoration: none; color: inherit; }
 .sh-next .sh-c-t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-tool-row { grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); }
 .sh-tile:last-child:nth-child(odd) { grid-column: span 2; }
+/* 电脑等宽屏：列表排成两列、基础三块排成一行，不再是一整条很宽的单列 */
+@media (min-width: 860px) {
+  .sh-list { grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .sh-list > .sh-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+  .sh-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sh-tiles > .sh-tile:last-child:nth-child(odd) { grid-column: auto; }
+  .sh-tiles > .sh-tile:only-child { grid-column: 1 / -1; }
+}
 .sh-tool .small { font-size: .74rem; }
 /* 单词表：手机上去掉「读音」一列（单词上方已经有注音），意思不再被挤成一个字一行 */
 @media (max-width: 600px) { table.vlist .col-r { display: none; } table.vlist td.m { min-width: 7em; line-height: 1.5; } table.vlist td.w { white-space: normal; min-width: 4.5em; } }
@@ -1727,6 +1743,12 @@ details.gp summary > :last-child:not(.pat):not(.muted) { grid-area: fav; }
 .me-list .me-row:hover { background: var(--ai-soft); }
 .me-list .me-row .course-ic { width: 34px; height: 34px; font-size: .95rem; }
 .me-list .me-row .small { overflow-wrap: anywhere; }   /* 说明文字换行显示，不截断 */
+@media (min-width: 860px) {   /* 宽屏：「我的」里的菜单排成两列 */
+  .me-list { display: grid; grid-template-columns: 1fr 1fr; }
+  .me-list .me-row:nth-child(odd) { border-right: 1px solid var(--line); }
+  .me-list .me-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+  .me-list .me-row:last-child:nth-child(odd) { grid-column: 1 / -1; border-right: 0; }
+}
 .me-menu .me-group { margin: 12px 4px 4px; }
 .lc-pt { padding: 10px 12px; border-radius: 12px; background: var(--ai-soft); }
 /* 邀请好友（invite.js） */
@@ -2392,8 +2414,14 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .nw-fig { position: relative; margin: 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--line); }
 .nw-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
 .nw-fig.noimg img { display: none; }
-.nw-art { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 80% 10%, color-mix(in srgb, var(--c) 55%, #fff), var(--c)); }
-.nw-art span { font-size: 3.4rem; font-weight: 800; color: rgb(255 255 255 / .9); font-family: var(--jp, serif); text-shadow: 0 2px 10px rgb(0 0 0 / .15); }
+/* 分类插图：很淡的分类色底 + 点阵，中间白色圆角方块里放分类色的线条图标，右下角露出半个很淡的大字（尺寸跟着图框宽度走） */
+.nw-fig { container-type: inline-size; }
+.nw-art { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 26%, transparent) 1px, transparent 1.6px) 0 0 / 12px 12px,
+    linear-gradient(135deg, color-mix(in srgb, var(--c) 7%, var(--surface)), color-mix(in srgb, var(--c) 20%, var(--surface))); }
+.nw-art span { position: absolute; right: -2cqi; bottom: -9cqi; font-size: 46cqi; line-height: 1; font-weight: 900; font-family: var(--f-ui); color: color-mix(in srgb, var(--c) 13%, transparent); }
+.nw-art i { position: relative; display: grid; place-items: center; width: clamp(34px, 20cqi, 76px); aspect-ratio: 1; border-radius: 28%; background: var(--surface); box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 22%, transparent), 0 1px 2px rgb(0 0 0 / .06); }
+.nw-art svg { width: 54%; height: 54%; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nw-card-fig { aspect-ratio: 2 / 1; }
 .nw-credit { margin: 4px 0 0; font-size: .72rem; overflow-wrap: anywhere; }
 /* 头条 */
@@ -2404,7 +2432,10 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .nw-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
 .nw-tile { position: relative; display: block; border-radius: 14px; overflow: hidden; color: #fff; text-decoration: none; box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
 .nw-tile .nw-fig { aspect-ratio: 4 / 3; }
-.nw-tile .nw-art span { font-size: 2.6rem; transform: translateY(-14%); }
+/* 分类卡片里：图标放左上角，分类名在左下角，不挤在一起 */
+.nw-tile .nw-art { place-items: start; padding: 12px; } .nw-tile .nw-art i { width: clamp(30px, 18cqi, 44px); }
+/* 没有照片的分类卡片：底色是浅的，文字用深色、去掉下面的黑色渐变和左边的色条 */
+.nw-tile:has(.nw-fig.noimg) .nw-tile-txt { background: none; color: var(--ink); text-shadow: none; } .nw-tile:has(.nw-fig.noimg)::before { display: none; }
 .nw-tile-txt { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: grid; padding: 26px 12px 10px; background: linear-gradient(transparent, rgb(0 0 0 / .62)); }
 .nw-tile-txt b { font-size: 1.12rem; } .nw-tile-txt span { font-size: .8rem; opacity: .92; }
 .nw-tile::before { content: ''; position: absolute; left: 0; top: 0; width: 5px; height: 100%; background: var(--c); z-index: 3; }
@@ -2416,9 +2447,14 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .nw-item > summary::-webkit-details-marker { display: none; }
 .nw-item.done { background: color-mix(in srgb, var(--ai) 4%, var(--surface)); } .nw-done { margin-left: auto; color: var(--ai); font-weight: 800; }
 .nw-t { flex-basis: 100%; font-size: 1.2rem; font-weight: 700; line-height: 2.1; } .nw-tr-t { flex-basis: 100%; margin-top: -4px; }
-.nw-tag-life { background: #e7f6ec; color: #1f7a3f; } .nw-tag-culture { background: #fdeaf1; color: #b02a5b; } .nw-tag-econ { background: #fff3d6; color: #8a5a00; }
-.nw-tag-sci { background: #e6efff; color: #2a55b0; } .nw-tag-sports { background: #ffe9e0; color: #b04a1f; } .nw-tag-weather { background: #e3f6fb; color: #1d6f86; }
-.nw-tag-travel { background: #efe9ff; color: #5a3cb0; } .nw-tag-tech { background: #eceef2; color: #3c4250; }
+:root .tag.nw-tag-life { background: #e7f6ec; color: #1f7a3f; } :root .tag.nw-tag-culture { background: #fdeaf1; color: #b02a5b; } :root .tag.nw-tag-econ { background: #fff3d6; color: #8a5a00; }
+:root .tag.nw-tag-sci { background: #e6efff; color: #2a55b0; } :root .tag.nw-tag-sports { background: #ffe9e0; color: #b04a1f; } :root .tag.nw-tag-weather { background: #e3f6fb; color: #1d6f86; }
+:root .tag.nw-tag-travel { background: #efe9ff; color: #5a3cb0; } :root .tag.nw-tag-tech { background: #eceef2; color: #3c4250; }
+/* 深色模式：分类标签用分类色的半透明底、浅色字（浅色的粉底、黄底在深色页面上太刺眼） */
+.tag.nw-tag-econ { --tc: #d99a1e; } .tag.nw-tag-culture { --tc: #c8457a; } .tag.nw-tag-sports { --tc: #e2622d; } .tag.nw-tag-sci { --tc: #3f6fd8; }
+.tag.nw-tag-tech { --tc: #8a93ab; } .tag.nw-tag-life { --tc: #2e9a58; } .tag.nw-tag-travel { --tc: #7a55d6; } .tag.nw-tag-weather { --tc: #2b93b3; }
+:root[data-theme="dark"] .tag[class*="nw-tag-"] { background: color-mix(in srgb, var(--tc) 26%, transparent); color: color-mix(in srgb, var(--tc) 40%, #fff); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag[class*="nw-tag-"] { background: color-mix(in srgb, var(--tc) 26%, transparent); color: color-mix(in srgb, var(--tc) 40%, #fff); } }
 .nw-play { margin: 8px 0 2px; }
 .nw-body { display: grid; gap: 8px; margin-top: 6px; }
 .nw-s { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px dashed var(--line); }
@@ -2463,6 +2499,15 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .les-kanji { display: flex; flex-wrap: wrap; gap: 8px; } .les-kj { width: 56px; height: 56px; font-size: 1.7rem; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; } .les-kj.seen { border-color: var(--ai); background: var(--ai-soft); }
 .les-dialog { display: grid; gap: 10px; }
 .les-line { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; }
+@media (max-width: 520px) {
+  /* 手机上课文页是卡片套卡片：两层内边距收窄一点，句子能多放几个字 */
+  :root[data-look] .panel.les-page { padding: 16px 12px; }
+  .les-step { padding: 12px; }
+  /* 会话：说话人名字放在气泡上面，气泡用满整行（原来名字占左边一列，气泡只有一半宽） */
+  .les-line { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+  .les-sp { grid-column: 1 / -1; justify-self: start; margin-top: 0; }
+  .les-line.r .les-sp { justify-self: start; }
+}
 .les-sp { font-size: .78rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--ai-soft); color: var(--ai); margin-top: 6px; white-space: nowrap; }
 .les-bubble { padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: var(--bg-soft, #f4f4f7); } .les-bubble .jp { font-size: 1.08rem; line-height: 2; }
 .les-line.r .les-bubble { background: color-mix(in srgb, var(--ai) 8%, var(--surface)); }
@@ -2564,8 +2609,8 @@ main { overflow-wrap: break-word; }
 .nw-past-list { display: grid; gap: 10px; }
 .nw-past-it { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; color: inherit; text-decoration: none; padding: 6px; border-radius: 12px; border: 1px solid var(--line); }
 .nw-past-it:hover { border-color: var(--ai); }
-.nw-past-it .nw-fig { aspect-ratio: 4 / 3; border-radius: 8px; } .nw-past-it .nw-art span { font-size: 1.8rem; }
-.nw-past-it > div { display: grid; gap: 2px; min-width: 0; } .nw-past-it b { font-size: 1rem; line-height: 1.45; }
+.nw-past-it .nw-fig { aspect-ratio: 4 / 3; border-radius: 8px; }
+.nw-past-it > div { display: grid; gap: 2px; min-width: 0; } .nw-past-it .tag { justify-self: start; } .nw-past-it b { font-size: 1rem; line-height: 1.45; }
 /* 课程「读一读 · 听一听」连续播放：正在读的句子高亮 */
 .les-step .ex.on { background: var(--ai-soft); border-radius: 10px; box-shadow: inset 3px 0 0 var(--ai); }
 

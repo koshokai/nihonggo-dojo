@@ -14,7 +14,19 @@ const NEWS_CAT = { econ: ['经济', '経済', 'Economy', '経', '#d99a1e'], cult
   travel: ['旅游', '旅行', 'Travel', '旅', '#7a55d6'], weather: ['天气', '天気', 'Weather', '天', '#2b93b3'] };
 const newsCat = c => (NEWS_CAT[c] ? tje(...NEWS_CAT[c].slice(0, 3)) : c);
 // 配图（没有图、或者图还没下载好时显示分类插图）
-const newsArt = c => { const x = NEWS_CAT[c] || ['', '', '', '報', '#888']; return `<div class="nw-art" style="--c:${x[4]}" aria-hidden="true"><span lang="ja">${x[3]}</span></div>`; };
+// 分类插图：很淡的分类色底 + 点阵 + 白色圆角方块里的线条图标，右下角一个很淡的大字
+const NEWS_ICON = {
+  econ: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  culture: 'M3 5.5q9 2.2 18 0M5 9.5h14M7 6.6V20M17 6.6V20M12 6.9v2.6',
+  sports: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4',
+  sci: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M7.4 15h9.2',
+  tech: 'M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4',
+  life: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5',
+  travel: 'M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11zM12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  weather: 'M7.5 19h9a3.5 3.5 0 0 0 0-7h-.3A5 5 0 0 0 6.6 13.4 2.8 2.8 0 0 0 7.5 19zM6 4v1.5M2 9h1.5M3.2 5.2l1 1M10 5.2l-.6.6M5.5 11.6a3 3 0 0 1 4-4.2',
+};
+const newsArt = c => { const x = NEWS_CAT[c] || ['', '', '', '報', '#888']; const d = NEWS_ICON[c] || 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 13h8M8 17h5';
+  return `<div class="nw-art" style="--c:${x[4]}" aria-hidden="true"><span lang="ja">${x[3]}</span><i><svg viewBox="0 0 24 24"><path d="${d}"/></svg></i></div>`; };
 const newsImg = (it, cls = '') => it.im ? `<figure class="nw-fig ${cls}"><img src="${AUD_EN}${esc(it.im.f)}" alt="" loading="lazy" decoding="async">${newsArt(it.cat)}</figure>`
   : `<figure class="nw-fig noimg ${cls}">${newsArt(it.cat)}</figure>`;
 // 图片读不到（还没下载好、离线）就露出下面的分类插图（CSP 不允许写在标签里的 onerror）
