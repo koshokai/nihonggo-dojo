@@ -65,6 +65,8 @@ const VIP_PERKS = {
     ['listen', '每个级别的全部听力题，带配音、原文和解说（免费是每个级别的一部分）', '各レベルのリスニング問題をすべて、音声・スクリプト・解説つきで（無料は各レベルの一部）', 'All listening questions at every level, with audio, script and explanations (free: part of each level)'],
     ['biz', '商务英语的全部邮件范文、全部商务词汇（免费是样课）', 'ビジネス英語のメール全例文、ビジネス単語のすべて（無料はサンプル）', 'All business English email samples and all business vocabulary (free: samples)'],
     ['play', '学习路线每个级别第 16 关以后', '学習ルートの各レベル第 16 ステージ以降', 'Learning-path stages from 16 onward at every level'],
+    ['wb', '构词专题：前缀、后缀、词根共 30 条的讲解、常用词、带录音的例句和练习（每部分前 2 条免费）', '語の組み立て：接頭辞・接尾辞・語根 30 項目の解説、単語、音声つき例文、練習（各パート最初の 2 項目は無料）', 'Word building: 30 prefixes, suffixes and roots with notes, words, recorded examples and practice (first 2 in each part are free)'],
+    ['words', 'English at a Glance：67 个生活用品词的例句和录音（每类前 6 个免费）', 'English at a Glance：身の回りの 67 語の例文と音声（各テーマ最初の 6 語は無料）', 'English at a Glance: examples and audio for 67 everyday things (first 6 in each group are free)'],
     ['bz', '热词翻译所：36 个中文网络热词的地道英语说法、语气讲解和小测', '流行語ラボ：中国のネット流行語 36 語の自然な英語表現と解説、ミニテスト', 'Buzzword Lab: natural English for 36 Chinese internet buzzwords, with usage notes and quizzes']
   ]
 };

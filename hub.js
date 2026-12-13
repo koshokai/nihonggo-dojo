@@ -167,12 +167,15 @@ function studyHubLang(tr) {
       out.push(hubSection('Basics, reading & listening', 'g-base', base, 'tiles'));
       const course = { ic: '話', t: 'Scenario course', href: '#en/course', sub: enNat('住房、购物、看病、工作……生活和工作的场景', '住まい・買い物・病院・仕事…暮らしと仕事の場面') };
       const biz = { ic: '商', t: 'Business English', href: '#en/biz', sub: enNat('商务邮件和商务词汇', 'ビジネスメールとビジネス単語') };
+      const nm = { ic: '見', t: 'English at a Glance', href: '#en/nm', sub: enNat('厨房、便利店、车站里的东西，英语叫什么？', '台所・コンビニ・駅のもの、英語でなんて言う？') };
       const bz = { ic: '流', t: 'Buzzword Lab', href: '#en/bz', sub: enNat('打工人、内卷、躺平……英语怎么说', '中国のネット流行語を英語で') };
-      out.push(hubSection('Scenes & topics', 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course, bz] : [course, biz, bz], 'rows'));
+      out.push(hubSection('Scenes & topics', 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course, nm, bz] : [course, nm, biz, bz], 'rows'));
       out.push(hubExams('en'));
       const st = (S.enPath || {})[lv] || {}, ns = D.words.length ? Math.min(Math.ceil(D.words.length / 10), Object.keys(st).length + 1) : 1;
       out.push(hubFold('More practice & games', [
         { ic: 'Aa', t: 'Letters & sounds', href: '#en/abc', sub: enNat('字母、音标和发音', 'アルファベットと発音記号') },
+        { ic: '組', t: 'Word building', href: '#en/wb', sub: enNat('前缀、后缀、词根：un-、-ful、port……', '接頭辞・接尾辞・語根：un-・-ful・port など') },
+        { ic: '変', t: 'Word forms', href: '#en/forms', sub: enNat('不规则动词、-ing、复数、比较级', '不規則動詞・-ing・複数形・比較級') },
         { ic: '写', t: 'Dictation', href: '#en/dictation', sub: enNat('听一句，写一句，自动比对', '1 文聞いて書き取る・自動で答え合わせ') },
         { ic: '通', t: 'Commute listening', href: '#commute', sub: enNat('不用看屏幕，自动连续播放', '画面を見ずに聞き流し') },
         { ic: '訳', t: 'Translation', href: '#en/trans', sub: enNat('中英互译，自己打分', '日本語⇄英語を訳して自己採点') },
