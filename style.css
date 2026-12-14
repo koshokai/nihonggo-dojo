@@ -2653,8 +2653,21 @@ body { background:
 .me-card { background: linear-gradient(140deg, color-mix(in srgb, var(--c-pink) 12%, var(--surface)), color-mix(in srgb, var(--c-violet) 9%, var(--surface)) 55%, var(--surface)); }
 .today-tasks { background: linear-gradient(165deg, color-mix(in srgb, var(--c-blue) 9%, var(--surface)), var(--surface) 62%); }
 .pt-card { background: linear-gradient(120deg, color-mix(in srgb, var(--c-violet) 10%, var(--surface)), color-mix(in srgb, var(--c-pink) 7%, var(--surface))); }
-/* 主按钮：主色到紫粉的渐变，带一点彩色的影子；进度条用粉到主色 */
-.btn.pri { background: linear-gradient(100deg, var(--ai) 10%, var(--c-violet) 62%, color-mix(in srgb, var(--c-violet) 45%, var(--c-pink)) 115%); box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ai) 85%, transparent), inset 0 1px 0 rgb(255 255 255 / .22); }
+/* 主按钮：浅蓝色的渐变（以前是主色到紫粉，显得老气）；进度条用粉到主色
+   左边浅、右边深一点，白字才看得清（中间约 3.2:1，再加一层很淡的字影）。深色模式用更浅的蓝配深色字。
+   在设置里自己选了主题颜色（data-accent）的，用那个颜色的浅到深 */
+:root { --pri-1: #4AAEF6; --pri-2: #3A93EE; --pri-3: #2A78DC; --pri-ink: #fff; --pri-glow: rgb(42 120 220 / .55); }
+:root[data-theme="dark"] { --pri-1: #9AD6FF; --pri-2: #7CC2FF; --pri-3: #5FA8F7; --pri-ink: #0B2540; --pri-glow: rgb(95 168 247 / .45); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pri-1: #9AD6FF; --pri-2: #7CC2FF; --pri-3: #5FA8F7; --pri-ink: #0B2540; --pri-glow: rgb(95 168 247 / .45); } }
+:root[data-accent] { --pri-1: color-mix(in srgb, var(--ai) 72%, #fff); --pri-2: color-mix(in srgb, var(--ai) 88%, #fff); --pri-3: var(--ai); --pri-ink: var(--ai-ink); --pri-glow: color-mix(in srgb, var(--ai) 85%, transparent); }
+.btn.pri { background: linear-gradient(100deg, var(--pri-1) 0%, var(--pri-2) 50%, var(--pri-3) 100%); color: var(--pri-ink); text-shadow: 0 1px 1px rgb(10 50 110 / .22);
+  box-shadow: 0 10px 20px -12px var(--pri-glow), inset 0 1px 0 rgb(255 255 255 / .28); }
+:root[data-theme="dark"] .btn.pri, :root[data-accent] .btn.pri { text-shadow: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.pri { text-shadow: none; } }
+.btn.pri:hover:not(:disabled) { box-shadow: 0 12px 24px -12px var(--pri-glow), inset 0 1px 0 rgb(255 255 255 / .28); }
+:root[data-look="clean"] :is(.tasks .task, .buddy-row, .off-row, .duel-chals) .btn.pri { text-shadow: none; }   /* 这几处是浅底彩字的小按钮 */
+/* 听力页的大播放按钮：和主按钮同一套浅蓝渐变 */
+.listen, :root[data-look="clean"] .listen { background: linear-gradient(100deg, var(--pri-1) 0%, var(--pri-2) 50%, var(--pri-3) 100%); color: var(--pri-ink); box-shadow: 0 10px 22px -10px var(--pri-glow), inset 0 1px 0 rgb(255 255 255 / .28); }
 .bar > i { background: linear-gradient(90deg, var(--c-pink), var(--c-violet) 55%, var(--ai)); }
 /* 分组小标题前面加一个彩色小点 */
 .me-group::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: linear-gradient(135deg, var(--c-pink), var(--c-orange)); vertical-align: middle; }
@@ -2662,7 +2675,7 @@ body { background:
 .nw-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--c-orange) 13%, var(--surface)), color-mix(in srgb, var(--c-pink) 9%, var(--surface)) 60%, var(--surface)); }
 .les-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--c-blue) 13%, var(--surface)), color-mix(in srgb, var(--c-violet) 9%, var(--surface)) 60%, var(--surface)); }
 .nm-hero { background: linear-gradient(140deg, color-mix(in srgb, var(--c-green) 14%, var(--surface)), color-mix(in srgb, var(--c-gold) 9%, var(--surface)) 60%, var(--surface)); }
-:root[data-look="clean"] .btn.pri { background: linear-gradient(100deg, var(--ai) 10%, var(--c-violet) 62%, color-mix(in srgb, var(--c-violet) 45%, var(--c-pink)) 115%); box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ai) 85%, transparent), inset 0 1px 0 rgb(255 255 255 / .2); }
+:root[data-look="clean"] .btn.pri { background: linear-gradient(100deg, var(--pri-1) 0%, var(--pri-2) 50%, var(--pri-3) 100%); color: var(--pri-ink); box-shadow: 0 10px 20px -12px var(--pri-glow), inset 0 1px 0 rgb(255 255 255 / .24); }
 
 /* 页脚索引链接：只显示界面语言那一组（i18n.js 设置 html[data-ui]；没设置时全部显示） */
 html[data-ui="zh"] .foot-idx a:not([lang="zh-CN"]),
