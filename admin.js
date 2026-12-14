@@ -38,12 +38,16 @@ function summarize(u) {
   if (last === today || last === yest) for (let d = new Date(Date.parse(last)); (days[d.toISOString().slice(0, 10)] || 0) > 0; d = new Date(d.getTime() - DAY)) streak++;
   return Object.assign(u, { last, gap, streak, todayXP: days[today] || 0, lang: Object.prototype.hasOwnProperty.call(LANG, u.track) ? LANG[u.track] : '日语' });
 }
+// 长期不学：最后一次学习在 40 天以前（从没学过的按注册日算）。默认列表里不显示，单独一组「40 天以上没学」，账号和进度都保留
+const DORMANT = 40;
+const dormant = u => (u.last ? u.gap : Math.floor((Date.now() - Date.parse(u.created_at)) / DAY)) >= DORMANT;
 const FILTERS = [
-  ['all', '全部', () => true],
+  ['all', '全部（不含长期不学）', u => !dormant(u)],
   ['today', '今天还没学', u => u.last && u.gap >= 1 && u.gap <= 1],
   ['away', '2–6 天没来', u => u.gap >= 2 && u.gap <= 6],
-  ['gone', '7 天以上没来', u => u.gap >= 7],
-  ['never', '从没学过', u => !u.last],
+  ['gone', `7–${DORMANT - 1} 天没来`, u => u.gap >= 7 && !dormant(u)],
+  ['never', '从没学过（新注册）', u => !u.last && !dormant(u)],
+  ['dormant', `${DORMANT} 天以上没学`, dormant],
   ['done', '今天学了', u => u.gap === 0],
   ['push', '开了提醒', u => u.subs > 0],
 ];
@@ -81,13 +85,14 @@ function loginView() {
 function draw() {
   const cnt = k => users.filter(FILTERS.find(f => f[0] === k)[2]).length;
   const shown = users.filter(FILTERS.find(f => f[0] === filter)[2]);
-  app.innerHTML = `<div class="row between"><div><h1>道场后台</h1><div class="small muted">共 ${users.length} 个账号 · 数据来自云同步，用户离线学习的部分要等下次联网才会出现</div></div><div class="row"><a class="btn" href="./">回到网站</a><button class="btn" id="reload">刷新</button></div></div>
+  app.innerHTML = `<div class="row between"><div><h1>道场后台</h1><div class="small muted">共 ${users.length} 个账号${cnt('dormant') ? `（其中 ${cnt('dormant')} 个 ${DORMANT} 天以上没学，默认不显示，在「${DORMANT} 天以上没学」里看）` : ''} · 数据来自云同步，用户离线学习的部分要等下次联网才会出现</div></div><div class="row"><a class="btn" href="./">回到网站</a><button class="btn" id="reload">刷新</button></div></div>
   <div class="panel stats">
     <div class="stat"><span class="small muted">今天学了</span><b>${cnt('done')}</b></div>
     <div class="stat"><span class="small muted">今天还没学</span><b>${cnt('today')}</b></div>
     <div class="stat"><span class="small muted">2–6 天没来</span><b>${cnt('away')}</b></div>
-    <div class="stat"><span class="small muted">7 天以上</span><b>${cnt('gone')}</b></div>
-    <div class="stat"><span class="small muted">从没学过</span><b>${cnt('never')}</b></div>
+    <div class="stat"><span class="small muted">7–${DORMANT - 1} 天没来</span><b>${cnt('gone')}</b></div>
+    <div class="stat"><span class="small muted">从没学过（新注册）</span><b>${cnt('never')}</b></div>
+    <div class="stat"><span class="small muted">${DORMANT} 天以上没学</span><b>${cnt('dormant')}</b></div>
     <div class="stat"><span class="small muted">开了提醒</span><b>${cnt('push')}</b></div>
   </div>
   <div class="panel"><div class="row between"><div class="row">${FILTERS.map(([k, t]) => `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
