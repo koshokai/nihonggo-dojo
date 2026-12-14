@@ -54,6 +54,8 @@ function mergeProgress(a, b, aNewer) {
       }
     } else if (['days', 'goalDays', 'newLog'].includes(k) && isObj(x) && isObj(y)) {
       o[k] = Object.assign({}, x); for (const [d, v] of Object.entries(y)) o[k][d] = Math.max(+v || 0, +x[d] || 0);
+    } else if (k === 'artRev' && isObj(x) && isObj(y)) {   // 文章复习（artrev.js）：每篇留最近一次打分 / 改时间（x）的那条
+      o[k] = Object.assign({}, x); for (const [id, c] of Object.entries(y)) { const m = x[id]; if (!m || ((c && c.x) || 0) > ((m && m.x) || 0)) o[k][id] = c; }
     } else if (k === 'revLog' && isObj(x) && isObj(y)) {
       o[k] = Object.assign({}, x); for (const [d, v] of Object.entries(y)) { const m = x[d]; o[k][d] = Array.isArray(m) && Array.isArray(v) ? [Math.max(m[0], v[0]), Math.max(m[1], v[1])] : (m || v); }
     } else o[k] = deep(x, y);

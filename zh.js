@@ -131,6 +131,7 @@ function zhHome() {
     const hiEl = homeHi(hr < 11 ? tja('早上好！ おはようございます', '早上好！ Good morning') : hr < 18 ? tja('你好！ こんにちは', '你好！ Hello') : tja('晚上好！ こんばんは', '晚上好！ Good evening'), '1 日 10 分。下のタスクをこなせば今日は OK！', todayXP(), streak(), `${zhLevel()} · 覚えた ${zhKnown(list)} · 復習 ${due.length}`);
     const tasks = [
       { ic: '復', t: '復習', d: due.length ? `${due.length} 枚のカードが復習の時間です` : '復習するカードはありません', done: !due.length, go: () => zhReview() },
+      typeof arTask === 'function' ? arTask('zh') : null,   // 文章の読み返し（artrev.js）
       (() => {   // 学習ルートの次のステージ（新しい単語 → テスト）
         const st = (S.zhPath || {})[n] || {}, stages = Math.ceil(list.length / 10);
         const i = Array.from({ length: stages }, (_, k) => k).find(k => !st[k]);
@@ -664,6 +665,8 @@ function zhGrammarItem(id) {
 let zhListenLv = '';
 let ZH_VOICES = null, ZH_VOICES_READY = null;
 const zhVoiceIdx = () => ZH_VOICES || (ZH_VOICES = jsonOr(`${AUD_EN}index-zh-voices.json`).then(d => (ZH_VOICES_READY = d)));
+// 这一句的录音（zhPlayLines 用的同一套查法）：连续播放时提前下载后面的句子
+const zhLineFile = (spk, zh) => (ZH_VOICES_READY || {})[`${spk}|${zh}`] || (spk === 'F' || spk === 'N' ? (LANG_IDX_READY.zh || {})[zh] : null);
 function zhPlayLines(lines, onDone) {
   let i = 0, stop = false;
   const el = langPlayer();
@@ -671,7 +674,8 @@ function zhPlayLines(lines, onDone) {
     if (stop || i >= lines.length) { el.onended = null; if (!stop && onDone) onDone(); return; }
     const [spk, zh] = lines[i++];
     const key = `${spk}|${zh}`, female = spk === 'F' || spk === 'N';
-    const file = (ZH_VOICES_READY || {})[key] || (female ? (LANG_IDX_READY.zh || {})[zh] : null);
+    const file = zhLineFile(spk, zh);
+    if (lines[i] && typeof audPrefetch === 'function') audPrefetch(zhLineFile(...lines[i]));   // 下一句提前下载
     // 会员题：录音在私有存储里，取临时地址（女声先找 Kokoro 的，没有再找 MeloTTS 的）
     if (!file && S.voiceSrc !== 'tts' && typeof memberTextAudio === 'function' && isMember('zh')) {
       langUnlock();
@@ -683,9 +687,25 @@ function zhPlayLines(lines, onDone) {
   };
   const playLine = file => {
     if (!file) return noVoice(next);   // 没有录音：不用手机朗读，接下一句
-    el.src = audUrl(file); el.defaultPlaybackRate = el.playbackRate = playRate();
-    el.onended = () => setTimeout(next, 350);
-    el.play().catch(() => { el.onended = null; });
+    // 以前加载失败时（网络抖一下）整段就停在这一句不动了：现在隔一会儿重试一次，还不行就提示网络、接着放下一句
+    let tries = 0, over = false, attempt = 0;
+    const done = f => { if (over || stop) return; over = true; el.onended = el.onerror = null; f(); };
+    const start = () => {
+      const my = ++attempt;
+      const fail = e => {
+        if (over || stop || my !== attempt) return;
+        // iPhone 不让自动播放（NotAllowed）、或者播放器被别的录音接手了（Abort）：停下，不重试
+        if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) { over = true; if (el.onended === end) el.onended = el.onerror = null; return; }
+        attempt++;   // onerror 和 play() 的失败只算一次
+        if (tries++ < 1) { setTimeout(() => { if (!over && !stop) start(); }, 800); return; }
+        done(() => noVoice(next, 'net'));
+      };
+      const end = () => { if (my === attempt) done(() => setTimeout(next, 350)); };
+      el.src = audUrl(file); el.defaultPlaybackRate = el.playbackRate = playRate();
+      el.onended = end; el.onerror = () => fail();
+      el.play().catch(fail);
+    };
+    start();
   };
   stopSpeech(); el.pause();
   // 两个录音目录都加载好了再开始（第一次要等网络：先在点击当下解锁播放器，iPhone 才能接着自动播放）
@@ -803,7 +823,8 @@ function zhReadList() {
       const art = shown.find(x => a.getAttribute('href').endsWith('/' + x.id));
       if (zhGuest() && art && zhLvNum(art.lv) > 3) a.querySelector('b').insertAdjacentHTML('beforeend', ' <span class="tile-lock" title="登録で解放">🔒</span>');
     });
-    box.replaceWith(p);
+    const arp = typeof arPanel === 'function' && arPanel('zh');   // 復習中の文章（artrev.js）
+    box.replaceWith(...(arp ? [arp, p] : [p]));
   }).catch(() => zhFail(box));
 }
 function zhArticle(id) {
@@ -817,7 +838,7 @@ function zhArticle(id) {
       ${a.ph ? `<div class="ra-hero">${zhArtImg(a)}</div>${zhPhotoCredit(a)}` : ''}
       <a class="small" href="#zh/read">← 読み物一覧</a>
       <div class="row between"><span class="tag lv">${a.lv}</span><span class="small muted">${esc((ZH_CAT[a.cat] || [''])[0])}</span></div>
-      <h2 ${ZHL}>${esc(a.title)}</h2><div class="zh-py muted">${esc(a.title_py)}</div><p class="muted">${esc(a.title_ja)}</p>
+      <h2 ${ZHL}>${esc(a.title)}</h2><div class="zh-py muted">${esc(a.title_py)}</div><p class="muted">${esc(a.title_ja)}</p>${typeof arBanner === 'function' ? arBanner('zh', a.id) : ''}
       <div data-tg></div>
       <div class="row"><button class="btn pri" type="button" data-all>${SPEAK_SVG}<span>全文を聞く</span></button><label class="switch"><input type="checkbox" data-loop${S.readLoop ? ' checked' : ''}> 🔁 くり返し再生</label></div>
       <p class="small muted" data-tip="zhread">「くり返し再生」をオンにすると、全文を最後まで読んだら最初から繰り返します。文の横のスピーカーを押すと、その文をくり返します（もう一度押すと止まります）。</p>
@@ -831,18 +852,22 @@ function zhArticle(id) {
     zhBindToks(p, a.gloss || {});
     // 全文を聞く：1文ずつ続けて読み、読んでいる文をハイライト。くり返し再生なら最後まで読んだら最初から
     const sEls = [...p.querySelectorAll('.zh-sent')], sents = a.p.flat(), allBtn = p.querySelector('[data-all]'), loopEl = p.querySelector('[data-loop]');
-    let stopFn = null, run = 0;
+    let stopFn = null, run = 0, onceEnd = null;   // onceEnd：「まず聞くだけ」は 1 回だけ（くり返し再生でも）読んで、終わったら呼ぶ
     const mark = i => sEls.forEach((el, j) => el.classList.toggle('now', j === i));
     let repBtn = null;
-    const stopAll = () => { run++; repBtn = null; if (stopFn) stopFn(); stopFn = null; mark(-1); allBtn.querySelector('span').textContent = '全文を聞く'; };
+    const stopAll = () => { run++; repBtn = null; onceEnd = null; if (stopFn) stopFn(); stopFn = null; mark(-1); allBtn.querySelector('span').textContent = '全文を聞く'; };
     const playFrom = (i, r) => {
       if (r !== run || !p.isConnected) return;
-      if (i >= sents.length) { if (loopEl.checked) return setTimeout(() => playFrom(0, r), 1200); return stopAll(); }
+      if (i >= sents.length) { if (onceEnd) { const f = onceEnd; stopAll(); return f(); } if (loopEl.checked) return setTimeout(() => playFrom(0, r), 1200); return stopAll(); }
       mark(i); if (sEls[i]) sEls[i].scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+      if (typeof audPrefetch === 'function') [1, 2].forEach(k => sents[i + k] && audPrefetch(zhLineFile('F', sents[i + k][0])));   // 後の 2 文を先に読み込む（文と文の間で待たない）
       stopFn = zhPlayLines([['F', sents[i][0]]], () => playFrom(i + 1, r));
     };
     allBtn.onclick = () => { if (stopFn) return stopAll(); stopAll(); allBtn.querySelector('span').textContent = '停止'; playFrom(0, run); };
     loopEl.onchange = () => { S.readLoop = loopEl.checked; save(); };
+    // 難しい文に印・復習日は「まず聞くだけ」→ 訳を隠して読む（artrev.js）
+    if (typeof arKit === 'function') arKit({ tr: 'zh', id: a.id, meta: { t: a.title, s: a.title_ja, L: a.lv, h: `#zh/read/${a.id}` }, root: p, text: p.querySelector('.zh-text'), sents: sEls, tools: allBtn.parentElement, cover: '.zh-tr',
+      listen: done => { stopAll(); onceEnd = done; allBtn.querySelector('span').textContent = '停止'; playFrom(0, run); } });
     // 文ごとのスピーカー：くり返し再生がオンならその文をくり返す（もう一度押すと止まる）
     p.querySelectorAll('.zh-sent [data-lsay]').forEach(b => { b._say = () => {
       const again = repBtn === b; stopAll();
@@ -860,6 +885,7 @@ function zhArticle(id) {
     };
     if (typeof actLog === 'function') actLog('r', 'zh');
     if (!(S.zhRead = S.zhRead || {})[a.id]) { S.zhRead[a.id] = Date.now(); addXP(10); save(); }
+    if (typeof arCard === 'function') p.append(arCard('zh', a.id, { t: a.title, s: a.title_ja, L: a.lv, h: `#zh/read/${a.id}` }));   // 読後の自己評価・復習（artrev.js）
     box.replaceWith(p);
   }).catch(() => zhFail(box));
 }

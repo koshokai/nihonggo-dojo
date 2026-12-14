@@ -3,11 +3,11 @@
 // 发音 MP3：先用缓存（离线也能听），同时在后台向网络确认一次，录音重录过（同名文件内容变了）就更新缓存，下次播放就是新录音。
 // AUDIO 换名字（audio-v3）：清掉以前缓存的全部录音（有些录音重录时没换文件名，听过的人一直是旧录音）。
 // 账号、同步等跨域请求（Supabase、jsDelivr）不经过缓存。
-const VERSION = 'v410';
+const VERSION = 'v413';
 const SHELL = `shell-${VERSION}`, AUDIO = 'audio-v3', DATA = 'data-v1';   // DATA：用到时才下载的数据（单词例句、词典、中文英语内容等），更新版本时不清掉，离线也能接着用
 const CORE = ['./', 'index.html', 'style.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'icon.svg',
   'boot.js', 'lazyja.js', 'i18n.js', 'mascot.js', 'fx.js', 'japlus.js', 'furi-map.js', 'kanapad.js', 'swipe.js', 'conv.js', 'pitch.js', 'tour.js', 'zh.js', 'zh-biz.js', 'practice2.js', 'week2.js', 'vocab.js', 'verbinfo.js', 'wordinfo.js', 'kanji.js', 'kanji-zh.js', 'grammar.js', 'data.js', 'daily.js', 'jlpt.js', 'game.js', 'dict.js', 'wordbuild.js', 'buzz.js', 'names.js', 'news.js', 'lessons.js', 'reading.js',
-  'scenes.js', 'read.js', 'week.js', 'weekly.js', 'vip.js', 'en.js', 'en-study.js', 'en-course.js', 'en-forms.js', 'en-extra.js', 'en-path.js', 'exam2.js', 'anime.js', 'course.js', 'duel.js', 'buddy.js', 'trans.js', 'conj.js', 'dictation.js', 'strokes.js', 'sharecard.js', 'share.js', 'invite.js', 'levelcheck.js', 'diagnose.js', 'path.js', 'plan.js', 'remind.js', 'weak.js', 'hub.js', 'leaderboard.js', 'business.js', 'biz.js', 'shadow.js', 'listen.js', 'listening.js', 'furi-listen.js', 'lang.js', 'lang2.js', 'stats.js', 'config.js', 'member.js', 'cloud.js', 'inbox.js', 'online.js', 'guest.js', 'app.js', 'privacy.html', 'terms.html', 'share-qr.png', 'vendor/supabase.js', 'vendor/qrcode.js'];
+  'scenes.js', 'read.js', 'week.js', 'weekly.js', 'vip.js', 'en.js', 'en-study.js', 'en-course.js', 'en-forms.js', 'en-extra.js', 'en-path.js', 'exam2.js', 'anime.js', 'course.js', 'duel.js', 'buddy.js', 'trans.js', 'conj.js', 'dictation.js', 'strokes.js', 'sharecard.js', 'share.js', 'invite.js', 'levelcheck.js', 'diagnose.js', 'path.js', 'plan.js', 'remind.js', 'weak.js', 'artrev.js', 'hub.js', 'leaderboard.js', 'business.js', 'biz.js', 'shadow.js', 'listen.js', 'listening.js', 'furi-listen.js', 'lang.js', 'lang2.js', 'stats.js', 'config.js', 'member.js', 'cloud.js', 'inbox.js', 'online.js', 'guest.js', 'app.js', 'privacy.html', 'terms.html', 'share-qr.png', 'vendor/supabase.js', 'vendor/qrcode.js'];
 
 const CORE_PATHS = new Set(CORE.map(p => new URL(p, self.registration.scope).pathname));
 
@@ -18,6 +18,21 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== SHELL && k !== AUDIO && k !== DATA).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
+// 缓存里的录音是完整文件（200）。iPhone 的 Safari 播放时只要一段（Range: bytes=0-1 …），
+// 必须回 206 + 那一段，不然放不出来：按请求的范围切出来（连续播放时提前下载好的录音就是从这里取）
+async function ranged(req, res) {
+  const range = req.headers.get('range'), m = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (!m || res.status !== 200 || (m[1] === '' && m[2] === '')) return res;
+  const buf = await res.arrayBuffer(), size = buf.byteLength;
+  let start, end;
+  if (m[1] === '') { start = Math.max(0, size - +m[2]); end = size - 1; }   // bytes=-500：最后 500 字节
+  else { start = +m[1]; end = m[2] === '' ? size - 1 : Math.min(+m[2], size - 1); }
+  if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(buf.slice(start, end + 1), { status: 206, statusText: 'Partial Content', headers: {
+    'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': `bytes ${start}-${end}/${size}`,
+    'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -33,7 +48,7 @@ self.addEventListener('fetch', e => {
         if (res.status === 200) c.put(req, res.clone()).catch(() => {});
         return res;
       });
-      if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
+      if (hit) { e.waitUntil(fresh.catch(() => {})); return ranged(req, hit); }
       return fresh;
     }));
     return;

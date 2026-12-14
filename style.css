@@ -2668,3 +2668,45 @@ body { background:
 html[data-ui="zh"] .foot-idx a:not([lang="zh-CN"]),
 html[data-ui="ja"] .foot-idx a:not([lang="ja"]),
 html[data-ui="en"] .foot-idx a:not([lang="en"]) { display: none; }
+
+/* 文章复习（artrev.js）：文章最下面的自评卡片、顶部的复习提示、阅读列表最上面的「复习中的文章」 */
+.ar-card { container-type: inline-size; display: grid; gap: 10px; margin-top: 20px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--ai) 5%, var(--surface)); }
+.ar-card h3 { margin: 0; } .ar-card p { margin: 0; }
+.ar-card.due { border-color: color-mix(in srgb, #e0a100 50%, var(--line)); background: color-mix(in srgb, #f5b400 8%, var(--surface)); }
+.ar-e { --ar-c: #2e9a58; } .ar-m { --ar-c: #e0a100; } .ar-h { --ar-c: #e0565b; }
+.ar-rates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ar-rate { position: relative; display: grid; justify-items: center; gap: 3px; padding: 10px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; line-height: 1.3; cursor: pointer; }
+.ar-rate b { font-size: .95rem; white-space: nowrap; } .ar-after { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; color: var(--muted); white-space: nowrap; }
+/* 很窄的手机：三个按钮改成上下排，左边难度、右边复习时间 */
+@container (max-width: 290px) { .ar-rates { grid-template-columns: 1fr; } .ar-rate { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; text-align: left; } }
+.ar-rate:hover { border-color: var(--ar-c); }
+.ar-rate:active { transform: scale(.98); }
+.ar-rate.on { border-color: var(--ar-c); background: color-mix(in srgb, var(--ar-c) 12%, var(--surface)); }
+.ar-rate.sug { border-color: var(--ai); }
+.ar-rate.sug::after { content: attr(data-sug); position: absolute; top: -9px; right: 6px; padding: 1px 7px; border-radius: 999px; background: var(--ai); color: #fff; font-size: .68rem; font-weight: 700; }
+.ar-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ar-c, var(--muted)); }
+.ar-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ar-chips .chip-btn.on { background: var(--ai); color: #fff; border-color: var(--ai); }
+.ar-state { line-height: 1.7; }
+.ar-banner { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #f5b400 14%, var(--surface)); font-size: .9rem; line-height: 1.6; }
+.ar-banner > p { margin: 0; }
+.ar-steps ol { margin: 6px 0 4px; padding-left: 1.4em; } .ar-steps li { margin: 2px 0; } .ar-steps p { margin: 4px 0 0; }
+.ar-steps .row { margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+/* 标难句（黄色荧光笔）、复习时先遮住翻译、先听不看（arKit） */
+.ar-sent.ar-hard:not(.now):not(.on) { background: color-mix(in srgb, #ffd54a 32%, transparent); }
+.ar-sent.ar-hard { box-shadow: inset 0 -2px #f0b400; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.zh-sent.ar-hard, .en-s.ar-hard { box-shadow: inset 3px 0 #f0b400; border-radius: 6px; }
+.zh-sent.ar-hard { padding-left: 8px; }
+.ar-marking .ar-sent { cursor: cell; }
+.ar-marking .ar-sent:hover { outline: 2px dashed #f0b400; outline-offset: 1px; }
+.ar-cover .zh-sent:not(.peek) .zh-tr, .ar-cover .en-s:not(.peek) .en-s-tr { filter: blur(5px); user-select: none; -webkit-user-select: none; cursor: pointer; }
+.ar-listen { filter: blur(7px); user-select: none; -webkit-user-select: none; cursor: pointer; }
+:root[data-theme="dark"] .ar-sent.ar-hard:not(.now):not(.on) { background: color-mix(in srgb, #ffd54a 18%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ar-sent.ar-hard:not(.now):not(.on) { background: color-mix(in srgb, #ffd54a 18%, transparent); } }
+.ar-list { display: grid; }
+.ar-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.ar-list > .ar-row:last-child { border-bottom: 0; }
+.ar-row:hover b { color: var(--ai); }
+.ar-row-t { display: grid; min-width: 0; } .ar-row-t > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .ar-row .tag.due { background: color-mix(in srgb, #f5b400 24%, transparent); color: inherit; }
+.ar-more > summary { cursor: pointer; padding: 6px 2px; color: var(--ai); }

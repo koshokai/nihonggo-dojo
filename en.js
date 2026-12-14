@@ -140,6 +140,7 @@ function enHome() {
     const dueItems = () => Promise.all(EN_LV.map(l => enFetch(`en-${l}`).then(r => enItems(l, r)).catch(() => []))).then(all => { const ids = new Set(enDue()); return all.flat().filter(x => ids.has(x.id)).slice(0, 50); });
     const tasks = [
       { ic: '復', t: 'Review due words', d: due.length ? `${due.length} word${due.length === 1 ? '' : 's'} ready for review` : 'Nothing to review right now', done: !due.length, go: () => dueItems().then(d => enCards(d, 'Review')) },
+      typeof arTask === 'function' ? arTask('en') : null,   // 复习文章（artrev.js）
       { ic: '新', t: `Learn ${fresh.length || S.newPerDay || 10} new ${lv} words`, d: fresh.length ? fresh.slice(0, 5).map(x => x.w).join(', ') + '…' : 'You finished this level. Try the next one!', done: !fresh.length, go: () => enCards(fresh, `New ${lv} words`) },
       { ic: '測', t: 'Word quiz (10)', d: 'See the word, pick the meaning. Missed words go to review.', go: () => enQuiz(items, `${lv} ${'Quiz'}`) },
       typeof weakTask === 'function' ? weakTask('en') : null   // 专练弱项（weak.js）

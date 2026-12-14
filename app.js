@@ -477,21 +477,33 @@ function speak(text, opts = {}, pre) {
     a.playbackRate = Math.min(1.5, Math.max(0.5, (opts.rate || S.rate) + 0.2));
     let fell = false;
     // 换了下一句（同一个播放器被打断）时不要再用手机朗读读这一句
-    let tries = 0;
-    const fallback = () => {
-      if (fell || seq !== speakSeq) return;
-      if (tries++ < 1) { setTimeout(() => { if (seq === speakSeq && curAudio === a) { a.src = audUrl(file); a.play().catch(fallback); } }, 800); return; }   // 网络抖一下：再试一次
+    // 一次加载失败会同时触发 onerror 和 play() 的失败：按「第几次尝试」只算一次（以前算成两次，网络抖一下就直接跳过这一句，没有重试）
+    let tries = 0, att = 0;
+    const fallback = my => {
+      if (fell || seq !== speakSeq || my !== att) return;
+      att++;
+      if (tries++ < 1) { setTimeout(() => { if (seq === speakSeq && curAudio === a) { const m = ++att; a.src = audUrl(file); a.onerror = () => fallback(m); a.play().catch(() => fallback(m)); } }, 800); return; }   // 网络抖一下：再试一次
       fell = true; curAudio = null; speakTTS(text, opts, 'net');
     };
+    const m0 = ++att;
     a.onended = () => { if (curAudio === a) curAudio = null; if (opts.onend) opts.onend(); };
-    a.onerror = fallback;
+    a.onerror = () => fallback(m0);
     curAudio = a;
-    a.play().catch(fallback);
+    a.play().catch(() => fallback(m0));
     return;
   }
   if (curAudio) { curAudio.pause(); curAudio = null; }
   speakTTS(text, opts, JA_IDX_OK ? undefined : 'net');   // 目录还没加载出来（网络慢）时提示网络，不说「准备中」
 }
+// 连续播放（全文朗读、先只听一遍）时提前下载后面一两句的录音，句子之间不用再等网络（和课文的做法一样：
+// 只取公开的录音；会员录音是临时地址，不提前取）。下载过的录音进 sw.js 的录音缓存，播放时直接从本机取
+const AUD_PRE = new Set();
+function audPrefetch(file) {
+  if (!file || /^https?:/.test(file) || AUD_PRE.has(file) || typeof audUrl !== 'function') return;
+  AUD_PRE.add(file);
+  fetch(audUrl(file)).catch(() => AUD_PRE.delete(file));
+}
+const jaPrefetch = text => text && audPrefetch(HUMAN_JA[text] || KANA_IDX[text] || AUDIO_IDX[text] || (DICT_JA && DICT_JA[text]));
 // 以前没有录音时用手机朗读；现在只放生成的人声（noVoice：不出声，连续播放接着往下走）
 function speakTTS(text, opts = {}, why) { noVoice(opts.onend, why); }
 document.addEventListener('click', e => {
@@ -1509,6 +1521,7 @@ function viewHome() {
     typeof nightTask === 'function' ? nightTask() : null,   // 傍晚以后：睡前复习（conv.js）
     S.level === 'N5' ? { ic: 'あ', t: '假名热身', d: '10 道假名识读题', go: () => go('kana') } : null
   ].filter(Boolean);
+  { const ar = typeof arTask === 'function' && arTask('ja'); if (ar) tasks.splice(1, 0, ar); }   // 复习文章（artrev.js）：方案模式也加
   const tp = h(`<section class="panel today-tasks"><div class="row between"><h2>${usePlan ? tj('今日任务 · 我的方案', '今日のタスク・マイプラン') : '今日任务'}</h2>${usePlan ? `<a class="small" href="#plan">${tj('调整方案', 'プランを調整')}</a>` : `<span class="small muted">目标级别 ${S.level}</span>`}</div>${typeof planHead === 'function' ? planHead() : ''}<div class="tasks"></div></section>`);
   tasks.forEach(t => {
     const el = h(`<div class="task ${t.done ? 'done' : ''}"><span class="task-ic" lang="ja">${t.done ? '✓' : t.ic}</span><div class="task-t"><b>${esc(t.t)}</b><div class="small muted">${esc(t.d)}</div></div>${t.done ? '' : '<button class="btn pri" type="button">开始</button>'}</div>`);

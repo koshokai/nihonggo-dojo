@@ -37,7 +37,7 @@ function enTTS(text, spk, end) { noVoice(end); }
 // 播一个录音文件；失败时 fail()（只调用一次）
 function enPlayFile(file, end, fail) {
   const el = langPlayer();
-  let over = false; const once = f => () => { if (!over) { over = true; el.onended = el.onerror = null; f(); } };
+  let over = false; const once = f => e => { if (!over) { over = true; el.onended = el.onerror = null; f(e); } };
   el.onended = once(end); el.onerror = once(fail);
   el.src = audUrl(file); el.defaultPlaybackRate = el.playbackRate = enRate();
   el.play().catch(once(fail));
@@ -62,7 +62,14 @@ function enSeq(segs, opts = {}) {
     const next = () => { if (tok !== enSeqTok) return; i++; setTimeout(step, (it.pause == null ? .45 : it.pause) * 1000); };
     const tts = () => { if (tok === enSeqTok) enTTS(it.t, it.spk, next); };
     const f = S.voiceSrc !== 'tts' && idx[it.t];
-    if (f) enPlayFile(f, next, tts);
+    // 下一句提前下载（句子之间不等网络）
+    const nx = S.voiceSrc !== 'tts' && segs[i + 1] && idx[segs[i + 1].t]; if (nx && typeof audPrefetch === 'function') audPrefetch(nx);
+    // 加载失败（网络抖一下）：隔一会儿重试一次，还不行提示网络、接着下一句；iPhone 不让自动播放或被别的录音接手时停下
+    const retry = e => {
+      if (tok !== enSeqTok || (e && (e.name === 'NotAllowedError' || e.name === 'AbortError'))) return;
+      setTimeout(() => { if (tok === enSeqTok) enPlayFile(f, next, e2 => { if (tok === enSeqTok && !(e2 && (e2.name === 'NotAllowedError' || e2.name === 'AbortError'))) noVoice(next, 'net'); }); }, 800);
+    };
+    if (f) enPlayFile(f, next, retry);
     // 会员内容的录音在私有存储里：取临时地址再放
     else if (S.voiceSrc !== 'tts' && typeof memberTextAudio === 'function' && isMember('en')) (langUnlock(), memberTextAudio('en', it.t)).then(u => { if (tok !== enSeqTok) return; if (u) enPlayFile(u, next, tts); else tts(); }, tts);
     else tts();
@@ -168,6 +175,7 @@ function enReadPage(arg) {
       <p class="small muted">Read, then answer 3 questions.</p>
       <div class="read-grid">${list.map(a => `<a class="read-card has-vip" href="#en/read/${a.id}">${a.vip ? vipTag() : ''}<div class="rc-img">${enArtImg(a)}</div><div class="rc-body"><b lang="en">${esc(a.title)}</b><span class="small muted">${esc(enNat(a.title_zh, a.title_ja))}</span><span class="small">${(EN_CAT[a.cat] || ['📖'])[0]} ${esc(enCatName(a.cat))}${a.id in S.enRead ? ` · <span class="tag done">${S.enRead[a.id]}/3</span>` : ''}</span></div></a>`).join('')}</div>${enMore(locked, 'r')}`;
     p.prepend(enLangBar());
+    const arp = typeof arPanel === 'function' && arPanel('en'); if (arp) p.before(arp);   // 复习中的文章（artrev.js）
   }).catch(() => { if (p.isConnected) p.innerHTML = `<h2>${'Reading'}</h2>${enLoadFail()}`; });
 }
 function enArticle(id) {
@@ -185,7 +193,7 @@ function enArticle(id) {
     let k = 0;
     p.innerHTML = `<div class="row between"><a class="small" href="#en/read/${lv}">← ${'All stories'}</a><span class="tag">${lv} · ${(EN_CAT[a.cat] || ['📖'])[0]} ${esc(enCatName(a.cat))}</span></div>
       ${a.ph ? `<figure class="en-fig">${enArtImg(a)}<figcaption class="ph-credit small muted">Photo: ${esc(a.ph[1])} · ${esc(a.ph[2])} · <a href="${esc(a.ph[3])}" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>` : ''}
-      <h2 lang="en" class="en-title">${esc(a.title)}</h2>${enTr(a.title_zh, a.title_ja, 'muted')}
+      <h2 lang="en" class="en-title">${esc(a.title)}</h2>${enTr(a.title_zh, a.title_ja, 'muted')}${typeof arBanner === 'function' ? arBanner('en', a.id) : ''}
       <div class="row"><button class="btn pri" type="button" data-all>▶ ${'Listen to all'}</button><button class="btn" type="button" data-tr>${showTr ? 'Hide translation' : 'Show translation'}</button><label class="switch"><input type="checkbox" data-loop${S.readLoop ? ' checked' : ''}> 🔁 ${'Loop'}</label></div>
       <p class="small muted" data-tip="enread">${'Tap a sentence to hear it and see its translation.'} ${enNat('打开「Loop」后，全文读完会从头再读；点一句话会反复读这一句，再点一次停止。', '「Loop」をオンにすると、全文を最後まで読んだら最初から繰り返します。1文をタップするとその文を繰り返し、もう一度タップで止まります。')}</p>
       <div class="en-art ${showTr ? '' : 'no-tr'}">${a.p.map(par => `<div class="en-par">${par.map(([e, z, j]) => `<div class="en-s" data-s="${k++}"><span lang="en">${enTap(e)}</span><div class="en-s-tr">${enTr(z, j)}</div></div>`).join('')}</div>`).join('')}</div>
@@ -194,12 +202,13 @@ function enArticle(id) {
       <h3>${'Questions'}</h3>
       <div data-qs></div>`;
     p.prepend(enLangBar());
+    if (typeof arCard === 'function') p.append(arCard('en', a.id, { t: a.title, s: enNat(a.title_zh, a.title_ja), L: lv, h: `#en/read/${a.id}` }));   // 读完自评、排复习（artrev.js）
     const art = p.querySelector('.en-art'), sEls = [...p.querySelectorAll('.en-s')];
     const mark = i => sEls.forEach((el, j) => el.classList.toggle('on', j === i));
     const allBtn = p.querySelector('[data-all]'), loopEl = p.querySelector('[data-loop]');
-    let playing = false, repI = -1, run = 0;
+    let playing = false, repI = -1, run = 0, onceEnd = null;   // onceEnd：「先只听一遍」只读一遍（不管 Loop），读完叫它
     loopEl.onchange = () => { S.readLoop = loopEl.checked; save(); if (!loopEl.checked) repI = -1; };
-    const stopAll = () => { run++; enStop(); mark(-1); repI = -1; playing = false; allBtn.textContent = `▶ ${'Listen to all'}`; };
+    const stopAll = () => { run++; enStop(); mark(-1); repI = -1; playing = false; onceEnd = null; allBtn.textContent = `▶ ${'Listen to all'}`; };
     // 循环播放打开时：点一句反复读这一句，再点一次停止
     sEls.forEach((el, i) => { el.onclick = e => {
       if (e.target.closest('a,button')) return;
@@ -210,12 +219,15 @@ function enArticle(id) {
       one();
     }; });
     const playAll = r => enSeq(sents.map(s => ({ t: s[0], pause: .5 })), { onItem: i => { mark(i); if (i >= 0 && sEls[i]) sEls[i].scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' }); },
-      onEnd: () => { if (r !== run) return; if (loopEl.checked && allBtn.isConnected) return setTimeout(() => { if (r === run && playing) playAll(r); }, 1200); playing = false; if (allBtn.isConnected) allBtn.textContent = `▶ ${'Listen to all'}`; } });
+      onEnd: () => { if (r !== run) return; if (onceEnd) { const f = onceEnd; stopAll(); return f(); } if (loopEl.checked && allBtn.isConnected) return setTimeout(() => { if (r === run && playing) playAll(r); }, 1200); playing = false; if (allBtn.isConnected) allBtn.textContent = `▶ ${'Listen to all'}`; } });
     allBtn.onclick = () => {
       if (playing) return stopAll();
       stopAll(); playing = true; allBtn.textContent = `■ ${'Stop'}`;
       playAll(run);
     };
+    // 标难句、复习那天先听再看、翻译先遮住（artrev.js）
+    if (typeof arKit === 'function') arKit({ tr: 'en', id: a.id, meta: { t: a.title, s: enNat(a.title_zh, a.title_ja), L: lv, h: `#en/read/${a.id}` }, root: p, text: art, sents: sEls, tools: allBtn.parentElement, cover: '.en-s-tr', peekSent: true,
+      listen: done => { stopAll(); playing = true; onceEnd = done; allBtn.textContent = `■ ${'Stop'}`; playAll(run); } });
     p.querySelector('[data-tr]').onclick = e => { S.enRT = !(S.enRT !== false); save(); art.classList.toggle('no-tr', !S.enRT); e.target.textContent = S.enRT ? 'Hide translation' : 'Show translation'; };
     // 理解题：选项打乱；3 题都答完记成绩，第一次读完加经验
     const box = p.querySelector('[data-qs]'), picks = [];
@@ -232,6 +244,7 @@ function enArticle(id) {
           const score = picks.filter(Boolean).length, first = !(a.id in S.enRead);
           S.enRead[a.id] = Math.max(score, S.enRead[a.id] || 0); if (typeof actLog === 'function') actLog('r', 'en');
           if (!enDay().r) S.enDay.r = 1;
+          if (typeof arSuggest === 'function') arSuggest(p, score, a.q.length);
           if (first) addXP(10 + score * 5); else save();
           const nx = list.slice(list.indexOf(a) + 1).find(x => !x.lock);
           box.append(h(`<div class="feedback ${score === 3 ? 'ok' : 'no'}">${neko(score >= 2 ? 'happy' : 'think', 'mini')}<div class="fb-t"><b>${`${score} / 3 correct`}${first ? ` · +${10 + score * 5} XP` : ''}</b>

@@ -5,6 +5,7 @@
    - 按「离上次学习隔了几天」决定说什么：第 1 天连续天数 / 第 2 天今日一句 / 第 3 天召回 / 第 4–6 天今日一句 / 第 7、14、21 天好久不见，之后不再打扰
    - 内容：连续天数、那天会到期的复习卡片数、学习路线还差多少、那天的「今日一句」（三种语言都是按日期取的，所以能提前排）
    - 学习方案里的休息日不提醒（plan.js 的 planRest）
+   - 文章复习（artrev.js）：有文章正好在那天到期，那天的提醒就说这篇文章（点开直接到文章）；之前到期还没复习的，在正文里带一句
    - 提醒用的语言跟着用户：学日语 → 中文；学中文（日本用户）→ 日语；学英语 → 按母语
    每次打开 App、学完、回到 App 时重新排，所以只要用户还在用，提醒总是按最新情况来。 */
 const RMD_DAYS = 7, RMD_BACK = [7, 14, 21];
@@ -52,6 +53,8 @@ async function remindPlan(hour, now = new Date(), withTip = true) {
     const dy = rmdDaily(list, tr, at), due = rmdDue(tr, at);
     const tip = dy ? rmdT(`今日一句：${dy.t}`, `今日のひとこと：${dy.t}`) : '';
     const dueTxt = due ? rmdT(`${due} 张卡片等你复习`, `復習カード ${due} 枚`) : '';
+    const ad = typeof arDueOn === 'function' ? arDueOn(tr, at) : [], fresh = ad.find(x => rmdDayDiff(x.d, at) === 0);
+    const artTxt = ad.length ? rmdT(`${ad.length} 篇文章该复习了`, `読み返す文章 ${ad.length} 本`) : '';
     const route = left ? rmdT(`学习路线还差 ${left}%`, `ロードマップあと ${left}%`) : '';
     const join = (...a) => a.filter(Boolean).join(rmdT('　', '　'));
     let m = null;
@@ -69,6 +72,9 @@ async function remindPlan(hour, now = new Date(), withTip = true) {
     } else if (RMD_BACK.includes(gap)) {
       m = { title: rmdT('好久不见', 'お久しぶりです'), body: rmdT(`${gap} 天没见啦，进度都还在。今天从 5 个新词重新开始吧。`, `${gap}日ぶりです。記録はそのまま。今日は単語5つから再開しよう。`) };
     }
+    // 那天正好到期的文章：换成这篇文章的提醒（没开始学、太久没来的不换）
+    if (fresh && gap != null && gap <= 6) m = { title: rmdT(`今天复习：${fresh.t}`, `今日の読み返し：${fresh.t}`), body: join(rmdT(`上次觉得「${arRateName(fresh.r)}」，再读一遍试试`, `前回は「${arRateName(fresh.r)}」。もう一度読んでみよう`), ad.length > 1 ? rmdT(`还有 ${ad.length - 1} 篇`, `ほかに ${ad.length - 1} 本`) : '', dueTxt), url: fresh.h };
+    else if (m && artTxt && gap != null && gap <= 6) m.body = join(artTxt, m.body);
     if (m) out.push({ at, url: tr === 'ja' ? '#home' : '#' + tr, ...m });
     if (out.length >= RMD_DAYS + 2) break;
   }

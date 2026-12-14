@@ -202,7 +202,8 @@ function viewRead(id) {
   const page = () => { list.slice(shown, shown + 20).forEach(card); shown += 20; more.hidden = shown >= list.length; };
   more.querySelector('button').onclick = page;
   page();
-  main.append(p, grid, more);
+  const arp = typeof arPanel === 'function' && arPanel('ja');   // 复习中的文章（artrev.js）
+  main.append(p, ...(arp ? [arp] : []), grid, more);
   p.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => { readFilter.L = b.dataset.lv; render(); }; });
   p.querySelector('[data-cat]').onchange = e => { readFilter.cat = e.target.value; render(); };
 }
@@ -219,7 +220,7 @@ function readArticle(a) {
     <div class="ra-hero">${artImg(a, true)}</div>${photoCredit(a)}
     <div class="row between"><a class="an-back" href="#read">← 返回阅读</a><span class="row"><span class="tag lv">${a.L}</span><span class="tag">${READ_CATS[a.cat] || ''} ${esc(catName(a.cat))}</span>${done ? '<span class="tag done">已读</span>' : ''}</span></div>
     <h2 class="ra-title furi" lang="ja">${jr(a.title)}</h2>
-    <div class="muted">${esc(a.zh)}</div>
+    <div class="muted">${esc(a.zh)}</div>${typeof arBanner === 'function' ? arBanner('ja', a.id) : ''}
     <div class="ra-tools">
       <button class="btn pri" type="button" data-play>${SPEAK_SVG}<span>全文朗读</span></button>
       <label class="switch"><input type="checkbox" data-kana> 假名</label>
@@ -236,6 +237,7 @@ function readArticle(a) {
     <div class="ra-quiz"></div>
   </article>`);
   main.append(p);
+  if (typeof arCard === 'function') p.append(arCard('ja', a.id, { t: a.title, s: a.zh, L: a.L, h: `#read/${a.id}` }));   // 读完自评、排复习（artrev.js）
   bindWords(p, a);
   restoreReadPos();
   const nodes = [...p.querySelectorAll('.ra-s')];
@@ -257,18 +259,23 @@ function readArticle(a) {
     n.onclick = go; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
   });
   // 全文朗读：一句一句接着读，当前句高亮；打开循环播放时读完从头再来
-  let playing = false, repTok = 0, repI = -1;
+  let playing = false, repTok = 0, repI = -1, onceEnd = null;   // onceEnd：「先只听一遍」只读一遍（不管循环播放），读完叫它
   const loopOn = () => p.querySelector('[data-loop]').checked;
   p.querySelector('[data-loop]').onchange = e => { S.readLoop = e.target.checked; save(); if (!e.target.checked) { repI = -1; } };
   const playBtn = p.querySelector('[data-play]');
-  const stopPlay = () => { playing = false; repTok++; repI = -1; playBtn.querySelector('span').textContent = '全文朗读'; stopSpeech(); mark(-1); };
+  const stopPlay = () => { playing = false; onceEnd = null; repTok++; repI = -1; playBtn.querySelector('span').textContent = '全文朗读'; stopSpeech(); mark(-1); };
   const playFrom = i => {
+    if (playing && i >= sents.length && onceEnd) { const f = onceEnd; stopPlay(); return f(); }
     if (playing && i >= sents.length && loopOn() && document.body.contains(p)) { const t = repTok; return setTimeout(() => playing && t === repTok && playFrom(0), 1200); }
     if (!playing || i >= sents.length || !document.body.contains(p)) return stopPlay();
     mark(i); nodes[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (typeof jaPrefetch === 'function') { jaPrefetch((sents[i + 1] || [])[1]); jaPrefetch((sents[i + 2] || [])[1]); }   // 后面两句提前下载，句子之间不停顿
     speak(sents[i][1], { onend: () => setTimeout(() => playFrom(i + 1), 250) });
   };
   playBtn.onclick = () => { if (playing) return stopPlay(); stopPlay(); playing = true; playBtn.querySelector('span').textContent = '停止'; playFrom(0); };
+  // 标难句、复习那天先听再看（artrev.js）
+  if (typeof arKit === 'function') arKit({ tr: 'ja', id: a.id, meta: { t: a.title, s: a.zh, L: a.L, h: `#read/${a.id}` }, root: p, text: textBox, sents: nodes, tools: p.querySelector('.ra-tools'),
+    listen: done => { stopPlay(); playing = true; onceEnd = done; playBtn.querySelector('span').textContent = '停止'; playFrom(0); } });
   p.querySelector('[data-addall]').onclick = e => {
     let n = 0;
     p.querySelectorAll('[data-add]').forEach(b => { const id = b.dataset.add; if (!S.srs[id]) { S.srs[id] = { i: 0, e: 2.5, r: 0, due: Date.now() }; n++; } b.textContent = '已在单词卡'; });
@@ -304,6 +311,7 @@ function readArticle(a) {
     const xp = first ? 15 + right * 5 : right * 2;
     addXP(xp); save();
     if (right === a.q.length) celebrate();
+    if (typeof arSuggest === 'function') arSuggest(p, right, a.q.length);
     const next = readList().filter(x => x.L === a.L && !x.lock && !S.read[x.id] && x.id !== a.id)[0] || readList().find(x => !x.lock && !S.read[x.id] && x.id !== a.id);
     qbox.append(h(`<div class="ra-done"><b>${right === a.q.length ? '全对！' : `答对 ${right}/${a.q.length}`}</b> 获得 ${xp} 经验${first ? '（首次读完）' : ''}。
       <div class="row">${next ? `<a class="btn pri" href="#read/${next.id}">下一篇：<span lang="ja">${esc(next.title)}</span></a>` : ''}<a class="btn" href="#read">回到列表</a></div></div>`));
