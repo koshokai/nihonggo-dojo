@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-top.xml</loc></sitemap>
-<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-w.xml</loc></sitemap>
-<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-g.xml</loc></sitemap>
-<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-e.xml</loc></sitemap>
-<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-ej.xml</loc></sitemap>
-<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-z.xml</loc></sitemap>
-<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-d.xml</loc></sitemap>
-<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-jp.xml</loc></sitemap>
-<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-cn.xml</loc></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-w.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-g.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-e.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-ej.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-z.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-d.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-jp.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-cn.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-r.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
+<sitemap><loc>https://koshokai.github.io/nihonggo-dojo/sitemap-zr.xml</loc><lastmod>2026-12-14</lastmod></sitemap>
 </sitemapindex>

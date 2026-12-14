@@ -3,7 +3,7 @@
 // 发音 MP3：先用缓存（离线也能听），同时在后台向网络确认一次，录音重录过（同名文件内容变了）就更新缓存，下次播放就是新录音。
 // AUDIO 换名字（audio-v3）：清掉以前缓存的全部录音（有些录音重录时没换文件名，听过的人一直是旧录音）。
 // 账号、同步等跨域请求（Supabase、jsDelivr）不经过缓存。
-const VERSION = 'v414';
+const VERSION = 'v415';
 const SHELL = `shell-${VERSION}`, AUDIO = 'audio-v3', DATA = 'data-v1';   // DATA：用到时才下载的数据（单词例句、词典、中文英语内容等），更新版本时不清掉，离线也能接着用
 const CORE = ['./', 'index.html', 'style.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'icon.svg',
   'boot.js', 'lazyja.js', 'i18n.js', 'mascot.js', 'fx.js', 'japlus.js', 'furi-map.js', 'kanapad.js', 'swipe.js', 'conv.js', 'pitch.js', 'tour.js', 'zh.js', 'zh-biz.js', 'practice2.js', 'week2.js', 'vocab.js', 'verbinfo.js', 'wordinfo.js', 'kanji.js', 'kanji-zh.js', 'grammar.js', 'data.js', 'daily.js', 'jlpt.js', 'game.js', 'dict.js', 'wordbuild.js', 'buzz.js', 'names.js', 'news.js', 'lessons.js', 'reading.js',
@@ -53,12 +53,16 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  // 页面跳转：离线时回到首页
-  // 只有首页本身存成 index.html（打开 admin.html、promo.html 时不能把它们存成首页）
-  const nav = req.mode === 'navigate', key = nav ? 'index.html' : req, isIndex = /\/(index\.html)?$/.test(url.pathname);
+  // 页面跳转：只有首页（单页应用）离线、网络太慢时用缓存的 index.html；隐私政策、使用条款用它们自己的缓存。
+  // 别的页面（搜索引擎用的单词、语法、文章静态页，admin.html、promo.html 等）不经过这里，直接走网络：
+  // 以前所有跳转都拿首页顶替，网络慢时静态页会变成首页，w/index.html 这类目录页还会被当成首页存进缓存
+  const nav = req.mode === 'navigate', scope = new URL(self.registration.scope).pathname;
+  const isIndex = url.pathname === scope || url.pathname === scope + 'index.html';
+  if (nav && !isIndex && !CORE_PATHS.has(url.pathname)) return;
+  const key = nav && isIndex ? 'index.html' : req;
   const bucket = nav || CORE_PATHS.has(url.pathname) ? SHELL : DATA;
   e.respondWith(caches.open(bucket).then(async c => {
-    const fromNet = fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok && (!nav || isIndex)) c.put(key, res.clone()); return res; });
+    const fromNet = fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok && !res.redirected) c.put(key, res.clone()); return res; });
     const timeout = new Promise(r => setTimeout(r, 3000));
     try {
       const res = await Promise.race([fromNet, timeout]);
