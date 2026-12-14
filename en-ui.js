@@ -798,7 +798,8 @@ const EN_UI_FORCE = {
   };
   for (const k in ADD) if (!Object.prototype.hasOwnProperty.call(EN_UI, k)) EN_UI[k] = ADD[k];
   EN_UI_PAT.unshift(
-    ['背单词 · {lv}', 'Study cards · {lv}'], ['{lv} 新单词', 'New {lv} words'], ['{lv} 语法卡', '{lv} grammar cards'], ['剩余 {n}', '{n} left'], ['残り {n}', '{n} left'],
+    // 「学习 {lv} 新单词」要排在「{lv} 新单词」前面：不然「学习 N5」会被当成级别，翻成「New 学习 N5 words」
+    ['背单词 · {lv}', 'Study cards · {lv}'], ['学习 {lv} 新单词', 'Learn new {lv} words'], ['{lv} 新单词', 'New {lv} words'], ['{lv} 语法卡', '{lv} grammar cards'], ['剩余 {n}', '{n} left'], ['残り {n}', '{n} left'],
     ['单词测验 · {lv}', 'Word quiz · {lv}'], ['汉字测验 · {lv}', 'Kanji quiz · {lv}'], ['语法练习 · {lv}', 'Grammar practice · {lv}'], ['{lv} 变形练习', '{lv} conjugation practice'],
     ['😈 选择正确的读音 · {x}', '😈 Choose the correct reading · {x}'],
     ['最高纪录：{a} / {b}。这里的读音专挑促音、浊音、长音、惯用读法这些最容易看走眼的地方。', 'Best: {a} / {b}. These readings target the easiest things to misread: small っ, voiced sounds, long vowels and irregular readings.'],
