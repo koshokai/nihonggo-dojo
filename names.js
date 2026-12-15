@@ -90,7 +90,7 @@ function nmItem(cat, full, id) {
     ${nmImg(it, 'big')}${cred}
     <div class="nm-head"><h2 class="jp furi nm-w" lang="ja">${typeof jrWord === 'function' ? jrWord(it.w, it.r) : esc(it.w)}</h2>${speakBtn(it.r)}</div>
     <p class="small muted nm-r" lang="ja">${esc(it.r)}</p>
-    <p class="wb-mean">${esc(it.zh)}<span class="small muted"> · ${esc(it.en)}</span></p>
+    <p class="wb-mean">${uiEn() ? esc(it.en) : `${esc(it.zh)}<span class="small muted"> · ${esc(it.en)}</span>`}</p>
     ${body}${nav}</section>`);
 }
 
