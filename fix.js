@@ -1,4 +1,4 @@
-// 改错练习（間違い探し / Spot the Mistake）：助词、动词、形容词、句型、敬语、中文思维陷阱，N5–N4。
+// 改错练习（間違い探し / Spot the Mistake）：助词、动词、形容词、句型、敬语、中文思维陷阱等，N5–N3。
 // - 公开目录 lang/ja-fix.json：分类、每道题的编号/分类/级别；每类前几道免费题带全部内容
 //   （其余题目是会员内容：私有仓库 → Supabase member_content「ja-fix.json」，memberData 取；tools/build_fix.py 生成）。
 // - 一道题：判断对错 →（错句）错在哪、怎么改 /（对句）为什么这样用 → 为什么 → 讲解（正确句、翻译、规则、对比句）。
@@ -45,13 +45,13 @@ function fxHome(cat, full) {
     <div class="eyebrow">${tje('专题', '特集', 'Topic')}</div>
     <h2 class="nm-title">${fxT()}<small>${tje('这句话哪里不对？助词、动词、形容词为什么这样用', 'この文、どこが違う？ 助詞・動詞・形容詞の「なぜ」', 'What\'s wrong with this sentence? The "why" behind particles, verbs and adjectives')}</small></h2>
     <div class="fx-demo" lang="ja">図書館<s>に</s><b>で</b>勉強します。</div>
-    <p class="small">${tje(`每道题三步：先判断对错，再找出错在哪、怎么改（对的句子就问为什么这样用），最后选出原因，看讲解和对比句。一共 ${all.length} 道，N5–N4；每类前 ${cat.free} 道免费，其余是会员内容。`,
-      '', `Three steps per question: decide if it's right, find and fix the mistake (or say why it's right), then pick the reason and read the explanation. ${all.length} questions, N5–N4. The first ${cat.free} in each group are free; the rest are for members.`)}</p>
+    <p class="small">${tje(`每道题三步：先判断对错，再找出错在哪、怎么改（对的句子就问为什么这样用），最后选出原因，看讲解和对比句。一共 ${all.length} 道，N5–N3；每类前 ${cat.free} 道免费，其余是会员内容。`,
+      '', `Three steps per question: decide if it's right, find and fix the mistake (or say why it's right), then pick the reason and read the explanation. ${all.length} questions, N5–N3. The first ${cat.free} in each group are free; the rest are for members.`)}</p>
     <div class="row between wb-prog"><span class="small muted">${tje(`全对 ${done} / ${all.length}`, `${done} / ${all.length}`, `${done} / ${all.length} mastered`)}</span><div class="bar"><i style="width:${Math.round(done / all.length * 100)}%"></i></div></div>
     <div class="row"><a class="btn pri" href="#fix/d">${day ? tje(`今天的 5 题：${day.n} / 5 ✓`, `今日の5問：${day.n} / 5 ✓`, `Today's 5: ${day.n} / 5 ✓`) : tje('每日 5 题', '今日の5問', 'Daily 5')}</a>
       <a class="btn" href="#fix/q">${tje('混合练习', 'ミックス練習', 'Mixed practice')}</a>
       ${wrong ? `<a class="btn" href="#fix/w">${tje(`错题复习 ${wrong}`, `間違えた問題 ${wrong}`, `Review mistakes (${wrong})`)}</a>` : ''}</div>
-    <div class="row fx-lv" role="group" aria-label="${tje('级别', 'レベル', 'Level')}">${[['', tje('全部', 'すべて', 'All')], ['N5', 'N5'], ['N4', 'N4']].map(([v, t]) => `<button type="button" class="chip ${(S.fixLv || '') === v ? 'on' : ''}" data-lv="${v}">${t}</button>`).join('')}</div>
+    <div class="row fx-lv" role="group" aria-label="${tje('级别', 'レベル', 'Level')}">${[['', tje('全部', 'すべて', 'All')], ['N5', 'N5'], ['N4', 'N4'], ['N3', 'N3']].map(([v, t]) => `<button type="button" class="chip ${(S.fixLv || '') === v ? 'on' : ''}" data-lv="${v}">${t}</button>`).join('')}</div>
     ${mem ? '' : `<p class="small muted">🔒 ${tje('会员可以做全部题目，错题自动进复习。', 'メンバーは全問題を練習できます。', 'Members get every question, with automatic review of mistakes.')} <a href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')} ›</a></p>`}
   </section>`));
   f.append(h(`<section class="panel"><div class="fx-secs">${cat.secs.map(s => {
