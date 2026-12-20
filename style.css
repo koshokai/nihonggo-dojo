@@ -2386,6 +2386,7 @@ button.vtag:hover .vtag-q { opacity: 1; }
 .nm-secs { display: grid; gap: 10px; }
 .nm-sec { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; text-decoration: none; color: inherit; padding: 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
 .nm-sec:hover { border-color: var(--ai); } .nm-sec-t { display: grid; gap: 2px; } .nm-sec-t b { font-size: 1.1rem; }
+.nm-groups { display: flex; flex-wrap: wrap; gap: 8px; } .nm-groups .chip { border: 0; cursor: pointer; font: inherit; font-size: .95rem; padding: 8px 14px; } .panel h3.nm-group-h { margin: 0 0 10px; font-size: 1.15rem; } .nm-group-h small { color: var(--muted); font-weight: 600; }
 .panel h2.nm-sec-h { margin: 4px 0 0; } .nm-sec-h small { font-size: .9rem; color: var(--muted); font-weight: 600; }
 .nm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .nm-card { position: relative; display: grid; gap: 2px; padding: 6px 6px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: inherit; align-content: start; }

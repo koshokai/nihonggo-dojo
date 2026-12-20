@@ -41,15 +41,25 @@ function nmHome(cat) {
     <div class="eyebrow">${tje('专题', '特集', 'Topic')}</div>
     <h2 class="nm-title">${nmT()}<small>${tje('这个日语叫什么？见过却叫不出名字的东西', 'これ、なんて言う？見たことはあるけど名前が出てこないもの', 'What\'s it called? Things you see but cannot name in Japanese')}</small></h2>
     <div class="nm-demo" aria-hidden="true"><span>🦪</span><i>→</i><b lang="ja">焼き牡蠣</b><span>⛩️</span><i>→</i><b lang="ja">鳥居</b><span>⛰️</span><i>→</i><b lang="ja">築山</b></div>
-    <p class="small">${tje(`厨房、庙会小吃、神社寺庙、旅馆温泉、日本庭园、景点、便利店、车站、超市、外食点餐、医院药店、身体不适、市役所和银行、邮局快递、租房住房、垃圾分类、防灾、天气、美容院、学校，还有过年和春夏秋冬，一共 ${items.length} 个词，都有录音，大多配了照片；讲解和例句每类前 6 个免费，其余是会员内容。`,
-      '', `${items.length} words for kitchens, street food, shrines, ryokan, gardens, sightseeing, convenience stores, stations, supermarkets, eating out, clinics, symptoms, city hall and banks, post and deliveries, renting a home, garbage sorting, disasters, weather, hair salons and school, plus New Year and the four seasons, all with audio and most with a photo. Notes and examples are free for the first 6 in each group; the rest are for members.`)}</p>
+    <p class="small">${tje(`生活、计算机、运动、社交、日本文化和四季 5 大类，${cat.secs.length} 个分类，一共 ${items.length} 个词，都有录音，大多配了照片；标着 VIP 的分类全部是会员内容，其他分类的讲解和例句前 6 个免费。`,
+      '', `${items.length} words in ${cat.secs.length} topics across daily life, computers, sports, social life, and culture and seasons, all with audio and most with a photo. Topics marked VIP are for members; in the others, notes and examples are free for the first 6.`)}</p>
     <div class="row between wb-prog"><span class="small muted">${tje(`已看 ${done} / ${items.length}`, `${done} / ${items.length}`, `${done} / ${items.length} seen`)}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
     <div class="row"><a class="btn pri" href="#nm/q">${tje('看图猜词', '写真でクイズ', 'Picture quiz')}</a></div>
   </section>`));
-  f.append(h(`<section class="panel"><div class="nm-secs">${cat.secs.map(s => {
-    const its = items.filter(it => it.sec === s.id), n = its.filter(it => st[it.id]).length, cover = its.find(it => it.im) || its[0];
-    return `<a class="nm-sec" href="#nm/s/${s.id}">${nmImg(cover, 'sm')}<span class="nm-sec-t"><b>${s.ic} ${esc(nmL(s))}</b><span class="small muted">${esc(uiEn() ? s.sub_en : s.sub_zh)}</span><span class="small muted">${n} / ${its.length}</span></span></a>`;
-  }).join('')}</div></section>`));
+  // 大分类（生活、计算机、运动、社交、日本文化）：顶上一排按钮跳到那一组，下面一组一组列分类
+  const groups = cat.groups || [{ id: '', zh: '', en: '', ic: '' }], mem = nmMember();
+  if (groups.length > 1) f.append(h(`<section class="panel"><div class="nm-groups">${groups.map(g => `<button type="button" class="chip" data-g="${g.id}">${g.ic} ${esc(nmL(g))}</button>`).join('')}</div></section>`));
+  for (const g of groups) {
+    const secs = cat.secs.filter(s => !g.id || s.g === g.id);
+    if (!secs.length) continue;
+    f.append(h(`<section class="panel" id="nm-g-${g.id}">${g.id ? `<h3 class="nm-group-h">${g.ic} ${esc(nmL(g))} <small>${secs.length}</small></h3>` : ''}<div class="nm-secs">${secs.map(s => {
+      const its = items.filter(it => it.sec === s.id), n = its.filter(it => st[it.id]).length, cover = its.find(it => it.im) || its[0];
+      if (!cover) return '';
+      const vip = !its.some(it => it.free) && typeof vipTag === 'function' ? ' ' + vipTag('inl') : '';   // 整类都是会员内容
+      return `<a class="nm-sec" href="#nm/s/${s.id}">${nmImg(cover, 'sm')}<span class="nm-sec-t"><b>${s.ic} ${esc(nmL(s))}${vip}</b><span class="small muted">${esc(uiEn() ? s.sub_en : s.sub_zh)}</span><span class="small muted">${n} / ${its.length}</span></span></a>`;
+    }).join('')}</div></section>`));
+  }
+  f.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { const el = document.getElementById('nm-g-' + b.dataset.g); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   return f;
 }
 
