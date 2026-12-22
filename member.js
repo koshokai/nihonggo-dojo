@@ -146,18 +146,27 @@ function memberData(track, path) {
   const gen = memberGen, still = () => gen === memberGen && isMember(track);
   // 刚打开网站时登录状态还在恢复（sbUser 还是空的）：等它恢复好再取，不当成离线
   // （以前这时直接用设备里存的旧版本，设备里没有就退回公开版 —— 会员一打开就复习，当前级别的例句是空的）
-  const net = () => typeof cloudClient !== 'function' ? Promise.reject(new Error('offline'))
+  const net = cols => typeof cloudClient !== 'function' ? Promise.reject(new Error('offline'))
     : cloudClient().then(c => (typeof sbUser !== 'undefined' && sbUser ? Promise.resolve(true) : c.auth.getSession().then(({ data }) => !!(data && data.session)))
-      .then(ok => { if (!ok) throw new Error('offline'); return c.from('member_content').select('data').eq('track', track).eq('kind', 'file').eq('id', path).maybeSingle(); }));
+      .then(ok => { if (!ok) throw new Error('offline'); return c.from('member_content').select(cols).eq('track', track).eq('kind', 'file').eq('id', path).maybeSingle(); }));
   let p = null;
   // 设备里存的还新（每日新闻 30 分钟，其他 12 小时）就直接用，不再向服务器要一遍：
   // 这些文件大的有几 MB，以前每次打开网站都重新下载，Supabase 免费方案每月 5 GB 的流出流量很快用完
   const ttl = /news/.test(path) ? 30 * 60e3 : 12 * 3600e3;
   const fresh = memberIdbGet(key + '#t').then(t => t && Date.now() - t < ttl && Date.now() >= t ? memberIdbGet(key) : null).catch(() => null);
-  p = fresh.then(have => have || net().then(({ data, error }) => {
+  // 过了时间也先只问一句「改过没有」（updated_at，几十个字节）：没改过就接着用设备里的，改过才整份下载。
+  // 每 7 天不管改没改都整份下载一次，以防哪次更新忘了写 updated_at
+  const same = () => Promise.all([memberIdbGet(key + '#v'), memberIdbGet(key + '#f')]).then(([v, f]) => {
+    if (!v || !f || Date.now() < f || Date.now() - f > 7 * 864e5) return null;
+    return net('updated_at').then(({ data, error }) => {
+      if (error) throw error;
+      return data && data.updated_at === v ? memberIdbGet(key) : null;
+    }).then(have => { if (have && still()) memberIdbPut(key + '#t', Date.now()); return have; });
+  });
+  p = fresh.then(have => have || same()).then(have => have || net('data, updated_at').then(({ data, error }) => {
     if (error) throw error;
     if (!data) return null;
-    if (still()) { memberIdbPut(key, data.data); memberIdbPut(key + '#t', Date.now()); }
+    if (still()) { const now = Date.now(); memberIdbPut(key, data.data); memberIdbPut(key + '#t', now); memberIdbPut(key + '#f', now); memberIdbPut(key + '#v', data.updated_at || ''); }
     return data.data;
   }))
     .catch(() => memberIdbGet(key))

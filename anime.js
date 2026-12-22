@@ -129,8 +129,23 @@ let ANIME_DAILY = null;
 function animeDailyLoad() {
   if (ANIME_DAILY) return ANIME_DAILY;
   if (typeof cloudClient !== 'function' || typeof cloudOn !== 'function' || !cloudOn()) return Promise.resolve([]);
-  ANIME_DAILY = cloudClient().then(c => c.from('daily_content').select('id,d,data').eq('kind', 'anime').order('d', { ascending: false }).limit(400))
-    .then(({ data, error }) => { if (error) throw error; (data || []).forEach(r => enDaily(r.data, 'animeday')); return data || []; })
+  // 会员的往期存在设备里（key 以 ja/ 开头：不是日语会员了就跟着删），以后只取新的几天；每 7 天整份取一次
+  const member = typeof isMember === 'function' && isMember('ja'), gen = memberGen, key = 'ja/anime-daily';
+  ANIME_DAILY = (member ? memberIdbGet(key) : Promise.resolve(null)).then(old => {
+    const have = old && old.rows && old.rows.length && Date.now() >= old.f && Date.now() - old.f < 7 * 864e5 ? old : null;
+    return cloudClient().then(c => {
+      let q = c.from('daily_content').select('id,d,data').eq('kind', 'anime');
+      if (have) q = q.gt('d', have.rows[0].d);
+      return q.order('d', { ascending: false }).limit(400);
+    }).then(async ({ data, error }) => {
+      if (error) throw error;
+      const rows = (data || []).concat(have ? have.rows : []);
+      // 先存好再换英文版（enDaily 会改原来的数据）。只拿到当天一课时（会员身份还没恢复好）不存
+      if (member && rows.length > 1 && (data || []).length && gen === memberGen && isMember('ja')) await memberIdbPut(key, { f: have ? have.f : Date.now(), rows });
+      rows.forEach(r => enDaily(r.data, 'animeday'));
+      return rows;
+    });
+  })
     .catch(() => { ANIME_DAILY = null; return []; });
   return ANIME_DAILY;
 }

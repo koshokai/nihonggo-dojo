@@ -3,6 +3,11 @@
 const cloudOn = () => typeof CLOUD !== 'undefined' && CLOUD.url && CLOUD.anonKey;
 let sb = null, sbUser = null, sbLoading = null, syncTimer = null, syncBusy = false, syncNote = '';
 
+// 服务器额度用完被 Supabase 暂停时返回 402。登录组件把 402 当成「登录失效」，会让已经登录的人直接退出、还清掉设备里的会员内容；
+// 换成 503（暂时不可用），它就会保留登录、过一会儿自己再试
+const cloudFetch = (...a) => fetch(...a).then(r => r.status !== 402 ? r
+  : new Response(JSON.stringify({ message: 'Service paused', code: 'paused' }), { status: 503, headers: { 'Content-Type': 'application/json' } }));
+
 function cloudClient() {
   if (sb) return Promise.resolve(sb);
   if (!sbLoading) {
@@ -10,7 +15,7 @@ function cloudClient() {
       const s = document.createElement('script');
       s.src = 'vendor/supabase.js';   // 放在本站：jsDelivr 在中国大陆经常连不上
       // App 里的一键登录用 PKCE：跳回 App 的链接里只有一次性的 code，被别的 App 截到也换不出登录凭证
-      s.onload = () => { sb = window.supabase.createClient(CLOUD.url, CLOUD.anonKey, { auth: { persistSession: true, autoRefreshToken: true, flowType: window.DOJO_APP ? 'pkce' : 'implicit' } }); ok(sb); };
+      s.onload = () => { sb = window.supabase.createClient(CLOUD.url, CLOUD.anonKey, { auth: { persistSession: true, autoRefreshToken: true, flowType: window.DOJO_APP ? 'pkce' : 'implicit' }, global: { fetch: cloudFetch } }); ok(sb); };
       s.onerror = () => { sbLoading = null; fail(new Error(tj('无法连接服务器', 'サーバーに接続できません'))); };
       document.head.append(s);
     });
@@ -199,8 +204,10 @@ async function cloudInit() {
       if (lq.has('line_token') && !takeAuthPending()) { /* 不是这台设备发起的登录：不接受 */ }
       else try { await socialReturn(lq); } catch (e) { authFlash = authMsg(e); }
     }
-    const { data } = await c.auth.getSession();
+    const { data, error: sessErr } = await c.auth.getSession();
     sbUser = data.session ? data.session.user : null;
+    // 以前登录过，只是这会儿连不上、没法更新登录：照常用设备里的进度和内容，不要求重新登录（登录组件会自己重试）
+    if (!sbUser && sessErr && hasSession() && !fromEmailLink()) { syncNote = tj('暂时连不上服务器，进度先保存在本机', 'サーバーに接続できないため、学習記録はこの端末に保存しています'); authGate(null); return; }
     connStep(sbUser ? 90 : 100);
     if (/type=recovery/.test(location.hash)) return authScreen('newpw');
     if (sbUser && typeof guestFlag === 'function' && guestFlag()) { setGuest(false); render(); }   // 登录状态下不再是游客
@@ -379,6 +386,7 @@ function authGate(state) {
 }
 function authMsg(m) {
   m = String(m && m.message || m);
+  if (/Service paused/i.test(m)) return tje('服务器正在维护，暂时不能登录。请过几个小时再试，你的学习进度都还在。', 'サーバーのメンテナンス中のため、今はログインできません。数時間後にもう一度お試しください。学習記録は残っています。', 'Our server is under maintenance, so sign-in is unavailable right now. Please try again in a few hours. Your progress is safe.');
   if (/Invalid login/i.test(m)) return tje('邮箱或密码不对。', 'メールアドレスまたはパスワードが正しくありません。', 'Wrong email or password.');
   if (/already.*registered|already been registered/i.test(m)) return tje('这个邮箱已经注册过了，请直接登录。', 'このメールアドレスはすでに登録されています。ログインしてください。', 'This email is already registered. Please sign in.');
   if (/Email not confirmed/i.test(m)) return tje('还没有确认邮箱：请打开注册时收到的确认邮件，点里面的链接。', 'メールアドレスの確認が済んでいません。登録時に届いた確認メールのリンクを開いてください。', 'Your email is not confirmed yet. Open the confirmation email and tap the link.');
