@@ -1,8 +1,8 @@
 // 一看就懂的日语（見てわかる日本語 / Japanese at a Glance）：天天看到、却叫不出日语名字的东西。
-// - 公开目录 lang/ja-names.json：全部词条的词、读音、中英文意思、图标、照片；每类前 6 个免费词条带讲解和例句
-//   （其余的讲解、例句是会员内容：私有仓库 → Supabase member_content「ja-names.json」，memberData 取；tools/build_names.py 生成）。
+// - 全部是会员内容。公开目录 lang/ja-names.json 里只有词、读音、中英文意思、图标、照片（不是会员也能看到有哪些词）；
+//   讲解、例句在私有仓库 → Supabase member_content「ja-names.json」，memberData 取；tools/build_names.py 生成。
 // - 照片：音频仓库 names/img/<id>.webp（Wikimedia Commons，出处和授权在词条的 im 里，页面上标出来）。
-// - 页面：#nm 首页、#nm/s/<分类> 一类的全部词、#nm/<id> 一个词、#nm/q 或 #nm/q/<分类> 看图猜词（全部免费）。
+// - 页面：#nm 首页、#nm/s/<分类> 一类的全部词、#nm/<id> 一个词、#nm/q 或 #nm/q/<分类> 看图猜词（会员）。
 // - 学习记录 S.nm = { id: 1 看过 | 2 猜对过 }。
 let NM_CAT = null, NM_CAT_P = null;
 const nmL = o => o ? (uiEn() ? o.en : o.zh) : '';
@@ -20,7 +20,7 @@ const nmImg = (it, cls = '') => it.im
   ? `<figure class="nm-fig ${cls}"><img src="${typeof AUD_EN === 'string' ? AUD_EN : ''}${esc(it.im.f)}" alt="${esc(nmL(it))}" loading="lazy" decoding="async"><span class="nm-ic" aria-hidden="true">${it.ic}</span></figure>`
   : `<figure class="nm-fig noimg ${cls}"><span class="nm-ic" aria-hidden="true">${it.ic}</span></figure>`;
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('nm-fig')) t.parentNode.classList.add('noimg'); }, true);
-// 讲解和例句：免费词条在公开目录里，会员词条在会员完整版里（没有就返回 null）
+// 讲解和例句：在会员完整版里（不是会员就返回 null）
 const nmMore = (it, full) => it.note ? it : (full && full.items.find(x => x.id === it.id)) || null;
 
 function viewNm(arg = '') {
@@ -34,33 +34,33 @@ function viewNm(arg = '') {
 }
 
 /* ---------- 首页：分类 ---------- */
+// 不是会员时的说明（首页、分类页、看图猜词）
+const nmLock = () => `<div class="wb-locked"><p><b>${tje('「一看就懂的日语」是会员内容', '「見てわかる日本語」はメンバー向けです', 'Japanese at a Glance is for members')}</b></p>
+  <p class="small">${tje('可以先看看有哪些词和照片；小知识、例句和看图猜词开通会员后使用。', '単語と写真は見られます。解説・例文・クイズはメンバーになると使えます。', 'You can browse the words and photos. Notes, examples and the picture quiz open with membership.')}</p>
+  <a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div>`;
 function nmHome(cat) {
-  const items = cat.items, st = nmState(), done = items.filter(it => st[it.id]).length;
+  const items = cat.items, st = nmState(), done = items.filter(it => st[it.id]).length, mem = nmMember();
   const f = document.createDocumentFragment();
   f.append(h(`<section class="panel nm-hero">
-    <div class="eyebrow">${tje('专题', '特集', 'Topic')}</div>
-    <h2 class="nm-title">${nmT()}<small>${tje('这个日语叫什么？见过却叫不出名字的东西', 'これ、なんて言う？見たことはあるけど名前が出てこないもの', 'What\'s it called? Things you see but cannot name in Japanese')}</small></h2>
-    <div class="nm-demo" aria-hidden="true"><span>🦪</span><i>→</i><b lang="ja">焼き牡蠣</b><span>⛩️</span><i>→</i><b lang="ja">鳥居</b><span>⛰️</span><i>→</i><b lang="ja">築山</b></div>
-    ${done ? '' : `<p class="small">${tje(`生活、计算机、运动、社交、日本文化和四季 5 大类，${cat.secs.length} 个分类，一共 ${items.length} 个词，都有录音，大多配了照片；标着 VIP 的分类全部是会员内容，其他分类的讲解和例句前 6 个免费。`,
-      '', `${items.length} words in ${cat.secs.length} topics across daily life, computers, sports, social life, and culture and seasons, all with audio and most with a photo. Topics marked VIP are for members; in the others, notes and examples are free for the first 6.`)}</p>`}
-    <div class="row between wb-prog"><span class="small muted">${tje(`已看 ${done} / ${items.length}`, `${done} / ${items.length}`, `${done} / ${items.length} seen`)}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
-    <div class="row"><a class="btn pri" href="#nm/q">${tje('看图猜词', '写真でクイズ', 'Picture quiz')}</a></div>
+    <div class="eyebrow">${tje('专题', '特集', 'Topic')}${typeof vipTag === 'function' ? ' ' + vipTag('inl') : ''}</div>
+    <h2 class="nm-title">${nmT()}<small>${tje(`这个日语叫什么？${cat.secs.length} 个分类 ${items.length} 个词，有照片、录音、小知识和例句`, `これ、なんて言う？${cat.secs.length} テーマ ${items.length} 語。写真・音声・解説・例文つき`, `What's it called? ${items.length} words in ${cat.secs.length} topics, with photos, audio, notes and examples`)}</small></h2>
+    ${mem ? `<div class="row between wb-prog"><span class="small muted">${tje(`已看 ${done} / ${items.length}`, `${done} / ${items.length}`, `${done} / ${items.length} seen`)}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
+    <div class="row"><a class="btn pri" href="#nm/q">${tje('看图猜词', '写真でクイズ', 'Picture quiz')}</a></div>` : nmLock()}
   </section>`));
-  // 大分类（生活、计算机、运动、社交、日本文化）：顶上一排按钮，一次只显示一组
-  const groups = cat.groups || [{ id: '', zh: '', en: '', ic: '' }], mem = nmMember();
+  // 大分类（家里、出门、动物、植物……）：下拉菜单选一组，一次只显示一组；分类用小图 + 名字的紧凑卡片
+  const groups = cat.groups || [{ id: '', zh: '', en: '', ic: '' }];
   const tabs = [];
   for (const g of groups) {
     const secs = cat.secs.filter(s => !g.id || s.g === g.id);
     if (!secs.length) continue;
-    const el = h(`<section class="panel" id="nm-g-${g.id}">${g.id ? `<h3 class="nm-group-h">${g.ic} ${esc(nmL(g))} <small>${secs.length}</small></h3>` : ''}<div class="nm-secs">${secs.map(s => {
+    const el = h(`<section class="panel" id="nm-g-${g.id}"><div class="nm-secs nm-secs-c">${secs.map(s => {
       const its = items.filter(it => it.sec === s.id), n = its.filter(it => st[it.id]).length, cover = its.find(it => it.im) || its[0];
       if (!cover) return '';
-      const vip = !its.some(it => it.free) && typeof vipTag === 'function' ? ' ' + vipTag('inl') : '';   // 整类都是会员内容
-      return `<a class="nm-sec" href="#nm/s/${s.id}">${nmImg(cover, 'sm')}<span class="nm-sec-t"><b>${s.ic} ${esc(nmL(s))}${vip}</b><span class="small muted">${esc(uiEn() ? s.sub_en : s.sub_zh)}</span><span class="small muted">${n} / ${its.length}</span></span></a>`;
+      return `<a class="nm-sec" href="#nm/s/${s.id}">${nmImg(cover, 'sm')}<span class="nm-sec-t"><b>${esc(nmL(s))}</b><span class="small muted">${mem ? `${n} / ${its.length}` : tje(`${its.length} 个词`, `${its.length} 語`, `${its.length} words`)}</span></span></a>`;
     }).join('')}</div></section>`);
     tabs.push({ id: g.id, label: `${g.ic} ${nmL(g)}`, el });
   }
-  if (tabs.length > 1) f.append(groupTabs(tabs, 'nm', groups[0].id));
+  if (tabs.length > 1) f.append(groupSelect(tabs, 'nm', groups[0].id));
   tabs.forEach(t => f.append(t.el));
   return f;
 }
@@ -76,8 +76,8 @@ function nmSec(cat, sid) {
     <p class="small muted">${esc(uiEn() ? s.sub_en : s.sub_zh)}</p>
     <div class="nm-grid">${its.map(it => `<a class="nm-card ${st[it.id] ? 'done' : ''}" href="#nm/${it.id}">${nmImg(it, 'sm')}
       <b class="jp" lang="ja">${esc(it.w)}</b><span class="small muted">${esc(nmL(it))}</span>
-      <span class="nm-mark">${st[it.id] === 2 ? '✓' : st[it.id] ? '•' : it.note && !mem ? `<span class="tag">${tje('免费', '無料', 'Free')}</span>` : ''}</span></a>`).join('')}</div>
-    <div class="row"><a class="btn pri" href="#nm/q/${sid}">${tje('这一类看图猜词', 'このテーマでクイズ', 'Quiz on this group')}</a></div>
+      <span class="nm-mark">${st[it.id] === 2 ? '✓' : st[it.id] ? '•' : ''}</span></a>`).join('')}</div>
+    ${mem ? `<div class="row"><a class="btn pri" href="#nm/q/${sid}">${tje('这一类看图猜词', 'このテーマでクイズ', 'Quiz on this group')}</a></div>` : nmLock()}
   </section>`);
 }
 
@@ -88,7 +88,7 @@ function nmItem(cat, full, id) {
   const s = cat.secs.find(x => x.id === it.sec), its = cat.items.filter(x => x.sec === it.sec), i = its.indexOf(it), prev = its[i - 1], next = its[i + 1];
   const st = nmState(); st[id] = st[id] || 1; save();
   const more = nmMore(it, full);
-  const nav = `<div class="row between wb-nav">${prev ? `<a class="btn ghost" href="#nm/${prev.id}">← ${esc(prev.w)}</a>` : '<span></span>'}${next ? `<a class="btn ghost" href="#nm/${next.id}">${esc(next.w)} →</a>` : `<a class="btn ghost" href="#nm/q/${it.sec}">${tje('小测', 'クイズ', 'Quiz')} →</a>`}</div>`;
+  const nav = `<div class="row between wb-nav">${prev ? `<a class="btn ghost" href="#nm/${prev.id}">← ${esc(prev.w)}</a>` : '<span></span>'}${next ? `<a class="btn ghost" href="#nm/${next.id}">${esc(next.w)} →</a>` : nmMember() ? `<a class="btn ghost" href="#nm/q/${it.sec}">${tje('小测', 'クイズ', 'Quiz')} →</a>` : '<span></span>'}</div>`;
   const cred = it.im ? `<p class="nm-cred small muted">📷 ${esc(it.im.by)} · ${esc(it.im.lic)} · <a href="${esc(it.im.url)}" target="_blank" rel="noopener">Wikimedia Commons</a></p>` : '';
   const body = more ? `<div class="wb-card"><h3>💡 ${tje('小知识', 'ひとこと', 'Good to know')}</h3><p>${esc(nmL(more.note))}</p></div>
     <div class="wb-card"><h3>💬 ${tje('例句', '例文', 'Example')}</h3>
@@ -109,6 +109,7 @@ function nmItem(cat, full, id) {
 /* ---------- 看图猜词：照片（没有照片就用图标和中文）→ 选日语 ---------- */
 function nmQuiz(cat, sid) {
   const st = nmState(), s = cat.secs.find(x => x.id === sid);
+  if (!nmMember()) return h(`<section class="panel"><a class="small" href="${s ? `#nm/s/${s.id}` : '#nm'}">← ${s ? esc(nmL(s)) : nmT()}</a>${nmLock()}</section>`);
   const pool = cat.items.filter(it => !s || it.sec === s.id);
   const base = shuffle(pool.slice()).slice(0, 10);
   const qs = base.map(it => {

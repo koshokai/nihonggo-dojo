@@ -54,21 +54,20 @@ function enmHome(cat) {
   f.append(h(`<section class="panel nm-hero">
     <div class="eyebrow">Topic</div>
     <h2 class="nm-title">English at a Glance<small>${exN('这个英语叫什么？天天看到却叫不出名字的东西', 'これ、英語でなんて言う？毎日見るのに名前が出てこないもの')}</small></h2>
-    <div class="nm-demo" aria-hidden="true"><span>🥄</span><i>→</i><b lang="en">ladle</b><span>🎫</span><i>→</i><b lang="en">ticket gate</b></div>
-    ${done ? '' : `<p class="small">${exN(`生活、计算机、运动、社交 ${cat.secs.length} 个分类，一共 ${items.length} 个词，很多配了照片，可以看图猜词。标着 VIP 的分类是会员内容，其他分类的例句前 6 个免费。`,
-      `暮らし・パソコン・スポーツ・人づきあいの ${cat.secs.length} テーマ、${items.length} 語。写真クイズもできます。VIP のテーマはメンバー向け、ほかのテーマは最初の 6 語の例文が無料です。`)}</p>`}
+    ${done ? '' : `<p class="small">${exN(`${cat.secs.length} 个分类 ${items.length} 个词，可以看图猜词。标着 VIP 的分类是会员内容，其他分类的例句前 6 个免费。`,
+      `${cat.secs.length} テーマ ${items.length} 語。写真クイズもできます。VIP のテーマはメンバー向け、ほかのテーマは最初の 6 語の例文が無料です。`)}</p>`}
     <div class="row between wb-prog"><span class="small muted">${done} / ${items.length}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
     <div class="row"><a class="btn pri" href="#en/nm/q">Picture quiz</a></div>
   </section>`));
   const tabs = (cat.groups || [{ id: '' }]).map(g => {
     const secs = cat.secs.filter(s => !g.id || s.g === g.id);
-    const el = h(`<section class="panel">${g.id ? `<h3 class="nm-group-h">${g.ic} ${esc(g.en)} <small>${esc(exN(g.zh, g.ja))}</small></h3>` : ''}<div class="nm-secs">${secs.map(s => {
+    const el = h(`<section class="panel"><div class="nm-secs nm-secs-c">${secs.map(s => {
       const its = items.filter(it => it.sec === s.id), n = its.filter(it => st[it.id]).length, cover = its.find(it => it.im) || its[0];
-      return `<a class="nm-sec" href="#en/nm/s/${s.id}">${enmImg(cover, 'sm')}<span class="nm-sec-t"><b>${s.ic} ${esc(s.en)}${s.mem && typeof vipTag === 'function' ? ' ' + vipTag('inl') : ''}</b><span class="small muted">${esc(exN(s.zh, s.ja))}</span><span class="small muted">${n} / ${its.length}</span></span></a>`;
+      return `<a class="nm-sec" href="#en/nm/s/${s.id}">${enmImg(cover, 'sm')}<span class="nm-sec-t"><b>${esc(s.en)}</b><span class="small muted">${esc(exN(s.zh, s.ja))}</span><span class="small muted">${n} / ${its.length}${s.mem && typeof vipTag === 'function' ? ' ' + vipTag('inl') : ''}</span></span></a>`;
     }).join('')}</div></section>`);
     return { id: g.id, label: `${g.ic} ${g.en}`, el };
   });
-  if (tabs.length > 1 && typeof groupTabs === 'function') f.append(groupTabs(tabs, 'ennm', tabs[0].id));
+  if (tabs.length > 1 && typeof groupSelect === 'function') f.append(groupSelect(tabs, 'ennm', tabs[0].id));
   tabs.forEach(t => f.append(t.el));
   return f;
 }

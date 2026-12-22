@@ -2361,7 +2361,6 @@ button.vtag:hover .vtag-q { opacity: 1; }
 /* ---------- 这个日语叫什么？（names.js） ---------- */
 .nm-hero { background: linear-gradient(160deg, color-mix(in srgb, var(--ok, #1a9e5a) 12%, var(--surface)), var(--surface) 65%); }
 .panel h2.nm-title { display: grid; gap: 4px; margin: 0; font-size: 1.8rem; letter-spacing: .02em; } .nm-title small { font-size: .95rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
-.nm-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 1.2rem; font-weight: 700; } .nm-demo i { font-style: normal; color: var(--muted); } .nm-demo b { color: var(--ai); margin-right: 10px; }
 .nm-fig { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ai) 8%, var(--surface)); aspect-ratio: 4 / 3; display: grid; place-items: center; }
 .nm-fig img { width: 100%; height: 100%; object-fit: cover; display: block; } .nm-fig .nm-ic { display: none; font-size: 2.6rem; }
 .nm-fig.noimg img { display: none; } .nm-fig.noimg .nm-ic { display: block; }
@@ -2774,6 +2773,17 @@ html[data-ui="en"] .foot-idx a:not([lang="en"]) { display: none; }
   .fx-secs .nm-sec-t > .small:nth-of-type(1) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .fx-secs .nm-sec-t { min-width: 0; }
 }
+/* 一看就懂：大分类用下拉菜单（整行宽）；小分类用「小图 + 名字 + 进度」的紧凑卡片，一组一屏以内 */
+.pick.grp-pick { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.pick.grp-pick select { flex: 1; max-width: none; min-height: 44px; font-weight: 700; }
+.nm-secs.nm-secs-c { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.nm-secs.nm-secs-c .nm-sec { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px; border-radius: 14px; }
+.nm-secs.nm-secs-c .nm-sec > :first-child { width: 52px; height: 52px; aspect-ratio: auto; border-radius: 10px; }
+.nm-secs.nm-secs-c .nm-fig .nm-ic { font-size: 1.6rem; }
+.nm-secs.nm-secs-c .nm-sec-t { min-width: 0; gap: 0; }
+.nm-secs.nm-secs-c .nm-sec-t b { font-size: .95rem; line-height: 1.3; overflow-wrap: anywhere; }
+.nm-secs.nm-secs-c .nm-sec-t > .small { display: block; }
+@media (min-width: 860px) { .nm-secs.nm-secs-c { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* 「我的」：学习、朋友、设置用小格子（手机一行 3 个），只留图标和名字 */
 @media (max-width: 859px) {
   .me-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

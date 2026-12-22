@@ -121,7 +121,7 @@ function studyHubJa() {
     { ic: '報', t: tje('每日时事', '今日の日本', 'Japan Today'), href: '#news', sub: tje('每天 10 条日本新闻，用简单的日语读', '毎日10本のニュースをやさしい日本語で', 'Ten stories a day in easy Japanese'), tag: tje('每日', '毎日', 'Daily') },
     { ic: '誤', t: tje('改错练习', '間違い探し', 'Spot the Mistake'), href: '#fix', sub: tje('这句哪里错？に还是で、は还是が，为什么这样用', 'どこが違う？ に・で、は・が の「なぜ」', 'What\'s wrong here? に or で, は or が, and why'), tag: tje('新', 'NEW', 'New') },
     { ic: '話', t: tje('实用日语', '実用日本語', 'Everyday Japanese'), href: '#pr', sub: tje('打电话、看懂信件和表格、面试问答、易混汉字词', '電話・手紙と書類・面接・漢字の使い分け', 'Phone calls, letters and forms, interviews, tricky kanji'), tag: tje('新', 'NEW', 'New') },
-    { ic: '見', t: tje('一看就懂的日语', '見てわかる日本語', 'Japanese at a Glance'), href: '#nm', sub: tje('超市、医院、邮局、租房、垃圾分类、防灾、天气、四季里看到的东西，日语叫什么？', 'スーパー・病院・郵便・住まい・ゴミ・防災・天気・四季のものを写真で', 'Shops, clinics, post, renting, garbage, disasters, weather and the seasons, in photos'), tag: tje('新', 'NEW', 'New') },
+    { ic: '見', t: tje('一看就懂的日语', '見てわかる日本語', 'Japanese at a Glance'), href: '#nm', sub: tje('动物、花草、蔬菜水果，超市、医院、租房、四季里看到的东西，日语叫什么？', '動物・花・野菜・果物、スーパー・病院・住まい・四季のものを写真で', 'Animals, flowers, vegetables and fruit, plus shops, clinics, renting and the seasons, in photos'), tag: 'VIP' },
     { ic: '流', t: tje('热词翻译所', '流行語ラボ', 'Buzzword Lab'), href: '#bz', sub: tje('打工人、内卷、躺平……日语和英语怎么说', '中国のネット流行語を日本語と英語で', 'Chinese internet slang in Japanese and English'), tag: '' },
     { ic: '商', t: T('商务日语', 'ビジネス日本語'), href: '#biz', sub: T('敬语、邮件、会议', '敬語・メール・会議') }], 'names'));
   // ④ 考试与测试（底部导航不再单独放「考试」）
@@ -170,7 +170,7 @@ function studyHubLang(tr) {
       out.push(hubSection('Basics, reading & listening', 'g-base', base, 'tiles'));
       const course = { ic: '話', t: 'Scenario course', href: '#en/course', sub: enNat('住房、购物、看病、工作……生活和工作的场景', '住まい・買い物・病院・仕事…暮らしと仕事の場面') };
       const biz = { ic: '商', t: 'Business English', href: '#en/biz', sub: enNat('商务邮件和商务词汇', 'ビジネスメールとビジネス単語') };
-      const nm = { ic: '見', t: 'English at a Glance', href: '#en/nm', sub: enNat('厨房、家具、电脑、运动、医院里的东西，英语叫什么？', '台所・家具・パソコン・スポーツ・病院のもの、英語でなんて言う？') };
+      const nm = { ic: '見', t: 'English at a Glance', href: '#en/nm', sub: enNat('厨房、电脑、运动、医院，还有动物、花草、蔬菜水果，英语叫什么？', '台所・パソコン・スポーツ・病院、動物・花・野菜・果物、英語でなんて言う？') };
       const fix = { ic: '誤', t: 'Spot the Mistake', href: '#en/fix', sub: enNat('这句哪里错？冠词、时态、介词，为什么这样用', 'どこが違う？ 冠詞・時制・前置詞の「なぜ」'), tag: 'New' };
       const bz = { ic: '流', t: 'Buzzword Lab', href: '#en/bz', sub: enNat('打工人、内卷、躺平……英语怎么说', '中国のネット流行語を英語で') };
       out.push(hubSection('Scenes & topics', 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course, fix, nm, bz] : [course, fix, nm, biz, bz], 'names'));
@@ -256,5 +256,15 @@ function groupTabs(groups, key, def) {
     if (tap) try { sessionStorage.setItem(K, id); } catch { /* 隐私模式 */ } };
   bar.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => show(b.dataset.g, true); });
   show(cur); setTimeout(() => show(cur), 0);
+  return bar;
+}
+// 同样是一次只显示一组，换成下拉菜单（组太多、按钮排一大片的页面用：一看就懂）。参数和 groupTabs 一样
+function groupSelect(groups, key, def) {
+  const K = 'grp:' + key; let cur = null; try { cur = sessionStorage.getItem(K); } catch { /* 隐私模式 */ }
+  if (!groups.some(g => g.id === cur)) cur = groups.some(g => g.id === def) ? def : groups[0].id;
+  const bar = h(`<label class="pick grp-pick"><span class="pick-l">${tje('分类', 'カテゴリー', 'Category')}</span><select>${groups.map(g => `<option value="${esc(g.id)}">${esc(g.label)}</option>`).join('')}</select></label>`);
+  const sel = bar.querySelector('select'), show = id => groups.forEach(g => { g.el.hidden = g.id !== id; });
+  sel.value = cur; show(cur);
+  sel.onchange = () => { show(sel.value); try { sessionStorage.setItem(K, sel.value); } catch { /* 隐私模式 */ } };
   return bar;
 }
