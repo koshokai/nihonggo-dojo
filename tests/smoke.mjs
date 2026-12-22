@@ -51,10 +51,11 @@ async function runPages(list) {
     at.cur = '#' + p;
     await page.goto(BASE + '#' + p);
     await page.waitForTimeout(900);
-    // 数据还没到时页面只有标题和加载动画：机器忙的时候 0.9 秒不够，最多再等 8 秒；还是空的才算失败
-    const empty = await page.waitForFunction(() => (document.querySelector('main') || document.body).innerText.trim().length >= 20, null, { timeout: 8000 }).then(() => false, () => true);
-    const text = await page.evaluate(() => (document.querySelector('main') || document.body).innerText.trim());
-    if (empty) fails.push(`${at.cur}: 页面几乎是空的（${text}）`);
+    // 数据还没到时页面只有标题和加载动画（测试里外部录音目录连不上，要重试约 4.5 秒）：最多再等 8 秒，还是空的才算失败
+    const mainText = () => page.evaluate(() => (document.querySelector('main') || document.body).innerText.trim());
+    let text = await mainText();
+    for (let k = 0; k < 40 && text.length < 20; k++) { await page.waitForTimeout(200); text = await mainText(); }
+    if (text.length < 20) fails.push(`${at.cur}: 页面几乎是空的（${text}）`);
     if (/加载失败/.test(text)) fails.push(`${at.cur}: 显示“加载失败”`);
   }
   await ctx.close();
