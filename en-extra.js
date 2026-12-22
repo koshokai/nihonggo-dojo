@@ -1,6 +1,7 @@
 // 英语方向和日语对应的两个专题（数据都由日语那边的编译脚本一起生成）：
 // 1) English at a Glance（#en/nm）：厨房、便利店、车站里的东西英语叫什么。lang/en-names.json（tools/build_names.py）；
-//    词、照片、看图猜词免费；例句每类前 6 个免费，其余是会员内容（member_content「en-names.json」）。记录 S.enNm = { id: 1 看过 | 2 猜对 }。
+//    厨房、便利店、车站：词、照片、看图猜词免费，例句每类前 6 个免费；分类带 mem 的（超市、医院、电脑、健身房……）整类是会员内容：
+//    不是会员只看得到有哪些词，例句、录音、看图猜词是会员的（member_content「en-names.json」）。记录 S.enNm = { id: 1 看过 | 2 猜对 }。
 // 2) Word building（#en/wb）：前缀、后缀、词根。lang/en-wordbuild.json（tools/en/build_wordbuild.py）；
 //    每部分前 2 条免费，其余的讲解、常用词、例句、练习是会员内容（member_content「en-wordbuild.json」）。记录 S.enWb = { id: 1 看过 | 2 练习全对 }。
 const exN = (zh, ja) => (typeof enNat === 'function' ? enNat(zh, ja) : zh);
@@ -54,15 +55,21 @@ function enmHome(cat) {
     <div class="eyebrow">Topic</div>
     <h2 class="nm-title">English at a Glance<small>${exN('这个英语叫什么？天天看到却叫不出名字的东西', 'これ、英語でなんて言う？毎日見るのに名前が出てこないもの')}</small></h2>
     <div class="nm-demo" aria-hidden="true"><span>🥄</span><i>→</i><b lang="en">ladle</b><span>🎫</span><i>→</i><b lang="en">ticket gate</b></div>
-    <p class="small">${exN(`厨房用具、便利店、车站，一共 ${items.length} 个词，大多配了照片，可以看图猜词。例句每类前 6 个免费，其余是会员内容。`,
-      `台所の道具・コンビニ・駅の ${items.length} 語。多くは写真つきで、写真クイズもできます。例文は各テーマ最初の 6 語が無料、残りはメンバー向けです。`)}</p>
+    ${done ? '' : `<p class="small">${exN(`生活、计算机、运动、社交 ${cat.secs.length} 个分类，一共 ${items.length} 个词，很多配了照片，可以看图猜词。标着 VIP 的分类是会员内容，其他分类的例句前 6 个免费。`,
+      `暮らし・パソコン・スポーツ・人づきあいの ${cat.secs.length} テーマ、${items.length} 語。写真クイズもできます。VIP のテーマはメンバー向け、ほかのテーマは最初の 6 語の例文が無料です。`)}</p>`}
     <div class="row between wb-prog"><span class="small muted">${done} / ${items.length}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
     <div class="row"><a class="btn pri" href="#en/nm/q">Picture quiz</a></div>
   </section>`));
-  f.append(h(`<section class="panel"><div class="nm-secs">${cat.secs.map(s => {
-    const its = items.filter(it => it.sec === s.id), n = its.filter(it => st[it.id]).length, cover = its.find(it => it.im) || its[0];
-    return `<a class="nm-sec" href="#en/nm/s/${s.id}">${enmImg(cover, 'sm')}<span class="nm-sec-t"><b>${s.ic} ${esc(s.en)}</b><span class="small muted">${esc(exN(s.zh, s.ja))}</span><span class="small muted">${n} / ${its.length}</span></span></a>`;
-  }).join('')}</div></section>`));
+  const tabs = (cat.groups || [{ id: '' }]).map(g => {
+    const secs = cat.secs.filter(s => !g.id || s.g === g.id);
+    const el = h(`<section class="panel">${g.id ? `<h3 class="nm-group-h">${g.ic} ${esc(g.en)} <small>${esc(exN(g.zh, g.ja))}</small></h3>` : ''}<div class="nm-secs">${secs.map(s => {
+      const its = items.filter(it => it.sec === s.id), n = its.filter(it => st[it.id]).length, cover = its.find(it => it.im) || its[0];
+      return `<a class="nm-sec" href="#en/nm/s/${s.id}">${enmImg(cover, 'sm')}<span class="nm-sec-t"><b>${s.ic} ${esc(s.en)}${s.mem && typeof vipTag === 'function' ? ' ' + vipTag('inl') : ''}</b><span class="small muted">${esc(exN(s.zh, s.ja))}</span><span class="small muted">${n} / ${its.length}</span></span></a>`;
+    }).join('')}</div></section>`);
+    return { id: g.id, label: `${g.ic} ${g.en}`, el };
+  });
+  if (tabs.length > 1 && typeof groupTabs === 'function') f.append(groupTabs(tabs, 'ennm', tabs[0].id));
+  tabs.forEach(t => f.append(t.el));
   return f;
 }
 function enmSec(cat, sid) {
@@ -75,7 +82,7 @@ function enmSec(cat, sid) {
     <div class="nm-grid">${its.map(it => `<a class="nm-card ${st[it.id] ? 'done' : ''}" href="#en/nm/${it.id}">${enmImg(it, 'sm')}
       <b lang="en">${esc(it.w)}</b><span class="small muted">${esc(enmGloss(it))}</span>
       <span class="nm-mark">${st[it.id] === 2 ? '✓' : st[it.id] ? '•' : it.ex && !mem ? '<span class="tag">Free</span>' : ''}</span></a>`).join('')}</div>
-    <div class="row"><a class="btn pri" href="#en/nm/q/${sid}">Quiz on this group</a></div>
+    ${s.mem && !mem ? exLock(exN('这一类的例句、录音和看图猜词是会员内容', 'このテーマの例文・音声・写真クイズはメンバー向けです')) : `<div class="row"><a class="btn pri" href="#en/nm/q/${sid}">Quiz on this group</a></div>`}
   </section>`);
 }
 function enmItem(cat, full, id) {
@@ -91,14 +98,16 @@ function enmItem(cat, full, id) {
   return h(`<section class="panel wb-item nm-item">
     <a class="small" href="#en/nm/s/${it.sec}">← ${s.ic} ${esc(s.en)}</a>
     ${enmImg(it, 'big')}${cred}
-    <div class="nm-head"><h2 class="nm-w" lang="en">${esc(it.w)}</h2>${exSay(it.w)}</div>
+    <div class="nm-head"><h2 class="nm-w" lang="en">${esc(it.w)}</h2>${s.mem && !exMem() ? '' : exSay(it.w)}</div>
     ${it.alt.length ? `<p class="small muted" lang="en">also: ${esc(it.alt.join(', '))}</p>` : ''}
     <p class="wb-mean">${esc(enmGloss(it))}</p>
     ${body}${nav}</section>`);
 }
 function enmQuiz(cat, sid) {
   const st = enmState(), s = cat.secs.find(x => x.id === sid);
-  const pool = cat.items.filter(it => !s || it.sec === s.id);
+  if (s && s.mem && !exMem()) { location.replace(`#en/nm/s/${s.id}`); return null; }
+  const locked = new Set(exMem() ? [] : cat.secs.filter(x => x.mem).map(x => x.id));
+  const pool = cat.items.filter(it => s ? it.sec === s.id : !locked.has(it.sec));
   const qs = shuffle(pool.slice()).slice(0, 10).map(it => {
     const same = pool.filter(x => x.id !== it.id && x.sec === it.sec && x.w !== it.w), opts = shuffle([it, ...shuffle(same).slice(0, 3)]).map(x => x.w);
     return { id: null, kind: 'grammar', options: opts, answer: opts.indexOf(it.w), optLang: 'en', say: it.w, sayLang: 'en-US', nm: it.id,

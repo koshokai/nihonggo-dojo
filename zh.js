@@ -2,7 +2,7 @@
 // 数据由 tools/build_zh.py 生成：lang/zh-hsk1..6.json、zh-pinyin.json、zh-read.json、zh-course*.json
 // 路由：#zh 首页 · #zh/pinyin 拼音和声调 · #zh/words 单词（HSK）· #zh/read 读物 · #zh/course 场景会话 · #zh/dict 辞书 · #zh/study 学习入口
 const ZH_LEVELS = [['HSK1', '入門', 'あいさつ・数字・家族'], ['HSK2', '初級', '買い物・道案内'], ['HSK3', '初級〜中級', '日常会話'], ['HSK4', '中級', '仕事・旅行の会話'], ['HSK5', '中上級', 'ニュース・文章'], ['HSK6', '上級', '新聞・専門的な話題']];
-const ZH_NAV = { home: 'home', placement: 'study', path: 'study', study: 'study', pinyin: 'study', words: 'study', course: 'study', biz: 'study', exam: 'study', grammar: 'study', dict: 'study', trans: 'study', read: 'ri', listen: 'ri', dictation: 'ri', ri: 'ri' };
+const ZH_NAV = { home: 'home', placement: 'study', path: 'study', study: 'study', pinyin: 'study', words: 'study', course: 'study', biz: 'study', fix: 'study', exam: 'study', grammar: 'study', dict: 'study', trans: 'study', read: 'ri', listen: 'ri', dictation: 'ri', ri: 'ri' };
 const ZH_CAT = { history: ['歴史・文化', '史'], city: ['都市めぐり', '都'], food: ['グルメ・屋台', '食'], tech: ['今どきの中国', '技'], life: ['人と暮らし', '人'], classic: ['漢詩・成語', '詩'] };
 const zhLevel = () => S.zhLevel || 'HSK1';
 const zhLvNum = (L = zhLevel()) => +String(L).replace(/\D/g, '') || 1;
@@ -89,6 +89,7 @@ function viewZh(sub = '') {
   if (a === 'placement') return zhPlacement();
   if (a === 'grammar') return b && b.startsWith('zg-') ? zhGrammarItem(b) : zhGrammarPage(b);
   if (a === 'biz') return zhBizPage(b, c);
+  if (a === 'fix' && typeof viewFix === 'function') return viewFix(sub.split('/').slice(1).join('/'), 'zh');   // 間違い探し（fix.js）
   if (a === 'exam' && typeof exam2Page === 'function') return exam2Page('zh', b);   // HSK 模拟考（exam2.js）
   if (a === 'week') return w2Page('zh', b);   // 今週のピックアップ（week2.js）
   if (a === 'dictation') return p2Setup('zh', 'dict');   // 听写、翻译练习（practice2.js）

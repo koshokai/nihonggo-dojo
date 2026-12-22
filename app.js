@@ -999,8 +999,10 @@ function qGrammar(g, e) {
   });
   if (!e || typeof e !== 'object') e = sample(g.eg, 1)[0];
   const own = new Set(g.eg.map(x => x.frag));
-  const ok = x => !own.has(x) && !g.ex.includes(x);
-  let pool = GRAM[g.L].filter(x => x !== g && x.eg.length).map(x => sample(x.eg, 1)[0].frag).filter(ok);
+  const near = (a, b) => a.startsWith(b) || b.startsWith(a);   // 「ざるを得ない」和「ざるを得ません」这类写法不同的也算
+  const ok = x => ![...own, ...g.ex].some(y => near(x, y));
+  // 两边都排除：别的句型说「和本句型都说得通」的，也不当错误选项
+  let pool = GRAM[g.L].filter(x => x !== g && x.eg.length && !x.ex.some(y => own.has(y))).map(x => sample(x.eg, 1)[0].frag).filter(ok);
   if (pool.length < 3) pool = pool.concat(LEVELS.flatMap(L => GRAM[L]).filter(x => x !== g && x.eg.length).map(x => x.eg[0].frag).filter(ok));
   const sent = '<span class="furi">' + furiHTML(e.full, e.furi, e.at, e.at + e.frag.length).replace(/<mark>.*?<\/mark>/, '<span class="blank">　？　</span>') + '</span>';
   return makeQ(g, 'grammar', distract(e.frag, pool), e.frag, {
@@ -1133,7 +1135,6 @@ function quizSummary(host, r, { title, again, extraHTML = '' }) {
   host.append(box);
   // 做完一组：下面直接给出主线课程的下一课，不用回首页再找（结果里已经有「下一课」按钮的不重复）
   if (S.onboarded && !/#(les|course|zh\/course|en\/course)\//.test(extraHTML) && typeof homeNextCard === 'function') { try { const c = homeNextCard(); if (c) host.append(c); } catch (e) { /* 没有也不影响结果页 */ } }
-  host.append(box);
   box.querySelector('[data-again]').onclick = again;
   keyHandler = e => { if (e.key === 'Enter') again(); };
 }
@@ -1141,7 +1142,7 @@ function quizSummary(host, r, { title, again, extraHTML = '' }) {
 /* ---------- 页面 ---------- */
 const VIEWS = { plan: () => viewPlan(), home: viewHome, week: viewWeek, vip: viewVip, read: viewRead, biz: viewBiz, game: viewGame, dict: viewDict, kana: viewKana, vocab: viewVocab, kanji: viewKanji, grammar: viewGrammar, exam: viewExam, listen: viewListen, study: viewStudy, ri: viewRI, ko: () => { location.replace('#home'); },   // 韩语板块已删除，旧链接回首页
    zh: sub => viewZh(sub), commute: () => viewCommute(), calendar: () => viewCalendar(), reader: () => { location.replace('#home'); },   // 「贴一段就能读」已下线（注音、读音常对不上），旧链接回首页
-   fav: () => viewFav(), offline: () => viewOffline(), en: viewEn, me: viewMe, welcome: viewWelcome, about: viewAbout, anime: viewAnime, trans: () => viewTrans('ja'), conj: viewConj, dictation: () => viewDictation('ja'), course: viewCourse, duel: viewDuel, buddy: viewBuddy, hi: sub => viewHi(sub), check: () => viewCheck(), diag: () => viewDiag(), path: arg => viewPath(arg), wb: arg => viewWb(arg), bz: arg => viewBz(arg), nm: arg => viewNm(arg), fix: arg => viewFix(arg), news: arg => viewNews(arg), les: arg => viewLes(arg) };
+   fav: () => viewFav(), offline: () => viewOffline(), en: viewEn, me: viewMe, welcome: viewWelcome, about: viewAbout, anime: viewAnime, trans: () => viewTrans('ja'), conj: viewConj, dictation: () => viewDictation('ja'), course: viewCourse, duel: viewDuel, buddy: viewBuddy, hi: sub => viewHi(sub), check: () => viewCheck(), diag: () => viewDiag(), path: arg => viewPath(arg), wb: arg => viewWb(arg), bz: arg => viewBz(arg), nm: arg => viewNm(arg), fix: arg => viewFix(arg), pr: arg => viewPr(arg), news: arg => viewNews(arg), les: arg => viewLes(arg) };
 // 大的数据文件用到才加载（首页少加载约 1.3 MB）：阅读 800 KB、商务 314 KB、模拟考 172 KB
 // 单词的语法数据（verbinfo.js，约 117 KB）和汉字的中文释义（kanji-zh.js，约 53 KB；英语用户不用）：首页不需要，页面出来以后在后台加载；
 // 一打开就要用到的页面（单词、词典、阅读、变形练习、汉字）先等它们加载好。其他地方（首页开始的单词卡、课程里点词）后台加载完之前只是暂时不显示这些信息
@@ -1182,7 +1183,7 @@ function render() {
   if (lsStop) lsStop();
   if (typeof fxPageOut === 'function') fxPageOut();   // 旧页面化成颗粒消失（fx.js）
   main.innerHTML = '';
-  if (trackOf(view) === 'ja' && ['home', 'week', 'game', 'kana', 'vocab', 'kanji', 'grammar', 'read', 'biz', 'listen', 'exam', 'dict', 'study', 'ri', 'conj', 'anime', 'trans', 'dictation', 'course', 'wb', 'bz', 'nm', 'fix', 'news', 'les'].includes(view) && S.track !== 'ja') { S.track = 'ja'; save(); }
+  if (trackOf(view) === 'ja' && ['home', 'week', 'game', 'kana', 'vocab', 'kanji', 'grammar', 'read', 'biz', 'listen', 'exam', 'dict', 'study', 'ri', 'conj', 'anime', 'trans', 'dictation', 'course', 'wb', 'bz', 'nm', 'fix', 'pr', 'news', 'les'].includes(view) && S.track !== 'ja') { S.track = 'ja'; save(); }
   applyTrack(view);
   document.body.classList.toggle('welcome-mode', view === 'welcome');   // 选语言页：先隐藏顶部状态、搜索和底部导航，专心选
   document.body.classList.toggle('hi-mode', view === 'hi');

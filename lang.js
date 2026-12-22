@@ -649,9 +649,9 @@ const NAV_ICON = {
   me: '<path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.5-9 6v2h18v-2c0-3.5-4-6-9-6z"/>'
 };
 // 英语：单词、定级在「单词」；语法、阅读、听力都在「阅读听力」的总页里
-const EN_NAV = { home: 'home', words: 'study', placement: 'study', abc: 'study', dict: 'study', path: 'ri', ri: 'ri', study: 'ri', grammar: 'ri', read: 'ri', listen: 'ri', dictation: 'ri', trans: 'ri', course: 'ri', biz: 'ri', exam: 'ri' };
+const EN_NAV = { home: 'home', words: 'study', placement: 'study', abc: 'study', dict: 'study', path: 'ri', ri: 'ri', study: 'ri', grammar: 'ri', read: 'ri', listen: 'ri', dictation: 'ri', trans: 'ri', course: 'ri', biz: 'ri', exam: 'ri', nm: 'ri', fix: 'ri', bz: 'ri', wb: 'ri', forms: 'ri' };
 const NAV_GROUP = { vip: 'me', fav: 'me', calendar: 'me', offline: 'me', duel: 'study', commute: 'ri', home: 'home', study: 'study', game: 'study', kana: 'study', vocab: 'study', kanji: 'study', grammar: 'study', dict: 'study', biz: 'study',
-  abc: 'study', words: 'study', phrases: 'study', levels: 'study', quotes: 'study', course: 'study', duel: 'study', buddy: 'me', anime: 'study', trans: 'study', conj: 'study', placement: 'study', dictation: 'ri', ri: 'ri', read: 'ri', listen: 'ri', exam: 'study', me: 'me' };
+  abc: 'study', words: 'study', phrases: 'study', levels: 'study', quotes: 'study', course: 'study', duel: 'study', buddy: 'me', anime: 'study', trans: 'study', conj: 'study', placement: 'study', dictation: 'ri', ri: 'ri', read: 'ri', listen: 'ri', exam: 'study', me: 'me', les: 'study', nm: 'study', fix: 'study', pr: 'study', bz: 'study', wb: 'study' };
 const NAV_MOBILE = matchMedia('(max-width: 800px)');
 // 顶栏有毛玻璃效果（backdrop-filter），里面的 position: fixed 不会贴到屏幕底部，所以手机上把导航移到 body 末尾
 function placeNav() {

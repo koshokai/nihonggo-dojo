@@ -28,7 +28,10 @@ const VIP_CAT = {
   dict: ['词典', '辞書', 'Dictionary'],
   wb: ['构词专题', '構成語の特集', 'Word building'],
   news: ['每日时事', '今日の日本', 'Japan Today'],
-  bz: ['热词', '流行語', 'Buzzwords']
+  bz: ['热词', '流行語', 'Buzzwords'],
+  nm: ['一看就懂', '見てわかる', 'At a Glance'],
+  fix: ['改错练习', '間違い探し', 'Spot the Mistake'],
+  pr: ['实用日语', '実用日本語', 'Everyday Japanese']
 };
 const VIP_PERKS = {
   ja: [
@@ -44,6 +47,10 @@ const VIP_PERKS = {
     ['dict', '词典里 8,000 多个次常用词的录音；单词列表按词性筛选；导出到 Anki', '辞書の 8,000 語以上の音声、単語リストの品詞絞り込み、Anki への書き出し', 'Audio for 8,000+ more dictionary words, filtering the word list by type, and Anki export'],
     ['wb', '构词专题「ことばの組み立て」：复合动词、后缀、口语缩约 65 个构词法，每个都有讲解、常用词、带录音的例句、易混对比和练习；词典里自动拆解「食べ切れない」这样的词', '特集「ことばの組み立て」：複合動詞・接尾語・話し言葉の縮約形 65 項目。解説・よく使う言葉・音声つき例文・似た表現との比較・練習つき', 'The word-building topic: 65 compound verbs, suffixes and casual contractions, each with an explanation, common words, example sentences with audio, look-alike comparisons and practice; the dictionary breaks down words like 食べ切れない'],
     ['news', '每日时事：每天 10 条日本新闻，用简单日语写，带注音、逐句翻译、录音、关键词和小题；往期全部可看', '「今日の日本」：毎日 10 本のニュースをやさしい日本語で。ふりがな・文ごとの訳・音声・キーワード・クイズつき。バックナンバーもすべて', 'Japan Today: 10 news stories a day in easy Japanese, with furigana, line-by-line translation, audio, keywords and quizzes, plus every past issue'],
+    ['fix', '改错练习：N5 到 N1 的会员题，每道都讲清楚为什么错、怎么改，做错的自动进复习', '間違い探し：N5〜N1 のメンバー向け問題。どこがなぜ違うのかを解説し、間違えた問題は自動で復習に', 'Spot the Mistake: member questions from N5 to N1. Each explains what is wrong and why, and your mistakes come back for review'],
+    ['nm', '一看就懂的日语：看照片学身边东西的名字，会员分类有家具、电脑、运动、社交、医院、市役所等，带例句和录音', '見てわかる日本語：写真で覚える身の回りの言葉。家具・パソコン・スポーツ・人づきあい・病院・役所などのメンバー向けテーマ、例文と音声つき', 'Japanese at a Glance: learn everyday things from photos. Member groups cover furniture, computers, sports, social life, clinics, city hall and more, with examples and audio'],
+    ['bz', '热词翻译所：中文网络热词用日语和英语怎么说，带语气讲解、小剧场和小测', '流行語ラボ：中国のネット流行語を日本語と英語で。ニュアンスの解説・ミニ会話・テストつき', 'Buzzword Lab: Chinese internet slang in Japanese and English, with usage notes, short dialogues and quizzes'],
+    ['pr', '实用日语：打电话、看懂信件和表格、面试问答、易混汉字词，带逐句录音、注音、讲解和小测', '実用日本語：電話・手紙と書類・面接・漢字の使い分け。音声・ふりがな・解説・テストつき', 'Everyday Japanese: phone calls, letters and forms, interviews and tricky kanji, with audio, furigana, notes and quizzes'],
     ['anime', '动漫·日剧名台词的全部作品（免费是每周精选），动漫风、日剧风台词每日一课的往期', 'アニメ・ドラマ名セリフの全作品（無料は毎週のおすすめ）、アニメ風・ドラマ風セリフ「毎日の一課」のバックナンバー', 'Every anime & drama quote collection (free: weekly picks) and past daily anime- and drama-style lessons']
   ],
   zh: [
@@ -54,7 +61,8 @@ const VIP_PERKS = {
     ['read', '会员专属读物，带配音、拼音和生词', 'メンバー限定の読み物。音声・ピンイン・単語つき', 'Member-only articles with audio, pinyin and vocabulary'],
     ['listen', '会员听力题，带配音、原文和解说', 'メンバー限定のリスニング問題。音声・スクリプト・解説つき', 'Member-only listening questions with audio, script and explanations'],
     ['biz', '商务中文的全部邮件和微信范文、全部商务词汇（免费是样课）', 'ビジネス中国語のメール・WeChat の全例文、ビジネス単語のすべて（無料はサンプル）', 'All Business Chinese email and WeChat samples and all business vocabulary (free: samples)'],
-    ['play', '学习路线每个级别第 16 关以后', '学習ルートの各レベル第 16 ステージ以降', 'Learning-path stages from 16 onward at every level']
+    ['play', '学习路线每个级别第 16 关以后', '学習ルートの各レベル第 16 ステージ以降', 'Learning-path stages from 16 onward at every level'],
+    ['fix', '改错练习：HSK1 到 HSK6，「了」「把」、量词、补语、语序等常见错误，每道都讲为什么，带拼音和录音', '間違い探し：HSK1〜HSK6。「了」「把」・量詞・補語・語順などのよくある間違いを、理由の解説・ピンイン・音声つきで', 'Spot the Mistake: HSK 1 to 6. le, ba, measure words, complements, word order and more, each with the reason, pinyin and audio']
   ],
   en: [
     ['course', '每个主题第 2 课以后全部开放（吃饭、购物、旅行、职场、商务等），每课有对话、生词、句型和测验', '各テーマの第 2 課以降がすべて学べます（食事・買い物・旅行・職場・ビジネスなど）。会話・単語・文型・クイズつき', 'Every lesson after lesson 1 in each theme (food, shopping, travel, office, business and more), with dialogue, words, patterns and quizzes'],
@@ -66,7 +74,8 @@ const VIP_PERKS = {
     ['biz', '商务英语的全部邮件范文、全部商务词汇（免费是样课）', 'ビジネス英語のメール全例文、ビジネス単語のすべて（無料はサンプル）', 'All business English email samples and all business vocabulary (free: samples)'],
     ['play', '学习路线每个级别第 16 关以后', '学習ルートの各レベル第 16 ステージ以降', 'Learning-path stages from 16 onward at every level'],
     ['wb', '构词专题：前缀、后缀、词根共 30 条的讲解、常用词、带录音的例句和练习（每部分前 2 条免费）', '語の組み立て：接頭辞・接尾辞・語根 30 項目の解説、単語、音声つき例文、練習（各パート最初の 2 項目は無料）', 'Word building: 30 prefixes, suffixes and roots with notes, words, recorded examples and practice (first 2 in each part are free)'],
-    ['words', 'English at a Glance：67 个生活用品词的例句和录音（每类前 6 个免费）', 'English at a Glance：身の回りの 67 語の例文と音声（各テーマ最初の 6 語は無料）', 'English at a Glance: examples and audio for 67 everyday things (first 6 in each group are free)'],
+    ['nm', 'English at a Glance：看照片学身边东西的英语，会员分类有家具、电脑、运动、社交、医院等，带例句和录音（原有分类每类前 6 个免费）', 'English at a Glance：写真で覚える身の回りの英語。家具・パソコン・スポーツ・人づきあい・病院などのメンバー向けテーマ、例文と音声つき（これまでのテーマは最初の 6 語が無料）', 'English at a Glance: everyday things in photos. Member groups cover furniture, computers, sports, social life, clinics and more, with examples and audio (first 6 in the original groups are free)'],
+    ['fix', '改错练习：A1 到 C1，冠词、时态、介词、语序等常见错误，每道都讲为什么，带录音', '間違い探し：A1〜C1。冠詞・時制・前置詞・語順などのよくある間違いを、理由の解説と音声つきで', 'Spot the Mistake: A1 to C1. Articles, tenses, prepositions, word order and more, each with the reason and audio'],
     ['bz', '热词翻译所：36 个中文网络热词的地道英语说法、语气讲解和小测', '流行語ラボ：中国のネット流行語 36 語の自然な英語表現と解説、ミニテスト', 'Buzzword Lab: natural English for 36 Chinese internet buzzwords, with usage notes and quizzes']
   ]
 };
