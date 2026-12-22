@@ -5642,3 +5642,5 @@ const GRAMMAR_DATA = {
 }
 ]
 };
+// 会员加量句型的个数（内容只在会员数据里）
+const GRAMMAR_PLUS = {"N3": 50, "N2": 52};

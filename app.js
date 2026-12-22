@@ -105,7 +105,13 @@ const jrNote = s => esc(s || '').replace(/「([^「」]{1,40})」/g, (all, q) =>
 const gramEg = ([s, kana, t, furi]) => ({ s, kana, t, furi, at: s.indexOf('['), frag: s.match(/\[(.+?)\]/)[1], full: s.replace(/[[\]]/g, ''), blank: s.replace(/\[.+?\]/, '＿＿＿') });
 // 会员：N3–N1 语法的全部例句（member.js 从服务器取）；不是会员时还原成网站上的 1 句
 function gramMember() {
-  const back = () => { for (const L of ['N3', 'N2', 'N1']) for (const g of GRAM[L] || []) g.eg = g.eg0.map(gramEg); };
+  // 会员加量句型（键是「N3+」这样）：接在这一级句型的后面；不是会员时整条拿掉
+  const plusOff = () => { for (const L of ['N3', 'N2', 'N1']) if (GRAM[L]) { GRAM[L].forEach(g => { if (g.plus) delete ITEMS[g.id]; }); GRAM[L] = GRAM[L].filter(g => !g.plus); } };
+  const plusOn = d => { plusOff(); for (const L of ['N3', 'N2', 'N1']) for (const x of d[L + '+'] || []) {
+    const en = uiEn() && x.en, g = { id: `g|${L}|${x.p}`, type: 'g', plus: true, L, p: x.p, m: en ? en.m : x.m, how: en ? en.how : x.how, ex: x.ex, eg0: [] };
+    if (ITEMS[g.id]) continue;
+    g.eg = x.eg.map((e, i) => gramEg([e[0], e[1], en ? en.eg[i] : e[2], e[3]])); GRAM[L].push(g); ITEMS[g.id] = g; } };
+  const back = () => { plusOff(); for (const L of ['N3', 'N2', 'N1']) for (const g of GRAM[L] || []) g.eg = g.eg0.map(gramEg); };
   if (!(typeof isMember === 'function' && isMember('ja')) || typeof memberData !== 'function') return back();
   memberData('ja', 'grammar-member.json').then(d => (d && uiEn() ? memberJson('ja', 'en/grammar-member.json').catch(() => null).then(en => {   // 英语母语的用户：例句译文换成英文版 { 级别: { 句型: { 日语原句: 英文 } } }
     if (en) for (const L in d) for (const x of d[L]) { const m = (en[L] || {})[x.p] || {}; x.eg.forEach(e => { if (m[e[0]]) e[2] = m[e[0]]; }); }
@@ -113,6 +119,7 @@ function gramMember() {
   }) : d)).then(d => {
     if (!d || !isMember('ja')) return;
     for (const L in d) { const by = new Map(d[L].map(x => [x.p, x])); for (const g of GRAM[L] || []) { const x = by.get(g.p); if (x && x.eg.length) g.eg = x.eg.map(gramEg); } }
+    plusOn(d);
     if ((location.hash || '').startsWith('#grammar') && !busy()) render();
   }).catch(() => {});
 }
@@ -219,7 +226,7 @@ function migrateIds() {
   for (const store of [S.srs, S.wrong]) {
     for (const id of Object.keys(store)) {
       if (id.startsWith('k|') && !ITEMS[id]) { const ch = id.split('|')[2]; const L2 = LEVELS.find(L => KANJI[L].some(k => k.k === ch)); if (L2 && !store[`k|${L2}|${ch}`]) store[`k|${L2}|${ch}`] = store[id]; delete store[id]; continue; }
-      if (id.startsWith('g|') && !ITEMS[id]) { delete store[id]; continue; }
+      if (id.startsWith('g|') && !ITEMS[id]) { if (!/^g\|N[123]\|/.test(id)) delete store[id]; continue; }   // N3–N1 可能是会员加量句型：这时会员数据还没取到，记录要留着
       if (!id.startsWith('v|') || ITEMS[id]) continue;
       const w = id.split('|')[2], nid = byWord[OLD_ALIAS[w] || w];
       if (nid && !store[nid]) store[nid] = store[id];
@@ -618,7 +625,7 @@ function updateTop() {
   document.getElementById('chip-xp').classList.toggle('lit', todayXP() >= S.goal);
   const tr = document.body.dataset.track || 'ja';
   // 装到手机主屏幕的网页版：图标右上角显示今天要复习的卡片数（支持的浏览器才有；复习完自动消失）
-  try { if (navigator.setAppBadge) { const now = Date.now(), n = Object.values(S.srs || {}).filter(c => c && c.due <= now).length; (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } } catch (e) { /* 忽略 */ }
+  try { if (navigator.setAppBadge) { const now = Date.now(), n = Object.entries(S.srs || {}).filter(([id, c]) => c && c.due <= now && (!id.startsWith('g|') || ITEMS[id])).length; (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } } catch (e) { /* 忽略 */ }
   document.getElementById('chip-lv').textContent = tr === 'ja' ? S.level : tr === 'en' && typeof enLevel === 'function' ? enLevel() : tr === 'zh' && typeof zhLevel === 'function' ? zhLevel() : typeof l2CurLevel === 'function' ? l2CurLevel(tr) : '';
 }
 // 主题颜色：[色块颜色, 中文, 日文, 英文]；'' 是默认的紫色
@@ -1803,9 +1810,10 @@ function viewGrammar() {
     <div class="row between"><h2>语法 · ${L}</h2>${levelSeg(L)}</div>
     <div class="row"><button class="btn pri" type="button" data-quiz>${GRAM[L].some(g => g.eg.length) ? '语法填空 8 题' : '句型意思 8 题'}</button><button class="btn" type="button" data-gcards>${gIn ? `语法卡复习（到期 ${gDue.length}）` : '把本级语法加入复习卡'}</button></div>
     <p class="small muted">${GRAM[L].some(g => g.eg.length) ? '每个句型都有例句，点开看接续和例句。' : '点开看接续。'}加入复习的句型会按遗忘曲线安排复习，填空答错的也会自动加入。</p>
-    <div class="gp-list">${GRAM[L].map(g => `<details class="gp"><summary><span class="pat" lang="ja">${esc(g.p)}</span><span class="muted">${esc(g.m)}</span>${typeof favBtn === 'function' ? favBtn('g', g.p, g.m, 'ja') : ''}</summary>
+    <div class="gp-list">${GRAM[L].map(g => `<details class="gp"><summary><span class="pat" lang="ja">${esc(g.p)}</span><span class="muted">${esc(g.m)}${g.plus ? ' ' + vipTag('inl') : ''}</span>${typeof favBtn === 'function' ? favBtn('g', g.p, g.m, 'ja') : ''}</summary>
       <div class="gp-body"><div class="row between"><div><span class="small muted">接续</span>　${jrNote(g.how)}</div><button type="button" class="chip-btn" data-gadd="${esc(g.id)}">${S.srs[g.id] ? '已在复习' : '+ 加入复习'}</button></div>
       ${g.eg.map(e => `<div class="ex"><div style="flex:1;min-width:0"><div class="jp furi jtap" lang="ja">${jaTapHTML(e.full, e.furi, e.at, e.at + e.frag.length)}</div><div class="small muted">${esc(e.t)}</div></div>${exSpeakBtn(e.kana)}</div>`).join('')}${['N3', 'N2', 'N1'].includes(g.L) && !isMember('ja') ? `<p class="small muted">${vipTag('inl')} ${tj('这个句型的例句和配音是会员内容', 'この文型の例文と音声はメンバー向けです')} <a href="#vip">${tj('了解会员', 'メンバーについて')} ›</a></p>` : ''}</div></details>`).join('')}</div>
+    ${!GRAM[L].some(g => g.plus) && typeof GRAMMAR_PLUS !== 'undefined' && GRAMMAR_PLUS[L] && !isMember('ja') ? `<p class="small muted">${vipTag('inl')} ${tje(`会员还有 ${GRAMMAR_PLUS[L]} 个 ${L} 句型，每个都有讲解、例句和录音。`, `メンバーはさらに ${L} の文型 ${GRAMMAR_PLUS[L]} 個を解説・例文・音声つきで学べます。`, `Members get ${GRAMMAR_PLUS[L]} more ${L} grammar points, with notes, examples and audio.`)} <a href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')} ›</a></p>` : ''}
   </section>`);
   bindLevel(p);
   p.querySelector('[data-quiz]').onclick = () => grammarQuiz(L, render);
@@ -2099,12 +2107,6 @@ function viewMe(sec) {
     { id: 'line', ic: 'L', t: 'LINEで毎日ひとこと', d: '中国語・英語のひとことを毎週お届け。「今日」と送ればいつでも', href: lineOa, show: () => !!lineOa && uiJa() },
     { id: 'share', ic: tj('图', '図'), t: tj('分享学习成果', '学習の成果をシェア'), d: tj('生成打卡图发朋友圈、小红书', '記録画像を作って SNS でシェア'), show: () => typeof sharePanel === 'function', build: () => [sharePanel()] },
     { id: 'stamps', ic: '印', t: tje('成就印章', 'スタンプ', 'Stamps'), d: tje('已经拿到的和下一个目标', '集めたスタンプと次の目標', 'Stamps you have and what is next'), build: () => [homeStamps()] },
-    { id: 'news', ic: '報', t: tje('每日时事', '今日の日本', 'Japan Today'), d: tje('每天 10 条日本新闻，用简单日语读', 'やさしい日本語で毎日 10 本のニュース', '10 stories from Japan a day in easy Japanese'), href: '#news', show: () => (S.track || 'ja') === 'ja', tag: 'NEW' },
-    { id: 'fix', ic: '誤', t: tje('改错练习', '間違い探し', 'Spot the Mistake'), d: tje('助词、动词、形容词：这句哪里错，为什么', '助詞・動詞・形容詞：どこが違う？ なぜ？', 'Particles, verbs, adjectives: what\'s wrong, and why'), href: '#fix', show: () => (S.track || 'ja') === 'ja', tag: 'NEW' },
-    { id: 'nm', ic: '見', t: tje('一看就懂的日语', '見てわかる日本語', 'Japanese at a Glance'), d: tje('超市、医院、邮局、租房、垃圾、防灾、天气、四季', 'スーパー・病院・郵便・住まい・ゴミ・防災・天気・四季', 'Shops, clinics, post, renting, garbage, disasters, weather, seasons'), href: '#nm', show: () => (S.track || 'ja') === 'ja', tag: 'NEW' },
-    { id: 'bz', ic: '熱', t: tje('热词翻译所', 'ことばラボ', 'Buzzword Lab'), d: tje('网络热词、AI 词、日本流行语怎么说', 'ネット流行語・AI 用語・日本の流行語', 'Internet slang, AI terms and Japanese buzzwords'), href: '#bz', show: () => (S.track || 'ja') === 'ja', tag: 'NEW' },
-    { id: 'les', ic: '課', t: tje('主线课程', 'メインコース', 'Main course'), d: tje('N5 到 N1，一课一课往前走', 'N5 から N1 まで 1 課ずつ', 'N5 to N1, one lesson at a time'), href: '#les', show: () => (S.track || 'ja') === 'ja' },
-    { id: 'wb', ic: '構', t: tje('构词专题', '語の組み立て', 'Word building'), d: tje('复合动词、后缀、口语缩约', '複合動詞・接尾辞・話し言葉の縮約', 'Compound verbs, suffixes, casual contractions'), href: '#wb', show: () => (S.track || 'ja') === 'ja' },
     { id: 'settings', ic: tj('设', '設'), t: tj('学习设置', '学習設定'), d: tj('学习的语言、目标级别、每日目标、外观', '学ぶ言語・1日の目標・テーマ'), build: () => [p] },
     { id: 'voice', ic: '音', t: tj('发音', '発音'), d: tj('语速、自动朗读', '読み上げの速さ・自動読み上げ'), build: () => [voiceP] },
     { id: 'device', ic: tj('机', '機'), t: tj('设备与备份', '端末とバックアップ'), d: tj('装到手机桌面、备份和换设备', 'ホーム画面に追加・バックアップ・機種変更'), build: () => [installPanel(), bk] },
@@ -2119,8 +2121,8 @@ function viewMe(sec) {
   // 英语板块的界面以英语为主：「我的」的标题和说明也用英语
   const EN_ME = { invite: ['Invite friends', 'A free week for you when a friend studies 3 days'], path: ['Learning roadmap', 'Where to start, where you are, stage tests'], vip: ['Membership', 'What members get, plans and prices'], buddy: ['Study buddies', 'Check in together and nudge each other'], inbox: ['Messages & reminders', 'In-app messages and daily study reminders'], features: ['Feature map', 'Handy features you might have missed'], calendar: ['Study calendar', 'What you studied each day, streak repair'], fav: ['Favorites', 'Saved words and sentences'], offline: ['Offline audio', 'Download audio to listen without a connection'], exam: ['Exam goal', 'Countdown and how many new words a day'], weak: ['Weak spots', 'Missed questions, accuracy by type, targeted practice'], weekly: ['This week', 'How much you studied, compared with last week'], rank: ['Weekly ranking', 'Optional; shows only your nickname and XP'], share: ['Share your progress', 'Make an image to share'], settings: ['Settings', 'Language, level, daily goal, display'], voice: ['Audio', 'Speed, voice source, auto-play'], device: ['Device & backup', 'Add to home screen, backup, switching phones'], account: ['Account & sync', 'Sign in, cloud sync, delete account'], stamps: ['Stamps', 'Stamps you have and what is next'] };
   if (S.track === 'en') SECTIONS.forEach(x => { if (EN_ME[x.id]) [x.t, x.d] = EN_ME[x.id]; });
-  // 分组显示：会员 → 学习 → 和朋友一起 → 设置与账号（一长串同样分量的行，常用的设置找不到）
-  const GROUPS = [['top', '', ['vip']], ['new', tje('最近更新', '新しいコンテンツ', 'What\'s new'), ['fix', 'news', 'nm', 'bz', 'les', 'wb']], ['study', tje('学习', '学習', 'Study'), ['plan', 'path', 'calendar', 'fav', 'offline', 'exam', 'weak', 'weekly', 'stamps', 'diag', 'check']], ['social', tje('和朋友一起', '仲間と一緒に', 'With friends'), ['invite', 'buddy', 'inbox', 'rank', 'share', 'line']], ['settings', tje('设置与账号', '設定とアカウント', 'Settings & account'), ['settings', 'voice', 'device', 'account', 'features']]];
+  // 分组显示：会员、消息两行在最上面，下面 学习 → 和朋友一起 → 设置与账号 用小格子（手机一行 3 个），一屏多看完；学习内容（改错、时事、课程……）只放在「学习」页
+  const GROUPS = [['top', '', ['vip', 'inbox']], ['study', tje('学习', '学習', 'Study'), ['plan', 'path', 'calendar', 'fav', 'offline', 'exam', 'weak', 'weekly', 'stamps', 'diag', 'check']], ['social', tje('和朋友一起', '仲間と一緒に', 'With friends'), ['invite', 'buddy', 'rank', 'share', 'line']], ['settings', tje('设置与账号', '設定とアカウント', 'Settings & account'), ['settings', 'voice', 'device', 'account', 'features']]];
   const row = x => `<a class="me-row" href="${x.href || '#me/' + x.id}" data-sec="${x.id}"${/^https:/.test(x.href || '') ? ' target="_blank" rel="noopener"' : ''}>
       <span class="course-ic">${x.ic}</span><div><b>${esc(x.t)}</b><span class="small muted">${esc(x.d)}</span></div>
       ${x.tag ? `<span class="tag me-new">${x.tag}</span>` : ''}${x.badge ? `<span class="red-dot" data-badge="${x.badge}" hidden></span>` : ''}<span class="me-go" aria-hidden="true">›</span></a>`;
@@ -2143,7 +2145,7 @@ function viewMe(sec) {
     ${(S.track || 'ja') === 'ja' ? `<p class="small muted me-sub">${tje(`学过 ${wl} 个单词 · 目标 ${esc(S.level)}`, `覚えた単語 ${wl} 語 · 目標 ${esc(S.level)}`, `${wl} words learned · Goal ${esc(S.level)}`)}</p>` : ''}
   </section>`);
   main.append(card);
-  const menu = h(`<section class="panel me-menu"><h2>${tje('我的', 'マイページ', 'Me')}</h2>${GROUPS.map(([, name, ids]) => { const xs = ids.map(id => SECTIONS.find(x => x.id === id)).filter(Boolean); return xs.length ? `${name ? `<h3 class="me-group">${esc(name)}</h3>` : ''}<div class="me-list">${xs.map(row).join('')}</div>` : ''; }).join('')}${SECTIONS.filter(x => !GROUPS.some(g => g[2].includes(x.id))).map(row).join('')}</section>`);
+  const menu = h(`<section class="panel me-menu"><h2>${tje('我的', 'マイページ', 'Me')}</h2>${GROUPS.map(([gid, name, ids]) => { const xs = ids.map(id => SECTIONS.find(x => x.id === id)).filter(Boolean); return xs.length ? `${name ? `<h3 class="me-group">${esc(name)}</h3>` : ''}<div class="me-list${gid === 'top' ? '' : ' me-tiles'}">${xs.map(row).join('')}</div>` : ''; }).join('')}${SECTIONS.filter(x => !GROUPS.some(g => g[2].includes(x.id))).map(row).join('')}</section>`);
   main.append(menu);
   liveBadges.paint();
 }

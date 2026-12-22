@@ -73,7 +73,7 @@ function examPlan() {
   if (days < 0) return { e, days, over: true };
   const lv = LEVELS.slice(0, LEVELS.indexOf(e.L) + 1);
   const words = lv.flatMap(L => VOCAB[L]), wLeft = words.filter(v => !learned(v)).length;
-  const grams = lv.flatMap(L => GRAM[L]), gLeft = grams.filter(g => !S.srs[g.id]).length;
+  const grams = lv.flatMap(L => GRAM[L].filter(g => !g.plus)), gLeft = grams.filter(g => !S.srs[g.id]).length;
   const studyDays = Math.max(1, days - 21);   // 最后 3 周留给复习和模拟考
   const perDay = Math.ceil(wLeft / studyDays), gPerWeek = Math.ceil(gLeft / Math.max(1, studyDays / 7));
   const pace = S.newPerDay >= perDay;

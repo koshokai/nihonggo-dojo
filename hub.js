@@ -35,11 +35,12 @@ function hubContinue(tr) {
   return box;
 }
 
-// 一个分组：tiles = 带进度的大格子；rows = 一行一项
+// 一个分组：tiles = 带进度的大格子；names = 只有图标和名字的格子（两列，场景多的时候不会拉得很长）；rows = 一行一项
 function hubSection(title, cls, items, kind, into) {
   const sec = into ? h(`<div class="sh-sub ${cls}"><h3>${esc(title)}</h3></div>`) : h(`<section class="panel sh-sec ${cls}"><h3>${esc(title)}</h3></section>`);
   if (kind === 'tiles') sec.append(h(`<div class="sh-tiles">${items.map(it => `<a class="sh-tile ${it.done ? 'done' : ''}" href="${it.href}"><span class="sh-ic" lang="ja">${esc(it.ic)}</span><span class="sh-tile-t"><b>${esc(it.t)}</b>
       <span class="small muted">${esc(it.sub)}</span>${it.p != null ? `<span class="bar"><i style="width:${hubPct(it.p)}%"></i></span>` : ''}</span></a>`).join('')}</div>`));
+  else if (kind === 'names') sec.append(h(`<div class="sh-tiles sh-names">${items.map(it => `<a class="sh-tile" href="${it.href}" title="${esc(it.sub)}"><span class="sh-ic" lang="ja">${esc(it.ic)}</span><span class="sh-tile-t"><b>${esc(it.t)}</b>${it.tag ? `<span class="small muted">${esc(it.tag)}</span>` : ''}</span></a>`).join('')}</div>`));
   else sec.append(h(`<div class="sh-list">${items.map(it => `<a class="sh-row" href="${it.href}"><span class="sh-ic" lang="ja">${esc(it.ic)}</span><span class="sh-row-t"><b>${esc(it.t)}</b><span class="small muted">${esc(it.sub)}</span></span>${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}<span class="sh-go">›</span></a>`).join('')}</div>`));
   if (into) { into.append(sec); return into; }
   return sec;
@@ -94,7 +95,7 @@ function studyHubJa() {
   // 三层：① 主线课程（一课一课往下学）② 专项练习（单项练熟）③ 资料库（随时查、随便看）
   const T = (zh, ja) => tj(zh, ja), L = S.level, frag = document.createDocumentFragment();
   const ratio = (list, f) => list.length ? list.filter(f).length / list.length : 0;
-  const wp = ratio(VOCAB[L], learned), gp = ratio(GRAM[L], g => ptGramDone('ja', g)), kp = ratio(KANJI[L] || [], k => ((S.srs || {})[k.id] || {}).r > 0), kana = Math.min(1, (S.kanaRight || 0) / 80);
+  const wp = ratio(VOCAB[L], learned), gp = ratio(GRAM[L].filter(g => !g.plus), g => ptGramDone('ja', g)), kp = ratio(KANJI[L] || [], k => ((S.srs || {})[k.id] || {}).r > 0), kana = Math.min(1, (S.kanaRight || 0) / 80);
   const course = typeof LES_LEVELS !== 'undefined' && LES_LEVELS.includes(L);
   // 假名还不熟：第 1 课默认已经认识假名，先提示学五十音
   if (L === 'N5' && kana < 1) frag.append(h(`<a class="panel sh-kana" href="#kana"><span class="sh-ic" lang="ja">あ</span><span><b>${tje('第 0 步：先认全五十音', 'ステップ 0：五十音から', 'Step 0: learn kana first')}</b><span class="small muted">${tje(`课程从第 1 课起都用假名。平假名、片假名 · 已掌握 ${hubPct(kana)}%`, `ひらがな・カタカナ · ${hubPct(kana)}%`, `Lessons use kana from lesson 1. Hiragana and katakana · ${hubPct(kana)}%`)}</span></span><span class="sh-go">›</span></a>`));
@@ -121,7 +122,7 @@ function studyHubJa() {
     { ic: '誤', t: tje('改错练习', '間違い探し', 'Spot the Mistake'), href: '#fix', sub: tje('这句哪里错？に还是で、は还是が，为什么这样用', 'どこが違う？ に・で、は・が の「なぜ」', 'What\'s wrong here? に or で, は or が, and why'), tag: tje('新', 'NEW', 'New') },
     { ic: '見', t: tje('一看就懂的日语', '見てわかる日本語', 'Japanese at a Glance'), href: '#nm', sub: tje('超市、医院、邮局、租房、垃圾分类、防灾、天气、四季里看到的东西，日语叫什么？', 'スーパー・病院・郵便・住まい・ゴミ・防災・天気・四季のものを写真で', 'Shops, clinics, post, renting, garbage, disasters, weather and the seasons, in photos'), tag: tje('新', 'NEW', 'New') },
     { ic: '流', t: tje('热词翻译所', '流行語ラボ', 'Buzzword Lab'), href: '#bz', sub: tje('打工人、内卷、躺平……日语和英语怎么说', '中国のネット流行語を日本語と英語で', 'Chinese internet slang in Japanese and English'), tag: '' },
-    { ic: '商', t: T('商务日语', 'ビジネス日本語'), href: '#biz', sub: T('敬语、邮件、会议', '敬語・メール・会議') }], 'rows'));
+    { ic: '商', t: T('商务日语', 'ビジネス日本語'), href: '#biz', sub: T('敬语、邮件、会议', '敬語・メール・会議') }], 'names'));
   // ④ 考试与测试（底部导航不再单独放「考试」）
   frag.append(hubExams('ja'));
   // ⑤ 练习与游戏（折叠）
@@ -170,7 +171,7 @@ function studyHubLang(tr) {
       const biz = { ic: '商', t: 'Business English', href: '#en/biz', sub: enNat('商务邮件和商务词汇', 'ビジネスメールとビジネス単語') };
       const nm = { ic: '見', t: 'English at a Glance', href: '#en/nm', sub: enNat('厨房、便利店、车站里的东西，英语叫什么？', '台所・コンビニ・駅のもの、英語でなんて言う？') };
       const bz = { ic: '流', t: 'Buzzword Lab', href: '#en/bz', sub: enNat('打工人、内卷、躺平……英语怎么说', '中国のネット流行語を英語で') };
-      out.push(hubSection('Scenes & topics', 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course, nm, bz] : [course, nm, biz, bz], 'rows'));
+      out.push(hubSection('Scenes & topics', 'g-scene', ['B2', 'C1'].includes(lv) ? [biz, course, nm, bz] : [course, nm, biz, bz], 'names'));
       out.push(hubExams('en'));
       const st = (S.enPath || {})[lv] || {}, ns = D.words.length ? Math.min(Math.ceil(D.words.length / 10), Object.keys(st).length + 1) : 1;
       out.push(hubFold('More practice & games', [
@@ -239,4 +240,18 @@ function riHub(tr) {
     });
   }
   return hold;
+}
+
+/* ---------- 长页面分组：顶上一排可以左右滑的按钮，一次只显示一组（一看就懂、热词翻译所） ----------
+   groups: [{ id, label, el }]；key 记住这次打开时选的是哪一组（从词条返回时还在原来那组），def 第一次显示哪一组。返回那一排按钮。 */
+function groupTabs(groups, key, def) {
+  const K = 'grp:' + key; let cur = null; try { cur = sessionStorage.getItem(K); } catch { /* 隐私模式 */ }
+  if (!groups.some(g => g.id === cur)) cur = groups.some(g => g.id === def) ? def : groups[0].id;
+  const bar = h(`<div class="grp-tabs" role="group" aria-label="${tje('分类', 'カテゴリー', 'Categories')}">${groups.map(g => `<button type="button" class="chip" data-g="${esc(g.id)}">${esc(g.label)}</button>`).join('')}</div>`);
+  const show = (id, tap) => { cur = id; groups.forEach(g => { g.el.hidden = g.id !== id; });
+    bar.querySelectorAll('[data-g]').forEach(b => { const on = b.dataset.g === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on && bar.isConnected) bar.scrollTo({ left: b.offsetLeft - bar.clientWidth / 2 + b.offsetWidth / 2, behavior: tap ? 'smooth' : 'auto' }); });
+    if (tap) try { sessionStorage.setItem(K, id); } catch { /* 隐私模式 */ } };
+  bar.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => show(b.dataset.g, true); });
+  show(cur); setTimeout(() => show(cur), 0);
+  return bar;
 }

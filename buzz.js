@@ -38,20 +38,23 @@ function bzHome(cat, full) {
     <div class="eyebrow">${tje('专题', '特集', 'Topic')}</div>
     <h2 class="bz-title">${tje('热词翻译所', '流行語ラボ', 'Buzzword Lab')}<small>${tje('打工人、内卷、躺平……用日语和英语怎么说？', '中国のネット流行語を日本語と英語で', 'Chinese internet slang, in Japanese and English')}</small></h2>
     <div class="bz-demo" aria-hidden="true"><span>内卷</span><i>→</i><s lang="ja">内巻き</s><em>💇</em><i>→</i><b lang="ja">消耗戦</b></div>
-    <p class="small">${tje('直译会翻车：「内巻き」在日语里是发型，「PUA」是搭讪达人。每个热词告诉你日本人真正怎么说、英语怎么说、直译会被听成什么，再配一段小对话和一道小测。',
-      '', 'Literal translations crash: 内巻き is a hairstyle in Japanese. Each buzzword shows what Japanese people really say, the English for it, what the literal version sounds like, plus a short dialogue and a quick question.')}</p>
+    ${done ? '' : `<p class="small">${tje('直译会翻车：「内巻き」在日语里是发型，「PUA」是搭讪达人。每个热词告诉你日本人真正怎么说、英语怎么说、直译会被听成什么，再配一段小对话和一道小测。',
+      '', 'Literal translations crash: 内巻き is a hairstyle in Japanese. Each buzzword shows what Japanese people really say, the English for it, what the literal version sounds like, plus a short dialogue and a quick question.')}</p>`}
     <div class="row between wb-prog"><span class="small muted">${tje(`已看 ${done} / ${items.length}`, `${done} / ${items.length}`, `${done} / ${items.length} read`)}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
     <div class="row"><a class="btn pri" href="#bz/${next.id}">${done ? tje('继续看', '続きから', 'Continue') : tje('从第一个开始', '最初から', 'Start')}</a><a class="btn" href="#bz/q">${tje('小测 · 直译翻车了吗', 'ミニテスト', 'Quick quiz')}</a></div>
   </section>`));
+  const tabs = [];
   for (const s of cat.secs) {
     const its = items.filter(it => it.sec === s.id);
-    f.append(h(`<section class="panel wb-sec">
+    const el = h(`<section class="panel wb-sec">
       <div class="bz-sec-head"><b>${esc(bzL(s))}</b><span class="small muted">${esc(uiEn() ? s.sub_en : s.sub_zh)}</span></div>
       <div class="bz-grid">${its.map(it => `<a class="bz-card ${st[it.id] ? 'done' : ''}" href="#bz/${it.id}">
         <b class="bz-zh" lang="zh">${esc(it.zh)}</b><span class="bz-ja" lang="ja">${esc(it.ja[0].w)}</span><span class="bz-en small muted">${esc(it.en[0].w)}</span>
         <span class="bz-mark">${st[it.id] === 2 ? '✓' : st[it.id] ? '•' : open(it) ? (it.talk && !mem ? `<span class="tag">${tje('免费', '無料', 'Free')}</span>` : '') : '🔒'}</span></a>`).join('')}</div>
-    </section>`));
+    </section>`);
+    if (its.length) tabs.push({ id: s.id, label: bzL(s), el });
   }
+  f.append(groupTabs(tabs, 'bz', next.sec)); tabs.forEach(t => f.append(t.el));
   if (!mem) f.append(h(`<section class="panel"><p class="small muted">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${tje(`这里的 ${items.length} 个热词是会员内容：日语和英语说法、直译翻车、小剧场、小测。`, '', `These ${items.length} buzzwords are for members: Japanese and English expressions, translation traps, mini dialogues and quizzes.`)} <a href="#vip">${tje('了解会员 ›', 'メンバーについて ›', 'About membership ›')}</a></p></section>`));
   return f;
 }
@@ -159,19 +162,22 @@ function ebzHome(cat, full) {
     <div class="eyebrow">Topic</div>
     <h2 class="bz-title">Buzzword Lab<small>${ebzN('打工人、内卷、躺平……用英语怎么说？', 'Chinese internet slang, in natural English')}</small></h2>
     <div class="bz-demo" aria-hidden="true"><span>内卷</span><i>→</i><s lang="en">involution</s><i>→</i><b lang="en">rat race</b></div>
-    <p class="small">${ebzN('字面翻译外国人听不懂。每个热词给你两三个地道的英语说法，讲清楚语气和用在哪里，再用小测检查一下。', 'Word-for-word translations rarely work. Each buzzword comes with two or three natural English expressions, notes on tone and usage, and a quick quiz.')}</p>
+    ${done ? '' : `<p class="small">${ebzN('字面翻译外国人听不懂。每个热词给你两三个地道的英语说法，讲清楚语气和用在哪里，再用小测检查一下。', 'Word-for-word translations rarely work. Each buzzword comes with two or three natural English expressions, notes on tone and usage, and a quick quiz.')}</p>`}
     <div class="row between wb-prog"><span class="small muted">${done} / ${items.length}</span><div class="bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div></div>
     <div class="row"><a class="btn pri" href="#en/bz/${next.id}">${done ? 'Continue' : 'Start'}</a><a class="btn" href="#en/bz/q">Quick quiz</a></div>
   </section>`));
+  const tabs = [];
   for (const s of cat.secs) {
     const its = items.filter(it => it.sec === s.id);
-    f.append(h(`<section class="panel wb-sec">
+    const el = h(`<section class="panel wb-sec">
       <div class="bz-sec-head"><b>${esc(ebzL(s))}</b><span class="small muted">${esc(ebzN(s.sub_zh, s.sub_en))}</span></div>
       <div class="bz-grid">${its.map(it => `<a class="bz-card ${st[it.id] ? 'done' : ''}" href="#en/bz/${it.id}">
         <b class="bz-zh" lang="zh">${esc(it.zh)}</b><span class="bz-ja" lang="en">${esc(it.en[0].w)}</span>
         <span class="bz-mark">${st[it.id] === 2 ? '✓' : st[it.id] ? '•' : open(it) ? '' : '🔒'}</span></a>`).join('')}</div>
-    </section>`));
+    </section>`);
+    if (its.length) tabs.push({ id: s.id, label: ebzL(s), el });
   }
+  f.append(groupTabs(tabs, 'enbz', next.sec)); tabs.forEach(t => f.append(t.el));
   if (!mem) f.append(h(`<section class="panel"><p class="small muted">${typeof vipTag === 'function' ? vipTag('inl') : ''} ${ebzN(`这里的 ${items.length} 个热词是会员内容：英语说法、语气讲解和小测。`, `These ${items.length} buzzwords are for members: English expressions, usage notes and quizzes.`)} <a href="#vip">${ebzN('了解会员 ›', 'About membership ›')}</a></p></section>`));
   return f;
 }

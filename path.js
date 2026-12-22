@@ -32,7 +32,7 @@ const ptGramDone = (tr, g) => !!((S.ptOk || {})[g.id] || (tr === 'ja' ? ((S.srs 
 
 /* ---------- 每个级别的数据（英语、中文要先下载） ---------- */
 function ptData(tr, lv) {
-  if (tr === 'ja') return Promise.resolve({ words: LEARN[lv].filter(v => v.q), gram: GRAM[lv] });
+  if (tr === 'ja') return Promise.resolve({ words: LEARN[lv].filter(v => v.q), gram: GRAM[lv].filter(g => !g.plus) });
   if (tr === 'en') return Promise.all([enFetch(`en-${lv}`), enFetch(`en-g-${lv}`).catch(() => []), enFetch(`en-r-${lv}`).catch(() => []), enFetch(`en-l-${lv}`).catch(() => [])])
     .then(([w, g, r, l]) => ({ words: enItems(lv, w).filter(x => x.zh && x.ja), gram: enFree(g).filter(x => x.quiz && x.quiz.length), reads: enFree(r).filter(a => a.p && a.q && a.q.length), listens: enFree(l) }));
   const n = +lv.slice(3);
@@ -44,7 +44,7 @@ function ptData(tr, lv) {
 // 阶段：{ id, ic, t, d, prog, parts: [[名称, 0–1]], acts: [[按钮文字, 链接]], test: () => Promise<题目>, n: 题数, grad }
 const ptPhases = (tr, lv) => ptData(tr, lv).then(D => ptBuild(tr, lv, D));
 // 日语的数据都在本地，可以同步算（首页卡片用）
-const ptPhasesJa = lv => ptBuild('ja', lv, { words: LEARN[lv].filter(v => v.q), gram: GRAM[lv] });
+const ptPhasesJa = lv => ptBuild('ja', lv, { words: LEARN[lv].filter(v => v.q), gram: GRAM[lv].filter(g => !g.plus) });
 function ptBuild(tr, lv, D) {
   {
     const T = (zh, ja) => ptT(tr, zh, ja), ph = [];

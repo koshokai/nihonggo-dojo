@@ -27,6 +27,7 @@ const fxToday = () => { const d = new Date(); return `${d.getFullYear()}-${Strin
 const fxSeeded = (arr, seed) => { let x = 0; for (const c of seed) x = (x * 31 + c.charCodeAt(0)) >>> 0; const rnd = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 function viewFix(arg = '') {
+  if (S.fixLv === undefined && ['N5', 'N4', 'N3', 'N2', 'N1'].includes(S.level)) S.fixLv = S.level;   // 第一次来：先只列自己级别的题（点「全部」可以看所有级别）
   const [a, b] = String(arg || '').split('/');
   const hold = h('<section class="panel"><div class="skel" role="status"><i></i><i></i><i></i></div></section>'); main.append(hold);
   Promise.all([fxCat(), fxFull()]).then(([cat, full]) => {
@@ -45,8 +46,8 @@ function fxHome(cat, full) {
     <div class="eyebrow">${tje('专题', '特集', 'Topic')}</div>
     <h2 class="nm-title">${fxT()}<small>${tje('这句话哪里不对？助词、动词、形容词为什么这样用', 'この文、どこが違う？ 助詞・動詞・形容詞の「なぜ」', 'What\'s wrong with this sentence? The "why" behind particles, verbs and adjectives')}</small></h2>
     <div class="fx-demo" lang="ja">図書館<s>に</s><b>で</b>勉強します。</div>
-    <p class="small">${tje(`每道题三步：先判断对错，再找出错在哪、怎么改（对的句子就问为什么这样用），最后选出原因，看讲解和对比句。一共 ${all.length} 道，N5–N1；每类前 ${cat.free} 道免费，其余是会员内容。`,
-      '', `Three steps per question: decide if it's right, find and fix the mistake (or say why it's right), then pick the reason and read the explanation. ${all.length} questions, N5–N1. The first ${cat.free} in each group are free; the rest are for members.`)}</p>
+    ${done ? '' : `<p class="small">${tje(`每道题三步：先判断对错，再找出错在哪、怎么改（对的句子就问为什么这样用），最后选出原因，看讲解和对比句。一共 ${all.length} 道，N5–N1；每类前 ${cat.free} 道免费，其余是会员内容。`,
+      '', `Three steps per question: decide if it's right, find and fix the mistake (or say why it's right), then pick the reason and read the explanation. ${all.length} questions, N5–N1. The first ${cat.free} in each group are free; the rest are for members.`)}</p>`}
     <div class="row between wb-prog"><span class="small muted">${tje(`全对 ${done} / ${all.length}`, `${done} / ${all.length}`, `${done} / ${all.length} mastered`)}</span><div class="bar"><i style="width:${Math.round(done / all.length * 100)}%"></i></div></div>
     <div class="row"><a class="btn pri" href="#fix/d">${day ? tje(`今天的 5 题：${day.n} / 5 ✓`, `今日の5問：${day.n} / 5 ✓`, `Today's 5: ${day.n} / 5 ✓`) : tje('每日 5 题', '今日の5問', 'Daily 5')}</a>
       <a class="btn" href="#fix/q">${tje('混合练习', 'ミックス練習', 'Mixed practice')}</a>
