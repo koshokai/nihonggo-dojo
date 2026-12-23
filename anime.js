@@ -7,8 +7,11 @@ function animeWeekLoad() {
   if (ANIME_WEEK) return ANIME_WEEK;
   if (typeof cloudClient !== 'function' || typeof cloudOn !== 'function' || !cloudOn()) return Promise.resolve(null);
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 日本时间的今天
-  ANIME_WEEK = cloudClient().then(c => c.from('daily_content').select('data').eq('kind', 'anime-week').eq('id', day).maybeSingle())
-    .then(({ data, error }) => { if (error) throw error; return data ? enDaily(data.data, 'animeweek') : null; })   // 英语母语的用户换上英文版
+  // 一份约 60 KB：当天取过的存在设备里，不每次打开都向服务器要
+  ANIME_WEEK = memberIdbGet('free/anime-week').then(o => o && o.day === day ? o.data
+    : cloudClient().then(c => c.from('daily_content').select('data').eq('kind', 'anime-week').eq('id', day).maybeSingle())
+      .then(async ({ data, error }) => { if (error) throw error; if (data) await memberIdbPut('free/anime-week', { day, data: data.data }); return data ? data.data : null; }))
+    .then(d => d ? enDaily(d, 'animeweek') : null)   // 英语母语的用户换上英文版（先存好原来的再换）
     .catch(() => { ANIME_WEEK = null; return null; });
   return ANIME_WEEK;
 }
@@ -129,10 +132,10 @@ let ANIME_DAILY = null;
 function animeDailyLoad() {
   if (ANIME_DAILY) return ANIME_DAILY;
   if (typeof cloudClient !== 'function' || typeof cloudOn !== 'function' || !cloudOn()) return Promise.resolve([]);
-  // 会员的往期存在设备里（key 以 ja/ 开头：不是日语会员了就跟着删），以后只取新的几天；每 7 天整份取一次
+  // 会员的往期存在设备里（key 以 ja/ 开头：不是日语会员了就跟着删），以后只取新的几天；每 30 天整份取一次
   const member = typeof isMember === 'function' && isMember('ja'), gen = memberGen, key = 'ja/anime-daily';
   ANIME_DAILY = (member ? memberIdbGet(key) : Promise.resolve(null)).then(old => {
-    const have = old && old.rows && old.rows.length && Date.now() >= old.f && Date.now() - old.f < 7 * 864e5 ? old : null;
+    const have = old && old.rows && old.rows.length && Date.now() >= old.f && Date.now() - old.f < 30 * 864e5 ? old : null;
     return cloudClient().then(c => {
       let q = c.from('daily_content').select('id,d,data').eq('kind', 'anime');
       if (have) q = q.gt('d', have.rows[0].d);

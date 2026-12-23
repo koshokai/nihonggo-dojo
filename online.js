@@ -33,7 +33,7 @@ window.ONLINE_HASHES = new Set();
       // 连不上 WebSocket（比如中国大陆）也没关系，人数靠「报到」
     });
   }).catch(() => {});
-  // 两条路：Realtime（WebSocket，实时）和每 30 秒一次的普通请求「报到」（数据库函数 online_beat，见 docs/SUPABASE_SETUP.md 第 14 节）。
+  // 两条路：Realtime（WebSocket，实时）和每 60 秒一次的普通请求「报到」（数据库函数 online_beat，见 docs/SUPABASE_SETUP.md 第 14 节）。
   // 中国大陆的网络经常连不上 WebSocket，所以人数和伙伴在线以「报到」为准，Realtime 只是让变化更快显示出来。
   let rt = { n: 0, h: [] }, bt = { n: 0, h: [] };
   const merge = () => {
@@ -51,7 +51,7 @@ window.ONLINE_HASHES = new Set();
       if (!error && data) { bt = { n: data.n || 0, h: data.h || [] }; merge(); }
     } catch (e) { /* 下次再报到 */ }
   };
-  setInterval(beat, 30000);
+  setInterval(beat, 60000);   // 服务器把 75 秒内报到过的算在线
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
   addEventListener('pagehide', () => { cloudClient().then(c => c.rpc('online_leave', { p: pid })).catch(() => {}); });
   // 页面打开后才登录的话，补上账号哈希重新报到

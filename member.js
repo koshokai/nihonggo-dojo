@@ -154,20 +154,18 @@ function memberData(track, path) {
   // 这些文件大的有几 MB，以前每次打开网站都重新下载，Supabase 免费方案每月 5 GB 的流出流量很快用完
   const ttl = /news/.test(path) ? 30 * 60e3 : 12 * 3600e3;
   const fresh = memberIdbGet(key + '#t').then(t => t && Date.now() - t < ttl && Date.now() >= t ? memberIdbGet(key) : null).catch(() => null);
-  // 过了时间也先只问一句「改过没有」（updated_at，几十个字节）：没改过就接着用设备里的，改过才整份下载。
-  // 每 7 天不管改没改都整份下载一次，以防哪次更新忘了写 updated_at
-  const same = () => Promise.all([memberIdbGet(key + '#v'), memberIdbGet(key + '#f')]).then(([v, f]) => {
-    if (!v || !f || Date.now() < f || Date.now() - f > 7 * 864e5) return null;
-    return net('updated_at').then(({ data, error }) => {
-      if (error) throw error;
-      return data && data.updated_at === v ? memberIdbGet(key) : null;
-    }).then(have => { if (have && still()) memberIdbPut(key + '#t', Date.now()); return have; });
-  });
-  p = fresh.then(have => have || same()).then(have => have || net('data, updated_at').then(({ data, error }) => {
+  // 过了时间先只问一句「现在是哪一版」（updated_at，几十个字节）：和设备里的一样就接着用；不一样才下载，
+  // 先从 Cloudflare R2 的副本下载（不占 Supabase 的流量），副本取不到或还没更新才向 Supabase 要整份
+  p = fresh.then(have => have || net('updated_at').then(async ({ data, error }) => {
     if (error) throw error;
     if (!data) return null;
-    if (still()) { const now = Date.now(); memberIdbPut(key, data.data); memberIdbPut(key + '#t', now); memberIdbPut(key + '#f', now); memberIdbPut(key + '#v', data.updated_at || ''); }
-    return data.data;
+    const v = data.updated_at || '', keep = d => { if (still()) { memberIdbPut(key, d); memberIdbPut(key + '#t', Date.now()); memberIdbPut(key + '#v', v); } return d; };
+    if (v && await memberIdbGet(key + '#v') === v) { const mine = await memberIdbGet(key); if (mine) { if (still()) memberIdbPut(key + '#t', Date.now()); return mine; } }
+    const copy = await memberCopy(track, path, v);
+    if (copy) return keep(copy);
+    const full = await net('data');
+    if (full.error) throw full.error;
+    return full.data ? keep(full.data.data) : null;
   }))
     .catch(() => memberIdbGet(key))
     .then(d => {
@@ -178,24 +176,35 @@ function memberData(track, path) {
   memberMem[key] = p;
   return p;
 }
+// 会员文字内容在 R2 的副本（tools/r2_mirror.py 上传：{ v: 版本, d: 数据 }，地址和录音一样由 member-url 签）。
+// 版本比 Supabase 旧、取不到、存储桶没开跨域（docs/SUPABASE_SETUP.md 第 32 节）时返回 null；连不上的话 10 分钟内不再试
+let memberCopyOff = 0;
+async function memberCopy(track, path, v) {
+  if (!v || Date.now() < memberCopyOff) return null;
+  const f = `${track}/_data/${path}`;
+  try {
+    const u = (await memberSign([f], true))[f];
+    if (!u) return null;
+    const r = await fetch(u, { cache: 'no-store' }).catch(e => { memberCopyOff = Date.now() + 10 * 60e3; throw e; });
+    if (!r.ok) return null;
+    const x = await r.json();
+    return x && x.d && Date.parse(x.v) >= Date.parse(v) ? x.d : null;
+  } catch (e) { return null; }
+}
 // 会员录音：私有存储 member-audio 里的文件 → 临时播放地址（1 小时有效；只有对应语言的会员能取到）
-// 由服务器的 member-url 函数签（有效期由服务器定，docs/SUPABASE_SETUP.md 第 25 节）；函数还没部署时退回直接向存储要（同样 1 小时）
+// 由服务器的 member-url 函数签（有效期由服务器定，docs/SUPABASE_SETUP.md 第 25 节）；失败一次不影响下次再试。
+// session = true：调用的地方已经确认过登录状态（刚打开网站时 sbUser 可能还没填好）
 const MEMBER_SIGNED = {};
-let memberUrlFn = true;
-async function memberSign(paths) {
+async function memberSign(paths, session) {
   const now = Date.now(), need = [...new Set(paths)].filter(p => !(MEMBER_SIGNED[p] && MEMBER_SIGNED[p].t > now));
-  if (need.length && typeof sbUser !== 'undefined' && sbUser) {
+  if (need.length && (session || (typeof sbUser !== 'undefined' && sbUser))) {
     const c = await cloudClient();
     for (let i = 0; i < need.length; i += 100) {
       const part = need.slice(i, i + 100);
-      let got = null;
-      if (memberUrlFn) {
-        try { const { data, error } = await c.functions.invoke('member-url', { body: { paths: part } }); if (error) throw error; got = data && data.urls; }
-        catch (e) { memberUrlFn = false; }
-      }
-      if (got) { for (const p of part) if (got[p]) MEMBER_SIGNED[p] = { u: got[p], t: now + 50 * 60e3 }; continue; }
-      const { data } = await c.storage.from('member-audio').createSignedUrls(part, 3600);
-      for (const x of data || []) if (x && x.signedUrl && !x.error) MEMBER_SIGNED[x.path] = { u: x.signedUrl, t: now + 50 * 60e3 };
+      const { data, error } = await c.functions.invoke('member-url', { body: { paths: part } });
+      if (error) { if (i) break; throw error; }
+      const got = (data && data.urls) || {};
+      for (const p of part) if (got[p]) MEMBER_SIGNED[p] = { u: got[p], t: now + 50 * 60e3 };
     }
   }
   return Object.fromEntries(paths.map(p => [p, MEMBER_SIGNED[p] && MEMBER_SIGNED[p].t > now ? MEMBER_SIGNED[p].u : null]));
@@ -235,6 +244,7 @@ async function memberDownloadAll(onProgress) {
   const { data, error } = await c.from('member_content').select('track, id').eq('kind', 'file').in('track', tracks);
   if (error) throw error;
   const list = (data || []).filter(x => !x.id.startsWith('audio/'));
+  await memberSign(list.map(x => `${x.track}/_data/${x.id}`), true).catch(() => {});   // 一次签好，不用每个文件问一次
   for (let i = 0; i < list.length; i++) {
     await memberData(list[i].track, list[i].id).catch(() => null);
     if (onProgress) onProgress((i + 1) / list.length);
