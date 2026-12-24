@@ -2793,3 +2793,17 @@ html[data-ui="en"] .foot-idx a:not([lang="en"]) { display: none; }
   .me-tiles .me-row .red-dot { position: absolute; top: 6px; left: calc(50% + 10px); }
 }
 .sh-names .sh-tile b { font-size: .95rem; line-height: 1.3; }
+/* 各地方言（hougen.js） */
+.hg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hg-card { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 60px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; text-decoration: none; }
+.hg-card:hover { border-color: var(--ai); } .hg-card > span:last-child { display: grid; min-width: 0; } .hg-card b { font-size: .95rem; line-height: 1.3; overflow-wrap: anywhere; }
+.hg-ic { font-size: 1.6rem; text-align: center; }
+.hg-ura { grid-column: 1 / -1; background: var(--ai-soft); }
+.hg-cmp { display: grid; } .hg-cmp-r { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); } .hg-cmp-r:first-child { border-top: 0; }
+.hg-w { border-top: 1px dashed var(--line); } .hg-w summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; min-height: 48px; padding: 6px 0; cursor: pointer; list-style: none; } .hg-w summary::-webkit-details-marker { display: none; }
+.hg-w-d { font-weight: 700; font-size: 1.1rem; line-height: 1.8; overflow-wrap: anywhere; } .hg-w-t { display: grid; } .hg-w[open] { padding-bottom: 12px; } .hg-w[open] .hg-w-d { color: var(--ai); }
+.hg-trap { margin-left: 6px; font-size: .75rem; white-space: nowrap; }
+.hg-real summary { min-height: 40px; display: flex; align-items: center; color: var(--ai); font-weight: 700; cursor: pointer; }
+@media (min-width: 860px) { .hg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.les-bubble .hg-std { display: none; } .std-on .les-bubble .hg-std { display: block; } .les-bubble .hg-std .jp { font-size: .95rem; line-height: 1.9; }
+[data-std][aria-pressed="true"] { background: var(--ai-soft); }

@@ -780,6 +780,7 @@ const EN_UI_FORCE = {
     // 功能地图、学习页（新手信息）
     '每日时事': 'Japan Today', '每天 10 条日本新闻，用简单日语重新写，有注音、录音、翻译和小题。按经济、文化、体育等分类挑着看。标题大家都能看，正文是会员内容。': 'Ten news stories from Japan every day, rewritten in easy Japanese with readings, audio, translations and quick questions. Browse by economy, culture, sports and more. Headlines are free; the full stories are for members.',
     '热词翻译所': 'Buzzword Lab', '内卷、摆烂、AI 幻觉……网络热词和日本流行语用日语怎么说，配对话录音（会员内容）。': 'Rat race, giving up, AI hallucinations… how to say internet slang and Japanese buzzwords in Japanese, with recorded dialogues (members).',
+    '各地方言': 'Dialects of Japan', '大阪腔、京都人的反话、冲绳话……11 个地方的说法，配对话、录音和小测，全部免费。': 'Osaka, Kyoto\'s polite irony, Okinawa and more: phrases from 11 regions with dialogues, audio and quizzes. All free.',
     '继续学习': 'Continue', '続きから': 'Continue',
     'HSK4 以上の例文と音声はメンバー向けです。HSK1〜3 は無料で練習できます。': 'Example sentences and audio for HSK4 and above are for members. HSK1–3 are free to practice.',
     'HSK4 以上の例文と音声はメンバー向けです': 'Example sentences and audio for HSK4 and above are for members.',

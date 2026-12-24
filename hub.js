@@ -120,6 +120,7 @@ function studyHubJa() {
     { ic: '劇', t: T('动漫·日剧台词', 'アニメ・ドラマのセリフ'), href: '#anime', sub: T('名台词和生活里的用法', '名セリフと日常での使い方') },
     { ic: '報', t: tje('每日时事', '今日の日本', 'Japan Today'), href: '#news', sub: tje('每天 10 条日本新闻，用简单的日语读', '毎日10本のニュースをやさしい日本語で', 'Ten stories a day in easy Japanese'), tag: tje('每日', '毎日', 'Daily') },
     { ic: '誤', t: tje('改错练习', '間違い探し', 'Spot the Mistake'), href: '#fix', sub: tje('这句哪里错？に还是で、は还是が，为什么这样用', 'どこが違う？ に・で、は・が の「なぜ」', 'What\'s wrong here? に or で, は or が, and why'), tag: tje('新', 'NEW', 'New') },
+    { ic: '方', t: tje('各地方言', '方言めぐり', 'Dialects of Japan'), href: '#hg', sub: tje('大阪腔、京都人的反话、冲绳话……11 个地方的话', '大阪・京都・沖縄…11 地域のことば', 'Osaka, Kyoto irony, Okinawa and more: 11 regions'), tag: tje('免费', '無料', 'Free') },
     { ic: '話', t: tje('实用日语', '実用日本語', 'Everyday Japanese'), href: '#pr', sub: tje('打电话、看懂信件和表格、面试问答、易混汉字词', '電話・手紙と書類・面接・漢字の使い分け', 'Phone calls, letters and forms, interviews, tricky kanji'), tag: tje('新', 'NEW', 'New') },
     { ic: '見', t: tje('一看就懂的日语', '見てわかる日本語', 'Japanese at a Glance'), href: '#nm', sub: tje('动物、花草、蔬菜水果，超市、医院、租房、四季里看到的东西，日语叫什么？', '動物・花・野菜・果物、スーパー・病院・住まい・四季のものを写真で', 'Animals, flowers, vegetables and fruit, plus shops, clinics, renting and the seasons, in photos'), tag: 'VIP' },
     { ic: '流', t: tje('热词翻译所', '流行語ラボ', 'Buzzword Lab'), href: '#bz', sub: tje('打工人、内卷、躺平……日语和英语怎么说', '中国のネット流行語を日本語と英語で', 'Chinese internet slang in Japanese and English'), tag: '' },
