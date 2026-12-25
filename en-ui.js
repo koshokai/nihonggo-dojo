@@ -590,10 +590,10 @@ const EN_UI = {
   'いい感じ！赤い字に気をつけてもう一度。': 'Nice! Watch the parts marked in red and try once more.', 'お手本を何度か聞いて、リズムをまねしてもう一度。': 'Listen to the model a few more times, then try again following its rhythm.', '点': 'pts', '認識結果：': 'Heard: ',
   'お手本：': 'Target: ', 'どうぞ話してください……': 'Go ahead, speak…', '録音しました。「自分の声」でお手本と聞き比べましょう。': 'Recorded. Tap “My recording” to compare it with the model.', 'マイクの使用が許可されていません。': 'Microphone access is not allowed.',
   'iPhone の「設定 → 猫先生」でマイクと音声認識をオンにしてください。': 'Turn on Microphone and Speech Recognition in iPhone Settings → Neko Sensei.', 'ブラウザの設定でマイクを許可してください。': 'Allow microphone access in your browser settings.',
-  '这一课是会员内容，加入会员即可学习。': 'This lesson is for members. Join to unlock it.', 'この課は会員向けです。会員になると学べます。': 'This lesson is for members. Join to unlock it.', '了解会员': 'About membership', '会員について': 'About membership',
+  '这一课是会员内容，加入会员即可学习。': 'This lesson is for members. Join to unlock it.', 'この課はメンバー向けです。メンバーになると学べます。': 'This lesson is for members. Join to unlock it.', '了解会员': 'About membership', 'メンバーについて': 'About membership',
   '这一课正在准备中，即将开放，敬请期待。先学学每个主题的第 1 课样课吧。': 'This lesson is coming soon. In the meantime, try the free first lesson of each topic.',
   'この課は準備中です。まずは各テーマの第 1 課を試してみてください。': 'This lesson is coming soon. In the meantime, try the free first lesson of each topic.', '生活、职场、校园、旅行……真实场景的会话': 'Real conversations from daily life, work, school, travel and more',
-  '返回阅读': 'Back to reading', 'N2、N1 的文章是会员内容：更深入的话题、更长的文章，每句都能点读，读完有小测验。': 'N2 and N1 articles are for members: deeper topics and longer texts. Every sentence can be played, with a short quiz at the end.',
+  '返回阅读': 'Back to reading', 'N2、N1 的文章和一部分 N3 文章是会员内容：更深入的话题、更长的文章，每句都能点读，读完有小测验。': 'N2 and N1 articles and some N3 articles are for members: deeper topics and longer texts. Every sentence can be played, with a short quiz at the end.',
   '职业日常': 'Jobs & daily work',
 };
 

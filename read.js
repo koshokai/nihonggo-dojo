@@ -163,7 +163,7 @@ function viewRead(id) {
   if (id) {
     const a = readList().find(x => x.id === id);
     if (a && a.lock) return main.append(h(`<section class="panel lock-panel"><a class="small" href="#read">← ${tz('返回阅读', 'Back to reading')}</a><div class="lock-ic" aria-hidden="true">✨</div>
-      <h2 class="furi" lang="ja">${jr(a.title)}</h2><p class="muted">${esc(a.zh)}</p><p>${tz('N2、N1 的文章是会员内容：更深入的话题、更长的文章，每句都能点读，读完有小测验。', 'N2 and N1 articles are for members: deeper topics and longer articles, audio for every sentence, and a short quiz at the end.')}</p>
+      <h2 class="furi" lang="ja">${jr(a.title)}</h2><p class="muted">${esc(a.zh)}</p><p>${tz('N2、N1 的文章和一部分 N3 文章是会员内容：更深入的话题、更长的文章，每句都能点读，读完有小测验。', 'N2 and N1 articles and some N3 articles are for members: deeper topics and longer articles, audio for every sentence, and a short quiz at the end.')}</p>
       <a class="btn pri" href="#vip">${tz('了解会员', 'About membership')}</a></section>`));
     if (a) return readArticle(a);
   }

@@ -69,8 +69,9 @@ function zhLevelMenu() {
 /* ---------- 游客：注册前能用的范围 ---------- */
 const zhGuest = () => typeof isGuest === 'function' && isGuest();
 function zhLocked(what) {
-  const p = h(`<section class="panel"><h2>${esc(what)}</h2><p class="muted">無料の会員登録で、すべての単語・読み物・会話レッスンが使えるようになります。学習の記録もクラウドに保存されます。</p>
-    <div class="row"><button class="btn pri" type="button" data-s>無料で登録</button><a class="btn" href="#zh">今日に戻る</a></div></section>`);
+  if (uiEn()) what = [['学習ルート', 'Learning path'], ['単語帳', 'Word list'], ['文法', 'Grammar'], ['リスニング', 'Listening']].reduce((t, [j, e]) => t.replace(j, e), what);
+  const p = h(`<section class="panel"><h2>${esc(what)}</h2><p class="muted">${tja('アカウント登録（無料）をすると、すべての無料コンテンツが使えるようになり、学習の記録もクラウドに保存されます。VIP マークのついたコンテンツはメンバー向けです。', 'A free account gives you all the free content and saves your progress to the cloud. Content marked VIP is for members.')}</p>
+    <div class="row"><button class="btn pri" type="button" data-s>${tja('無料で登録', 'Sign up free')}</button><a class="btn" href="#zh">${tja('今日に戻る', 'Back to today')}</a></div></section>`);
   p.querySelector('[data-s]').onclick = e => { e.stopPropagation(); authScreen('signup'); };
   main.append(p);
 }

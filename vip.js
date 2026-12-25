@@ -1,6 +1,7 @@
 /* 猫先生会员（1.1）：入口在左上角的小猫图标（会员的图标右下角显示 VIP）。
    iPhone App 里用 App Store 订阅（RevenueCat，app/native.js 的 appIAP）；网页暂不销售，同一账号登录网页也能用会员。
-   会员身份在服务器（memberships 表，member.js 读进 S.member）；档位：l1 一种语言、l2 两种（母语以外能学的两种全部开放）；l3（三种）不再出售，只有以前买的和邀请奖励送的会员。 */
+   会员身份在服务器（memberships 表，member.js 读进 S.member）；档位：l1 一种语言、l2 两种（母语以外能学的两种全部开放）；l3（三种）不再出售，只有以前买的和邀请奖励送的会员：
+   每个人能学的只有母语以外的两种，所以页面上一律按「两种语言」显示，不出现「三种语言」。 */
 function vipBadge() {
   const b = document.querySelector('.brand');
   if (!b) return;
@@ -15,6 +16,7 @@ const vipMine = () => ['ja', 'zh', 'en'].filter(k => k !== (typeof nativeLang ==
 const vipPair = () => vipMine().map(vipLang).join(tje('和', '・', ' + '));
 // 会员能多学到什么：三种语言用同一套分类、同样的写法（不写「共多少个」这种数字）；界面语言不同只是翻译不同
 const VIP_CAT = {
+  les: ['主线课程', 'メインコース', 'Main course'],
   course: ['情景课程', 'シーン別レッスン', 'Scenario lessons'],
   words: ['单词例句', '単語の例文', 'Word examples'],
   grammar: ['语法', '文法', 'Grammar'],
@@ -35,11 +37,12 @@ const VIP_CAT = {
 };
 const VIP_PERKS = {
   ja: [
-    ['course', '每个主题第 2 课以后全部开放（校园、恋爱、打工、职场、留学、商务），每课都有配音', '各テーマの第 2 課以降がすべて学べます（キャンパス・恋愛・アルバイト・職場・留学・ビジネス）。全レッスン音声つき', 'Every lesson after lesson 1 in each theme (campus, dating, part-time work, office, study abroad, business), all with audio'],
+    ['les', '主线课程：N4 第 6 课以后，N3、N2、N1 第 2 课以后（N5 全部免费）', 'メインコース：N4 は第 6 課以降、N3・N2・N1 は第 2 課以降（N5 はすべて無料）', 'Main course: N4 from lesson 6, and N3, N2 and N1 from lesson 2 (all of N5 is free)'],
+    ['course', '每个主题第 2 课以后全部开放（校园、恋爱、打工、职场、留学、商务、住房、旅行、健康等），每课都有配音', '各テーマの第 2 課以降がすべて学べます（キャンパス・恋愛・アルバイト・職場・留学・ビジネス・住まい・旅行・健康など）。全レッスン音声つき', 'Every lesson after lesson 1 in each theme (campus, dating, part-time work, office, study abroad, business, housing, travel, health and more), all with audio'],
     ['words', 'N3、N2、N1 单词的全部例句和配音（N5、N4 免费）', 'N3・N2・N1 の単語の例文をすべて、音声つきで（N5・N4 は無料）', 'All example sentences for N3, N2 and N1 words, with audio (N5 and N4 are free)'],
-    ['grammar', 'N3、N2、N1 每个句型的全部例句和配音，以及例句填空练习（N5、N4 免费）', 'N3・N2・N1 の文型の例文をすべて音声つきで、例文の穴埋め練習も（N5・N4 は無料）', 'All example sentences for N3, N2 and N1 grammar points, with audio and fill-in practice (N5 and N4 are free)'],
+    ['grammar', 'N3、N2、N1 每个句型的全部例句和配音、例句填空练习，还有会员专属的句型（N5、N4 免费）', 'N3・N2・N1 の文型の例文をすべて音声つきで、例文の穴埋め練習、メンバー限定の文型も（N5・N4 は無料）', 'All example sentences for N3, N2 and N1 grammar points, with audio and fill-in practice, plus member-only patterns (N5 and N4 are free)'],
     ['exam', 'N3、N2、N1 的模拟考和题型专项练习（N5、N4 免费）', 'N3・N2・N1 の模擬試験と問題形式別の練習（N5・N4 は無料）', 'N3, N2 and N1 mock exams and question-type drills (N5 and N4 are free)'],
-    ['read', 'N2、N1 文章和会员专属文章，带配音、假名和生词', 'N2・N1 の読み物とメンバー限定の読み物。音声・ふりがな・単語つき', 'N2 and N1 articles plus member-only articles, with audio, furigana and vocabulary'],
+    ['read', 'N2、N1 的文章和一部分 N3 文章，带配音、假名和生词', 'N2・N1 の読み物と N3 の一部の読み物。音声・ふりがな・単語つき', 'N2 and N1 articles plus some N3 articles, with audio, furigana and vocabulary'],
     ['listen', '全部听力题，按 JLPT 题型顺序的听力测验，题型练习不限题数', '全問題、JLPT の出題順どおりのリスニングテスト、形式別練習は無制限', 'All questions, full JLPT-style listening tests and unlimited drills'],
     ['biz', '商务邮件全部范文、完整的敬语表、全部商务词汇（免费是样课）', 'ビジネスメールの全例文、敬語の完全な一覧、ビジネス語彙のすべて（無料はサンプル）', 'All business email samples, the full keigo table and all business vocabulary (free: samples)'],
     ['play', '闯关每个级别第 16 关以后', '各レベルのステージ 16 以降', 'Stages from 16 onward at every level'],
@@ -48,13 +51,13 @@ const VIP_PERKS = {
     ['wb', '构词专题「ことばの組み立て」：复合动词、后缀、口语缩约 65 个构词法，每个都有讲解、常用词、带录音的例句、易混对比和练习；词典里自动拆解「食べ切れない」这样的词', '特集「ことばの組み立て」：複合動詞・接尾語・話し言葉の縮約形 65 項目。解説・よく使う言葉・音声つき例文・似た表現との比較・練習つき', 'The word-building topic: 65 compound verbs, suffixes and casual contractions, each with an explanation, common words, example sentences with audio, look-alike comparisons and practice; the dictionary breaks down words like 食べ切れない'],
     ['news', '每日时事：每天 10 条日本新闻，用简单日语写，带注音、逐句翻译、录音、关键词和小题；往期全部可看', '「今日の日本」：毎日 10 本のニュースをやさしい日本語で。ふりがな・文ごとの訳・音声・キーワード・クイズつき。バックナンバーもすべて', 'Japan Today: 10 news stories a day in easy Japanese, with furigana, line-by-line translation, audio, keywords and quizzes, plus every past issue'],
     ['fix', '改错练习：N5 到 N1 的会员题，每道都讲清楚为什么错、怎么改，做错的自动进复习', '間違い探し：N5〜N1 のメンバー向け問題。どこがなぜ違うのかを解説し、間違えた問題は自動で復習に', 'Spot the Mistake: member questions from N5 to N1. Each explains what is wrong and why, and your mistakes come back for review'],
-    ['nm', '一看就懂的日语：看照片学身边东西的名字，动物、花草树木、蔬菜水果、家具、电脑、运动、社交、医院等 53 类 1165 个词，带小知识、例句、录音和看图猜词', '見てわかる日本語：写真で覚える身の回りの言葉。動物・花と木・野菜と果物・家具・パソコン・スポーツ・人づきあい・病院など 53 テーマ 1165 語。解説・例文・音声・写真クイズつき', 'Japanese at a Glance: learn everyday things from photos. 1,165 words in 53 topics, from animals, flowers and vegetables to furniture, computers, sports and clinics, with notes, examples, audio and a picture quiz'],
+    ['nm', '一看就懂的日语：看照片学身边东西的名字，动物、花草树木、蔬菜水果、家具、电脑、运动、社交、医院等五十多个主题，带小知识、例句、录音和看图猜词', '見てわかる日本語：写真で覚える身の回りの言葉。動物・花と木・野菜と果物・家具・パソコン・スポーツ・人づきあい・病院など 50 以上のテーマ。解説・例文・音声・写真クイズつき', 'Japanese at a Glance: learn everyday things from photos. More than 50 topics, from animals, flowers and vegetables to furniture, computers, sports and clinics, with notes, examples, audio and a picture quiz'],
     ['bz', '热词翻译所：中文网络热词用日语和英语怎么说，带语气讲解、小剧场和小测', '流行語ラボ：中国のネット流行語を日本語と英語で。ニュアンスの解説・ミニ会話・テストつき', 'Buzzword Lab: Chinese internet slang in Japanese and English, with usage notes, short dialogues and quizzes'],
     ['pr', '实用日语：打电话、看懂信件和表格、面试问答、易混汉字词，带逐句录音、注音、讲解和小测', '実用日本語：電話・手紙と書類・面接・漢字の使い分け。音声・ふりがな・解説・テストつき', 'Everyday Japanese: phone calls, letters and forms, interviews and tricky kanji, with audio, furigana, notes and quizzes'],
     ['anime', '动漫·日剧名台词的全部作品（免费是每周精选），动漫风、日剧风台词每日一课的往期', 'アニメ・ドラマ名セリフの全作品（無料は毎週のおすすめ）、アニメ風・ドラマ風セリフ「毎日の一課」のバックナンバー', 'Every anime & drama quote collection (free: weekly picks) and past daily anime- and drama-style lessons']
   ],
   zh: [
-    ['course', '每个主题第 2 课以后全部开放（含商务中文），每课都有配音', '各テーマの第 2 課以降がすべて学べます（ビジネス中国語を含む）。全レッスン音声つき', 'Every lesson after lesson 1 in each theme, including Business Chinese, all with audio'],
+    ['course', '主线课程（HSK1–6）和每个主题，第 2 课以后全部开放（含商务中文），每课都有配音', 'メインコース（HSK1〜6）と各テーマの第 2 課以降がすべて学べます（ビジネス中国語を含む）。全レッスン音声つき', 'Every lesson after lesson 1 in the main course (HSK 1–6) and in each theme, including Business Chinese, all with audio'],
     ['words', 'HSK4 以上单词的全部例句和配音（HSK1–3 免费）', 'HSK4 以上の単語の例文をすべて、音声つきで（HSK1〜3 は無料）', 'All example sentences for HSK 4+ words, with audio (HSK 1–3 are free)'],
     ['grammar', 'HSK3 以上每个语法点的全部例句和配音', 'HSK3 以上の文法項目の例文をすべて、音声つきで', 'All example sentences for HSK 3+ grammar points, with audio'],
     ['exam', 'HSK3 到 HSK6 的模拟考和题型练习（HSK1、HSK2 免费）', 'HSK3〜HSK6 の模擬試験と形式別練習（HSK1・HSK2 は無料）', 'HSK 3–6 mock exams and question-type drills (HSK 1–2 are free)'],
@@ -65,7 +68,7 @@ const VIP_PERKS = {
     ['fix', '改错练习：HSK1 到 HSK6，「了」「把」、量词、补语、语序等常见错误，每道都讲为什么，带拼音和录音', '間違い探し：HSK1〜HSK6。「了」「把」・量詞・補語・語順などのよくある間違いを、理由の解説・ピンイン・音声つきで', 'Spot the Mistake: HSK 1 to 6. le, ba, measure words, complements, word order and more, each with the reason, pinyin and audio']
   ],
   en: [
-    ['course', '每个主题第 2 课以后全部开放（吃饭、购物、旅行、职场、商务等），每课有对话、生词、句型和测验', '各テーマの第 2 課以降がすべて学べます（食事・買い物・旅行・職場・ビジネスなど）。会話・単語・文型・クイズつき', 'Every lesson after lesson 1 in each theme (food, shopping, travel, office, business and more), with dialogue, words, patterns and quizzes'],
+    ['course', '主线课程（A1–C1）和每个主题，第 2 课以后全部开放（吃饭、购物、旅行、职场、商务等），每课有对话、生词、句型和测验', 'メインコース（A1〜C1）と各テーマの第 2 課以降がすべて学べます（食事・買い物・旅行・職場・ビジネスなど）。会話・単語・文型・クイズつき', 'Every lesson after lesson 1 in the main course (A1–C1) and in each theme (food, shopping, travel, office, business and more), with dialogue, words, patterns and quizzes'],
     ['words', 'B2、C1 单词的全部例句和配音（A1–B1 免费）', 'B2・C1 の単語の例文をすべて、音声つきで（A1〜B1 は無料）', 'All example sentences for B2 and C1 words, with audio (A1–B1 are free)'],
     ['grammar', '每个级别的全部语法讲解和练习题（免费是每个级别的一部分）', '各レベルの文法解説と練習問題をすべて（無料は各レベルの一部）', 'All grammar lessons and exercises at every level (free: part of each level)'],
     ['exam', 'B1 到 C1 的模拟考和题型练习（A1、A2 免费）', 'B1〜C1 の模擬試験と形式別練習（A1・A2 は無料）', 'B1–C1 mock exams and question-type drills (A1–A2 are free)'],
@@ -76,11 +79,11 @@ const VIP_PERKS = {
     ['wb', '构词专题：前缀、后缀、词根共 30 条的讲解、常用词、带录音的例句和练习（每部分前 2 条免费）', '語の組み立て：接頭辞・接尾辞・語根 30 項目の解説、単語、音声つき例文、練習（各パート最初の 2 項目は無料）', 'Word building: 30 prefixes, suffixes and roots with notes, words, recorded examples and practice (first 2 in each part are free)'],
     ['nm', 'English at a Glance：看照片学身边东西的英语，会员分类有动物、花草树木、蔬菜水果、家具、电脑、运动、社交、医院等，带例句和录音（原有分类每类前 6 个免费）', 'English at a Glance：写真で覚える身の回りの英語。動物・花と木・野菜と果物・家具・パソコン・スポーツ・人づきあい・病院などのメンバー向けテーマ、例文と音声つき（これまでのテーマは最初の 6 語が無料）', 'English at a Glance: everyday things in photos. Member groups cover animals, flowers and trees, vegetables and fruit, furniture, computers, sports, social life, clinics and more, with examples and audio (first 6 in the original groups are free)'],
     ['fix', '改错练习：A1 到 C1，冠词、时态、介词、语序等常见错误，每道都讲为什么，带录音', '間違い探し：A1〜C1。冠詞・時制・前置詞・語順などのよくある間違いを、理由の解説と音声つきで', 'Spot the Mistake: A1 to C1. Articles, tenses, prepositions, word order and more, each with the reason and audio'],
-    ['bz', '热词翻译所：36 个中文网络热词的地道英语说法、语气讲解和小测', '流行語ラボ：中国のネット流行語 36 語の自然な英語表現と解説、ミニテスト', 'Buzzword Lab: natural English for 36 Chinese internet buzzwords, with usage notes and quizzes']
+    ['bz', '热词翻译所：中文网络热词的地道英语说法、语气讲解和小测', '流行語ラボ：中国のネット流行語の自然な英語表現と解説、ミニテスト', 'Buzzword Lab: natural English for Chinese internet buzzwords, with usage notes and quizzes']
   ]
 };
 const VIP_ALL = [['学习路线完整开放：会员级别的阅读、模拟考也排进路线，毕业测试一步不少', '学習ルートがすべて使える：メンバー対象レベルの読み物・模擬試験もルートに入り、卒業テストまで進める', 'The full learning roadmap: member-level reading and mock exams are part of your route, all the way to graduation'],
-  ['会员内容都有人声配音，还能下载到手机，没网也能学', 'メンバーコンテンツはすべて音声つき。端末にダウンロードしてオフラインでも学べる', 'All member content comes with natural voice audio, and you can download it to study offline'],
+  ['会员内容都有配音；文字内容可以下载到手机，没网也能看（听录音需要联网）', 'メンバーコンテンツはすべて音声つき。テキストは端末に保存してオフラインでも読めます（音声はネット接続が必要）', 'All member content comes with audio. Download the text to read offline (audio needs a connection)'],
   ['学习诊断、水平测试的完整报告', '学習診断・レベルチェックの詳しいレポート', 'Full study diagnosis and level-check reports'],
   ['对战不限局数，还能玩听力抢答、汉字读音', '対戦が回数無制限、リスニング早押し・ピンイン当ても遊べる', 'Unlimited duels, plus listening and reading modes']];
 // 一种语言的会员内容：分类 + 内容，三种语言同一个格式
@@ -94,7 +97,7 @@ function viewVip() {
   const p = h(`<section class="panel vip">
     <div class="vip-head"><img class="vip-mark" src="icon-192.png" alt="" width="64" height="64"><div>
       <h2>${tje('猫先生会员', '猫先生メンバー', 'Neko Sensei Membership')}</h2>
-      <p class="muted">${on ? tje(`会员有效期至 ${until}`, `メンバー期間：${until} まで`, `Member until ${until}`) + (m.tier ? ` · ${m.tier === 'l3' ? tje('三种语言', '3 言語', 'All 3 languages') : (m.langs || []).map(vipLang).join('・')}` : '')
+      <p class="muted">${on ? tje(`会员有效期至 ${until}`, `メンバー期間：${until} まで`, `Member until ${until}`) + (m.tier ? ` · ${(m.tier === 'l3' ? vipMine() : m.langs || []).map(vipLang).join('・')}` : '')
         : tje('选你要学的语言，解锁全部内容', '学びたい言語を選んで、すべてのコンテンツを解放', 'Pick your languages and unlock everything')}</p></div></div>
     <div data-langs></div>
     <h3>${tje('会员能多学到什么', 'メンバーになると', 'What you get')}</h3>
@@ -126,9 +129,15 @@ function viewVip() {
     if (bt) bt.onclick = () => { b.remove(); vipLangPicker(p.querySelector('[data-langs]'), m); };
     p.querySelector('[data-langs]').append(b);
   }
+  // 两种语言方案，但会员记录里的两种和现在能学的不一样（换过母语）：可以更新一次
+  else if (on && m.tier === 'l2' && vipMine().some(k => !(m.langs || []).includes(k)) && !(m.lc && m.ps && m.lc >= m.ps)) {
+    const b = h(`<div><button class="btn ghost small" type="button">${tje(`改成${vipPair()}`, `${vipPair()}に変更`, `Switch to ${vipPair()}`)}</button> <span class="small muted">${tje('这个付费周期还可以改一次', 'この支払い期間はあと 1 回変更できます', 'You can change once this period')}</span></div>`);
+    b.querySelector('button').onclick = () => { b.remove(); vipLangPicker(p.querySelector('[data-langs]'), m); };
+    p.querySelector('[data-langs]').append(b);
+  }
   // 会员：把会员内容下载到设备上（没网也能学）
   if (on) {
-    const dl = h(`<div class="vip-dl"><button class="btn small" type="button">${tje('下载会员内容（离线也能学）', 'メンバーコンテンツをダウンロード（オフラインでも学習）', 'Download member content for offline use')}</button> <span class="small muted" data-dlst></span></div>`);
+    const dl = h(`<div class="vip-dl"><button class="btn small" type="button">${tje('下载会员内容（没网也能看）', 'メンバーコンテンツをダウンロード（オフラインでも読める）', 'Download member content for offline use')}</button> <span class="small muted" data-dlst></span></div>`);
     const st = dl.querySelector('[data-dlst]'), btn = dl.querySelector('button');
     btn.onclick = async () => {
       btn.disabled = true;
@@ -152,21 +161,21 @@ function viewVip() {
   if (app && login) vipPlans(p.querySelector('[data-plans]'));
 }
 
-// 价格从 App Store 读（当地货币）；按档位分组：一种 / 两种 / 三种语言，各有 1 个月和 3 个月
+// 价格从 App Store 读（当地货币）；按档位分组：一种 / 两种语言，各有 1 个月和 3 个月
 async function vipPlans(box) {
   let pk = [];
   try { pk = await window.appIAP.packages(); } catch (e) { box.innerHTML = `<p class="muted">${tje('暂时读不到价格，请检查网络后再打开这一页。', '価格を読み込めませんでした。ネットワークを確認して、もう一度開いてください。', 'Couldn\'t load prices. Please check your connection and try again.')}</p><p class="small muted">${esc(String((e && (e.code != null ? e.code + ' ' : '') + (e.message || e.underlyingErrorMessage || '')) || e).slice(0, 300))}</p>`; return; }
   const by = {};
-  for (const x of pk) { const m = /^neko\.(l[123])\.(\d)m$/.exec(x.product && x.product.identifier || ''); if (m) (by[m[1]] = by[m[1]] || {})[m[2]] = x; }
-  const cur = S.member && S.member.tier, on = isMember();
-  const names = { l1: tje(`一种语言（${vipPair()}选一种）`, `1 言語（${vipPair()}から 1 つ）`, `1 language (${vipPair().replace(' + ', ' or ')})`), l2: tje(`两种语言（${vipPair()}）`, `2 言語（${vipPair()}）`, `2 languages (${vipPair()})`), l3: tje('三种语言', '3 言語（すべて）', 'All 3 languages') };
+  for (const x of pk) { const m = /^neko\.(l[12])\.(\d)m$/.exec(x.product && x.product.identifier || ''); if (m) (by[m[1]] = by[m[1]] || {})[m[2]] = x; }
+  const tier = S.member && S.member.tier, cur = tier === 'l3' ? 'l2' : tier, on = isMember();   // 以前的三种语言会员 = 能学的两种全部开放，标在「两种语言」上
+  const names = { l1: tje(`一种语言（${vipPair()}选一种）`, `1 言語（${vipPair()}から 1 つ）`, `1 language (${vipPair().replace(' + ', ' or ')})`), l2: tje(`两种语言（${vipPair()}）`, `2 言語（${vipPair()}）`, `2 languages (${vipPair()})`) };
   if (!Object.keys(by).length) { box.innerHTML = `<p class="muted">${tje('暂时没有可以购买的方案。', '現在購入できるプランはありません。', 'No plans available right now.')}</p>`; return; }
-  // 三种语言方案不再出售（每个人能学的只有母语以外的两种）：只有正在用这个方案的会员还看得到「当前方案」
-  box.innerHTML = ['l1', 'l2', 'l3'].filter(t => by[t] && (t !== 'l3' || (on && cur === 'l3'))).map(t => `<div class="vip-tier ${on && cur === t ? 'cur' : ''}"><div class="vip-tier-t"><b>${names[t]}</b>${on && cur === t ? `<span class="tag done">${tje('当前方案', '現在のプラン', 'Current')}</span>` : ''}</div>
+  // 只有两种方案（每个人能学的只有母语以外的两种）
+  box.innerHTML = ['l1', 'l2'].filter(t => by[t]).map(t => `<div class="vip-tier ${on && cur === t ? 'cur' : ''}"><div class="vip-tier-t"><b>${names[t]}</b>${on && cur === t ? `<span class="tag done">${tje('当前方案', '現在のプラン', 'Current')}</span>` : ''}</div>
     <div class="vip-buy">${['1', '3'].filter(d => by[t][d]).map(d => `<button class="btn ${d === '3' ? 'pri' : 'vip-1m'}" type="button" data-pk="${t}.${d}"><span>${d === '1' ? tje('1 个月', '1 か月', '1 month') : tje('3 个月', '3 か月', '3 months')}</span><b>${esc(by[t][d].product.priceString)}</b></button>`).join('')}</div></div>`).join('');
   box.querySelectorAll('[data-pk]').forEach(b => { b.onclick = async () => {
     const [t, d] = b.dataset.pk.split('.'), pkg = by[t][d];
-    // 一种语言方案：先选语言，再付款；两种语言方案：能学的两种全部开放，直接付款（三种方案不再出售）
+    // 一种语言方案：先选语言，再付款；两种语言方案：能学的两种全部开放，直接付款
     let langs = null;
     if (t === 'l1') { langs = await vipPickSheet(t, pkg.product.priceString); if (!langs) return; }
     else if (t === 'l2') langs = vipMine();
@@ -229,8 +238,11 @@ async function vipApplyPend() {
 function vipLangPicker(box, m) {
   const n = VIP_TIERS[m.tier], sel = new Set((m.langs || []).filter(k => vipMine().includes(k)).slice(0, n));
   if (n >= vipMine().length) vipMine().forEach(k => sel.add(k));   // 两种语言方案：能学的两种都选上
+  const both = n >= vipMine().length;
   const draw = () => {
-    box.innerHTML = `<div class="vip-langs"><p><b>${tje(`请选择要学的 ${n} 种语言`, `学ぶ言語を ${n} つ選んでください`, `Choose ${n} language${n > 1 ? 's' : ''}`)}</b></p>
+    box.innerHTML = both ? `<div class="vip-langs"><p><b>${tje(`两种语言方案：${vipPair()}全部开放`, `2 言語プラン：${vipPair()}の両方が使えます`, `2-language plan: ${vipPair()}`)}</b></p>
+      <button class="btn pri" type="button" data-ok>${tje('开始使用', '使いはじめる', 'Start using it')}</button></div>`
+      : `<div class="vip-langs"><p><b>${tje(`请选择要学的 ${n} 种语言`, `学ぶ言語を ${n} つ選んでください`, `Choose ${n} language${n > 1 ? 's' : ''}`)}</b></p>
       <div class="row">${vipMine().map(k => `<button type="button" class="btn ${sel.has(k) ? 'pri' : ''}" data-l="${k}">${sel.has(k) ? '✓ ' : ''}${vipLang(k)}</button>`).join('')}</div>
       <p class="small muted">${tje('每个付费周期可以改选一次。', '言語は支払い期間ごとに 1 回変更できます。', 'You can change once per billing period.')}</p>
       <button class="btn pri" type="button" data-ok ${sel.size === n ? '' : 'disabled'}>${tje('确定', '決定', 'Confirm')}</button></div>`;

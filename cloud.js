@@ -563,7 +563,7 @@ function authScreen(mode = 'login') {
   host.querySelectorAll('[data-eye]').forEach(b => { b.onclick = () => { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? tje('显示', '表示', 'Show') : tje('隐藏', '隠す', 'Hide'); }; });
   const x = host.querySelector('[data-close]'); if (x) x.onclick = () => host.remove();
   const gb = host.querySelector('[data-guest]');
-  if (gb) gb.onclick = () => { setGuest(true); authGate(null); render(); toast(tje('游客模式：可以先体验入门内容，注册后解锁全部', 'ゲストモード：入門コンテンツをお試しいただけます。登録するとすべて使えます', 'Guest mode: try the basics now; sign up to unlock everything')); };
+  if (gb) gb.onclick = () => { setGuest(true); authGate(null); render(); toast(tje('游客模式：可以先体验入门内容，免费注册后可用的内容更多', 'ゲストモード：入門コンテンツをお試しいただけます。無料登録すると使える内容が増えます', 'Guest mode: try the basics now; a free account gives you more')); };
   host.querySelectorAll('[data-social]').forEach(b => { b.onclick = () => socialGo(b.dataset.social, say, b); });
   if (authFlash) { say(authFlash); authFlash = ''; }
   let otpSent = false, signupEmail = '';

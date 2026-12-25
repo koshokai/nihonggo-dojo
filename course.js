@@ -61,12 +61,11 @@ function courseThemePage(t) {
     <a class="an-back" href="#course">← 全部主题</a>
     <h2>${esc(t.title)}</h2><p class="muted">${esc(t.intro)}</p>
     <div class="course-list">${t.lessons.map(l => {
-      const locked = typeof isGuest === 'function' && isGuest() && courseNo(l.id) > 1;
       const d = courseDone(l.id);
       return `<a class="course-row has-vip ${d ? 'done' : ''}" href="#course/${esc(t.id)}/${esc(l.id)}">${courseNo(l.id) > 1 && !l.soon ? vipTag() : ''}
         <span class="course-no">${courseNo(l.id)}</span>
         <div class="course-t"><b>${esc(l.title)}</b><span class="small muted">${COURSE_TYPE_IC[l.type] || ''} ${esc(l.type)} · ${esc(l.lv)}</span></div>
-        ${l.soon ? '<span class="tag">即将开放</span>' : l.vip ? '<span class="tag">会员</span>' : locked ? '<span class="tile-lock" title="注册后解锁">🔒</span>' : d ? '<span class="tag done">✓</span>' : l.id.endsWith('-01') && t.lessons.length === 1 ? '<span class="tag done">样课</span>' : ''}</a>`;
+        ${l.soon ? '<span class="tag">即将开放</span>' : l.vip ? '<span class="tag">会员</span>' : d ? '<span class="tag done">✓</span>' : l.id.endsWith('-01') && t.lessons.length === 1 ? '<span class="tag done">样课</span>' : ''}</a>`;
     }).join('')}</div>
     ${t.lessons.filter(l => !l.vip).length === 1 && !(typeof isMember === 'function' && isMember('ja')) ? `<a class="panel wk-more" href="#vip"><div class="wk-more-t">✨ ${tj('这个主题后面还有更多课', 'このテーマにはまだ続きがあります')}</div><div class="small">${tj('同一个主人公的故事继续展开，难度一步步提高。', '同じ主人公の物語が続き、少しずつレベルアップしていきます。')}</div><div class="wk-more-go">${tj('加入会员即可学习', 'メンバーになると学べます')} ›</div></a>` : ''}</section>`);
   return p;
@@ -108,7 +107,7 @@ const copyText = (text, msg = '已复制') => (navigator.clipboard ? navigator.c
 function courseLesson(t, l) {
   if (l.soon || l.vip) {
     return h(`<section class="panel lock-panel"><a class="an-back" href="#course/${esc(t.id)}">← ${esc(t.title)}</a><div class="lock-ic" aria-hidden="true">✨</div>
-      <h2>${esc(l.title)}</h2><p class="muted">${l.soon ? tj('这一课正在准备中，即将开放，敬请期待。先学学每个主题的第 1 课样课吧。', 'この課は準備中です。まずは各テーマの第 1 課を試してみてください。') : tj('这一课是会员内容，加入会员即可学习。', 'この課は会員向けです。会員になると学べます。')}</p>${l.soon ? '' : `<a class="btn pri" href="#vip">${tj('了解会员', '会員について')}</a>`}</section>`);
+      <h2>${esc(l.title)}</h2><p class="muted">${l.soon ? tj('这一课正在准备中，即将开放，敬请期待。先学学每个主题的第 1 课样课吧。', 'この課は準備中です。まずは各テーマの第 1 課を試してみてください。') : tj('这一课是会员内容，加入会员即可学习。', 'この課はメンバー向けです。メンバーになると学べます。')}</p>${l.soon ? '' : `<a class="btn pri" href="#vip">${tj('了解会员', 'メンバーについて')}</a>`}</section>`);
   }
   const who = Object.fromEntries(l.who.map(w => [w.k, w]));
   const idx = t.lessons.indexOf(l), next = t.lessons[idx + 1];

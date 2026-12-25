@@ -113,7 +113,7 @@ function bizScene(sc) {
   const st = bizState();
   // 会员场景：公开站只有标题（全文在私有仓库，1.1 会员开放后由服务器提供）
   if (sc.lock) return main.append(h(`<section class="panel"><a class="small" href="#biz">← 返回商务日语</a><h2 lang="ja">${esc(sc.title)}</h2><p class="muted">${esc(sc.zh)}</p>
-    <p>🔒 这个场景有更多实用的商务会话，加入会员即可学习。</p><a class="btn pri" href="#biz/s/${BIZ.scenes[0].id}">先学免费场景</a></section>`));
+    <p>🔒 这个场景有更多实用的商务会话，加入会员即可学习。</p><div class="row"><a class="btn pri" href="#vip">了解会员</a><a class="btn" href="#biz/s/${BIZ.scenes[0].id}">先学免费场景</a></div></section>`));
   const speakers = [...new Set(sc.lines.map(l => l[0]))];
   const side = spk => speakers.indexOf(spk) % 2 ? 'r' : 'l';
   let i = 0;
@@ -238,7 +238,7 @@ function bizMail(m) {
   const st = bizState();
   // 会员邮件：公开站只有标题（全文在私有仓库，1.1 会员开放后由服务器提供）
   if (m.lock) return main.append(h(`<section class="panel"><a class="small" href="#biz/mail">← 返回商务邮件</a><h2 lang="ja" class="furi">${jr(m.title)}</h2><p class="muted">${esc(m.zh)}</p>
-    <p>🔒 这封邮件的完整范文、常用句和练习是会员内容，加入会员即可学习。</p><a class="btn pri" href="#biz/m/${BIZ.mails[0].id}">先看免费范文</a></section>`));
+    <p>🔒 这封邮件的完整范文、常用句和练习是会员内容，加入会员即可学习。</p><div class="row"><a class="btn pri" href="#vip">了解会员</a><a class="btn" href="#biz/m/${BIZ.mails[0].id}">先看免费范文</a></div></section>`));
   let i = 0;
   const sents = m.p.flat();
   const p = h(`<article class="panel read-art">
