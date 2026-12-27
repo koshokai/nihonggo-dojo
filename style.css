@@ -1200,7 +1200,7 @@ main { touch-action: pan-y pinch-zoom; }
 .off-list { display: grid; gap: 6px; margin: 8px 0; } .off-row { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) auto; gap: 8px; align-items: center; } .off-bar { margin: 8px 0; }
 .demon-btn { background: linear-gradient(135deg, #2B1B3D, #5A2A6E); color: #FFD7F0; border-color: transparent; }
 .gs-sec { padding: 6px 10px 2px; border-top: 1px solid var(--line); margin-top: 4px; }
-.gs-link { text-decoration: none; color: inherit; } .gs-ic { width: 22px; height: 22px; border-radius: 6px; display: inline-grid; place-items: center; background: var(--ai-soft); color: var(--ai); font-size: .75rem; font-weight: 700; flex: none; }
+.gs-link { text-decoration: none; color: inherit; } .gs-link .gs-ic { position: static; width: 22px; height: 22px; border-radius: 6px; display: inline-grid; place-items: center; background: var(--ai-soft); color: var(--ai); font-size: .75rem; font-weight: 700; flex: none; }
 /* 学习日历 */
 .cal-stat { gap: 14px; flex-wrap: wrap; } .cal-stat b { color: var(--ai); font-size: 1.1rem; }
 .cal-wrap { overflow-x: auto; padding: 18px 0 6px; }

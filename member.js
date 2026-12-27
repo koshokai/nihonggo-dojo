@@ -62,7 +62,8 @@ function memberCheck() {
       [[false, tje('知道了', 'OK', 'OK')], [true, tje('续订会员', 'メンバーを再開', 'Renew'), 'pri']]).then(v => { if (v) location.hash = '#vip'; }), 300);
   // 和打开网站时存的身份一样：页面已经按这个身份画好了，不重画（以前会员每次打开都重画一次首页）；只补上语法的会员例句
   if (first && s === memberBoot) { if (isMember('ja') && typeof gramMember === 'function') gramMember(); return; }
-  if (!first || isMember()) memberChanged();   // 第一次检查：不是会员就不用重画（不打断正在做的事）
+  // 第一次检查时服务器还没回话：身份就是设备里存的那个，没有变 → 正在下载的会员内容不作废（以前作废了，页面一直停在公开版）
+  if (!first || isMember()) memberChanged(first && memberBoot === null);   // 第一次检查：不是会员就不用重画（不打断正在做的事）
 }
 async function memberRefresh() {
   if (typeof sbUser === 'undefined' || !sbUser || typeof cloudClient !== 'function') return;
@@ -103,10 +104,20 @@ async function memberChooseLangs(langs) {
   return data;
 }
 // 会员身份变了：作废还在路上的请求，清掉各板块已经加载的数据，重新画页面
-function memberChanged() {
-  memberGen++;
-  memberMem = {};
-  for (const k in MEMBER_SIGNED) delete MEMBER_SIGNED[k];
+// same = 身份没变，只是第一次按会员画页面：不作废已经在下载的内容
+function memberChanged(same) {
+  if (!same) {
+    memberGen++;
+    memberMem = {};
+    for (const k in MEMBER_SIGNED) delete MEMBER_SIGNED[k];
+  }
+  memberReset();
+  if (typeof updateTop === 'function') updateTop();
+  if (typeof render === 'function' && !(typeof busy === 'function' && busy())) render();
+}
+// 清掉各板块已经加载的数据（下次打开重新取）
+function memberReset() {
+  if (typeof lesReset === 'function') lesReset();
   if (typeof EN_DATA !== 'undefined') for (const k in EN_DATA) delete EN_DATA[k];
   if (typeof ZH !== 'undefined') { ZH.read = ZH.listen = ZH.course = ZH.grammar = null; for (const j in ZH.theme) delete ZH.theme[j]; for (const n of [4, 5, 6]) delete ZH.hsk[n]; }
   if (typeof courseReset === 'function') courseReset();
@@ -120,9 +131,15 @@ function memberChanged() {
   if (typeof ANIME !== 'undefined') ANIME = null;
   if (typeof ZHB !== 'undefined') ZHB.p = null;
   if (typeof EXAM2_DATA !== 'undefined') for (const k in EXAM2_DATA) delete EXAM2_DATA[k];
-  if (typeof updateTop === 'function') updateTop();
-  if (typeof render === 'function' && !(typeof busy === 'function' && busy())) render();
 }
+// 会员内容有没取到的（断网、服务器一时出错）：各板块这时用的是公开版。换页时清掉、重新取，不用重开 App
+let memberMissAt = 0;
+function memberRetry() {
+  if (!memberMissAt || Date.now() - memberMissAt < 3000) return;
+  memberMissAt = 0;
+  if (typeof isMember === 'function' && isMember()) memberReset();
+}
+addEventListener('hashchange', memberRetry, true);   // capture：在页面切换之前先清
 // 已经不是会员的语言：把设备里存的那部分会员内容删掉
 function memberPurge() {
   if (typeof isMember !== 'function') return;
@@ -167,9 +184,9 @@ function memberData(track, path) {
     if (full.error) throw full.error;
     return full.data ? keep(full.data.data) : null;
   }))
-    .catch(() => memberIdbGet(key))
+    .catch(() => memberIdbGet(key).then(old => { if (!old && still()) memberMissAt = Date.now(); return old; }))
     .then(d => {
-      if (!still()) return null;   // 等待期间身份变了：结果作废
+      if (!still()) return isMember(track) ? memberData(track, path) : null;   // 等待期间身份变了：结果作废；还是会员就按新身份重新取
       if (!d && memberMem[key] === p) delete memberMem[key];   // 没取到：下次再试
       return d || null;
     });

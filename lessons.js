@@ -8,9 +8,21 @@ const LES_FREE = { N5: 99, N4: 5, N3: 1, N2: 1, N1: 1 };   // 每级前几课免
 const LES = {}, LES_P = {};
 // 公开文件：免费的课是完整的，会员的课只有目录（lock）。会员再从服务器取完整版（memberData，私有仓库 dist/ja-lessons-N4.json）
 const lesKey = L => L + (typeof isMember === 'function' && isMember('ja') ? '+' : '');
-const lesLoad = L => { const k = lesKey(L); return LES[k] ? Promise.resolve(LES[k]) : (LES_P[k] = LES_P[k] || (typeof fetchJsonRetry === 'function' ? fetchJsonRetry(`lang/ja-lessons-${L}.json`) : fetch(`lang/ja-lessons-${L}.json`).then(r => r.json()))
-  .then(d => { if (!d) throw new Error('no lessons'); return d.lessons.some(l => l.lock) && k.endsWith('+') && typeof memberData === 'function' ? memberData('ja', `ja-lessons-${L}.json`).then(full => full || d).catch(() => d) : d; })
-  .then(d => { LES[k] = LES[L] = d; return d; }).catch(e => { delete LES_P[k]; throw e; })); };
+const lesLoad = L => {
+  const k = lesKey(L);
+  if (LES[k]) return Promise.resolve(LES[k]);
+  if (LES_P[k]) return LES_P[k];
+  const p = LES_P[k] = (typeof fetchJsonRetry === 'function' ? fetchJsonRetry(`lang/ja-lessons-${L}.json`) : fetch(`lang/ja-lessons-${L}.json`).then(r => r.json())).then(async d => {
+    if (!d) throw new Error('no lessons');
+    const need = d.lessons.some(l => l.lock) && k.endsWith('+') && typeof memberData === 'function';
+    const full = need ? await memberData('ja', `ja-lessons-${L}.json`).catch(() => null) : null;
+    // 会员版没取到：这次先用公开版（只有目录），但不记住，下次打开再取
+    if (LES_P[k] === p) { if (need && !full) delete LES_P[k]; else LES[k] = full || d; }
+    return full || d;
+  }).catch(e => { if (LES_P[k] === p) delete LES_P[k]; throw e; });
+  return p;
+};
+const lesReset = () => { for (const o of [LES, LES_P]) for (const k in o) delete o[k]; };   // 会员身份变了（member.js）
 const lesRec = id => ((S.les = S.les || {})[id] = S.les[id] || { s: 0, at: 0, st: {} });
 const lesPassed = id => !!((S.les || {})[id] || {}).at;
 const lesLv = () => LES_LEVELS.includes(S.level) ? S.level : LES_LEVELS[0];
@@ -78,12 +90,18 @@ function lesMap(d) {
 /* ---------- 一课 ---------- */
 const lesWord = id => { const v = ITEMS[id]; return v ? `<div class="les-word"><span class="jp furi" lang="ja">${jrWord(v.w, v.r)}</span>${speakBtn(v.r)}<span class="small muted">${esc(uiEn() ? v.en || v.m : v.m)}</span></div>` : ''; };
 const lesJp = ([s, kana, furi]) => { const a = s.indexOf('['), plain = s.replace(/[[\]]/g, ''), b = a < 0 ? -1 : s.indexOf(']') - 1; return furi ? furiHTML(plain, furi, a, b) : esc(plain); };
+// 会员版没取到（断网、服务器一时没回应）：说清楚不是会员的问题，给一个重试按钮
+function lesMissed(head, what) {
+  const p = h(`<section class="panel les-page">${head}<p class="muted">${what}${tje('，可能是网络不稳定。你的会员没有问题，点一下再试。', '', ' — the connection may be unstable. Your membership is fine; tap to try again.')}</p><button class="btn pri" type="button" data-retry>${tje('再试一次', 'もう一度', 'Try again')}</button></section>`);
+  p.querySelector('[data-retry]').onclick = () => { lesReset(); render(); };
+  return p;
+}
 function lesPage(d, l) {
   const i = d.lessons.indexOf(l), prev = d.lessons[i - 1], next = d.lessons[i + 1], rec = lesRec(l.id);
   const head = `<a class="small" href="#les/${d.lv}">← ${tje('课程地图', 'コース一覧', 'Course map')}</a>
     <div class="les-head"><span class="les-big-n">${l.n}</span><div><h2 lang="ja">${esc(l.ja)}</h2><div class="muted">${esc(lesL(l.zh, l.en))}</div></div></div>
     <p class="les-goalbox">🎯 ${esc(lesL(l.goal_zh, l.goal_en))}</p>`;
-  if (lesOpen(l) && !l.dialog) return h(`<section class="panel les-page">${head}<p class="muted">${tje('这一课的内容还没下载下来，请联网后再打开。', '', 'This lesson hasn\'t downloaded yet. Please connect to the internet and try again.')}</p></section>`);
+  if (lesOpen(l) && !l.dialog) return lesMissed(head, tje('这一课的内容没有取到', '', 'We couldn\'t load this lesson'));
   if (!lesOpen(l)) return h(`<section class="panel les-page">${head}<div class="wb-locked"><p><b>${tje(`${l.id.split('-')[0]} 第 ${LES_FREE[l.id.split('-')[0]] + 1} 课以后是会员内容`, '', `Lessons from ${LES_FREE[l.id.split('-')[0]] + 1} on are for members`)}</b></p><a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div></section>`);
   if (prev && !lesDone(prev) && !rec.at && !rec.peek) {   // 跳着学：提醒一下（可以直接测试过关）
     const p = h(`<section class="panel les-page">${head}
@@ -358,7 +376,9 @@ function lesReview(d, k, quiz) {
   if (!ls.length) { location.replace(`#les/${d.lv}`); return h('<div></div>'); }
   const t = tje(`复习 ${k}：第 ${ls[0].n}–${ls[ls.length - 1].n} 课`, `復習 ${k}：第 ${ls[0].n}–${ls[ls.length - 1].n} 課`, `Review ${k}: lessons ${ls[0].n}–${ls[ls.length - 1].n}`);
   const back = `<a class="small" href="#les/${d.lv}">← ${tje('课程地图', 'コース一覧', 'Course map')}</a>`;
-  if (!ls.every(l => lesOpen(l) && l.dialog)) return h(`<section class="panel les-page">${back}<h2>${t}</h2><div class="wb-locked"><p><b>${tje('这几课里有会员内容，复习单元需要先解锁', '', 'Some of these lessons are for members, so this review is locked')}</b></p><a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div></section>`);
+  const miss = () => lesMissed(`${back}<h2>${t}</h2>`, tje('这几课的内容没有取到', '', 'We couldn\'t load these lessons'));
+  if (ls.every(lesOpen) && ls.some(l => !l.dialog)) return miss();
+  if (!ls.every(lesOpen)) return h(`<section class="panel les-page">${back}<h2>${t}</h2><div class="wb-locked"><p><b>${tje('这几课里有会员内容，复习单元需要先解锁', '', 'Some of these lessons are for members, so this review is locked')}</b></p><a class="btn pri" href="#vip">${tje('了解会员', 'メンバーについて', 'About membership')}</a></div></section>`);
   const rec = lesRec(rid);
   const core = [...new Set(ls.flatMap(l => l.core))].filter(id => ITEMS[id] && ITEMS[id].q);
   const gs = ls.flatMap(l => l.g.map(id => [l, ITEMS[id]])).filter(x => x[1]);
