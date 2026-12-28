@@ -183,7 +183,12 @@ function lesStep(d, l, k) {
 // 点一句看翻译（按钮、会话气泡里的除外）
 const lesTap = box => box.addEventListener('click', e => { const s = e.target.closest('[data-tap]'); if (s && !e.target.closest('button,a,details,.wd')) s.classList.toggle('show'); });
 const lesSent = ([ja, kana, furi, zh, en], v) => `<div class="co-e" data-tap ${v ? `data-v="v${v}:${esc(kana)}"` : ''}><div><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`;
-const lesQs = qs => (qs || []).map(q => ({ q: lesL(q.q.zh, q.q.en), opts: q.opts.map(o => lesL(o.zh, o.en)), a: q.a }));
+// 理解题用日语问（带注音），答完才给翻译；手机里存的旧会员数据还没有日语，就照旧用中文 / 英文
+const lesJa = x => lesJp([x.ja, x.kana, x.furi]);
+const lesQTr = q => `<p class="small muted les-qtr">${esc(lesL(q.q.zh, q.q.en))}<br>→ ${esc(lesL(q.opts[q.a].zh, q.opts[q.a].en))}</p>`;
+const lesQs = qs => (qs || []).map(q => q.q.ja ? { q: q.q.ja, opts: q.opts.map(o => o.ja), a: q.a, lang: 'ja', qh: lesJa(q.q), oh: q.opts.map(lesJa), tr: lesQTr(q) } : { q: lesL(q.q.zh, q.q.en), opts: q.opts.map(o => lesL(o.zh, o.en)), a: q.a });
+// 小测里的理解题：eb = 题目上面那行小字
+const lesQItem = (q, eb) => { const x = lesQs([q])[0]; return { id: null, kind: 'listen', options: x.opts, optHTML: x.oh, optLang: x.lang, answer: q.a, prompt: `<div class="eyebrow">${eb}</div><div${x.lang ? ' lang="ja"' : ''}>${x.qh || esc(x.q)}</div>`, explain: x.tr || '' }; };
 const lesTrBtn = () => `<button class="co-link" type="button" data-tr>${tje('全部翻译', '全訳', 'Translate all')}</button>`;
 const lesTrBind = (b, box) => { b.onclick = () => { const on = box.classList.toggle('tr-on'); b.textContent = on ? tje('隐藏翻译', '訳を隠す', 'Hide translation') : tje('全部翻译', '全訳', 'Translate all'); }; };
 // 播放条：一句接一句放，再点一下停
@@ -390,8 +395,7 @@ function lesQuiz(d, l) {
     qs.push(qGrammar(g, r ? gramEg([r[0], r[1], uiEn() ? r[4] : r[3], r[2]]) : undefined));
   }
   for (const q of [...(l.qa || []), ...((l.read || {}).qa || []), ...((l.mono || {}).qa || [])]) {   // 会话、短文、独白的理解题
-    const opts = q.opts.map(o => lesL(o.zh, o.en));
-    qs.push({ id: null, kind: 'listen', options: opts, answer: q.a, prompt: `<div class="eyebrow">${tje('会话', '会話', 'Dialogue')}</div><div>${esc(lesL(q.q.zh, q.q.en))}</div>`, explain: '' });
+    qs.push(lesQItem(q, tje('会话', '会話', 'Dialogue')));
   }
   const host = h('<div></div>');
   const title = `${l.n}. ${l.ja}`;
@@ -445,7 +449,7 @@ function lesReview(d, k, part) {
     const qs = [];
     for (const v of shuffle(core.map(id => ITEMS[id])).slice(0, 8)) qs.push(qVocab(v, sample(['reading', 'meaning', 'word'], 1)[0]));
     for (const [l, g] of shuffle(gs).slice(0, 6)) { const rows = l.gx[g.id] || [], r = rows.length ? sample(rows, 1)[0] : null; qs.push(qGrammar(g, r ? gramEg([r[0], r[1], uiEn() ? r[4] : r[3], r[2]]) : undefined)); }
-    for (const l of shuffle(ls.filter(l => (l.qa || []).length)).slice(0, 3)) { const q = sample(l.qa, 1)[0]; qs.push({ id: null, kind: 'listen', options: q.opts.map(o => lesL(o.zh, o.en)), answer: q.a, prompt: `<div class="eyebrow">${tje('会话', '会話', 'Dialogue')} · ${l.n}. <span lang="ja">${esc(l.ja)}</span></div><div>${esc(lesL(q.q.zh, q.q.en))}</div>`, explain: '' }); }
+    for (const l of shuffle(ls.filter(l => (l.qa || []).length)).slice(0, 3)) { const q = sample(l.qa, 1)[0]; qs.push(lesQItem(q, `${tje('会话', '会話', 'Dialogue')} · ${l.n}. <span lang="ja">${esc(l.ja)}</span>`)); }
     const host = h('<div></div>');
     setTimeout(() => runQuiz(host, shuffle(qs), { title: t, xpEach: 10, act: ['g', 'ja'], onDone: r => {
       if (!r) { location.hash = `#les/${rid}`; return; }

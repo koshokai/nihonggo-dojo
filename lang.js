@@ -301,7 +301,7 @@ function langCards(items, title, tr) {
     if (!queue.length) {
       stage.innerHTML = `<div class="card" style="cursor:default"><div class="word">${tj('完成！', 'おつかれさま！')}</div><p class="meaning">${tj(`这一组 ${done} 张。到期的卡片会在「闪卡复习」里提醒你。`, `${done} 枚クリア。復習のタイミングが来たら「今日」のタスクでお知らせします。`)}</p></div>
         <div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" type="button" data-back>${tj('返回', '戻る')}</button></div>`;
-      stage.querySelector('[data-back]').onclick = finish;
+      stage.querySelector('[data-back]').onclick = finish; nudgeEnd(stage);
       return;
     }
     const x = queue[0], c = S.srs[x.id];
@@ -737,6 +737,7 @@ function homeHi(title, text, tx, streakN, extra) {
       <div class="hi-ring" title="${tje(`今天 ${tx}/${S.goal} 经验`, `今日 ${tx}/${S.goal} XP`, `Today ${tx}/${S.goal} XP`)}"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="${R}" class="hr-bg"/><circle cx="23" cy="23" r="${R}" class="hr-fg" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}"/></svg><span><b>${tx}</b><small>/${S.goal}</small></span></div></div>
     <div class="hi-stats small"><span class="hi-pill">🔥 ${tje(`连续 <b>${streakN}</b> 天`, `<b>${streakN}</b> 日連続`, `<b>${streakN}</b>-day streak`)}</span><span class="hi-pill muted">${esc(extra)}</span></div>
   </section>`);
+  const nd = nudgeRow(); if (nd) el.append(nd);   // 「再学一个单词吧」（nudge.js）
   if (typeof guestBanner === 'function') setTimeout(() => guestBanner(el), 0);
   return el;
 }

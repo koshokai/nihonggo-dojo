@@ -67,7 +67,7 @@ let fxQueue = [], fxBusy = false;
 // 做题、背卡片时（专注模式）先存着，这一轮结束后再放
 function fxMilestone(o) {
   fxQueue.push(o);
-  fxNext();
+  setTimeout(fxNext, 0);   // 同一次加经验触发的几个里程碑先都排进来
 }
 function fxNext() {
   if (fxBusy || !fxQueue.length) return;
@@ -76,6 +76,9 @@ function fxNext() {
     ob.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     return;
   }
+  // 「超越昨天」和别的里程碑同时出现：并成一张卡，不连着弹两次
+  const bi = fxQueue.findIndex(x => x.beat);
+  if (bi >= 0 && fxQueue.length > 1) { const b = fxQueue.splice(bi, 1)[0]; fxQueue[0].sub = [fxQueue[0].sub, b.title].filter(Boolean).join(' · '); }
   fxBusy = true;
   const o = fxQueue.shift();
   const done = () => { fxBusy = false; setTimeout(fxNext, 300); };

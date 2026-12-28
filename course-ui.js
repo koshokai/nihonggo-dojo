@@ -62,17 +62,18 @@ function coDots(host, n, go) {
 }
 
 /* ---------- 理解题：一题一题答 ---------- */
-// qs = [{ q, opts: [字], a }]；全部答完调用 done(答对数)
+// qs = [{ q, opts: [字], a }]；全部答完调用 done(答对数)。可选：lang 语言，qh / oh 题目和选项的 HTML（带注音），tr 答完才显示的翻译（HTML）
 function coQa(box, qs, done) {
   let i = 0, ok = 0;
   const show = () => {
     const q = qs[i];
-    box.innerHTML = `<p class="small muted">${tje(`第 ${i + 1} / ${qs.length} 题`, `${i + 1} / ${qs.length} 問`, `Question ${i + 1} / ${qs.length}`)}</p><div class="co-q"><b>${esc(q.q)}</b>${q.opts.map((o, j) => `<button type="button" data-o="${j}">${esc(o)}</button>`).join('')}<div data-nx></div></div>`;
+    box.innerHTML = `<p class="small muted">${tje(`第 ${i + 1} / ${qs.length} 题`, `${i + 1} / ${qs.length} 問`, `Question ${i + 1} / ${qs.length}`)}</p><div class="co-q"${q.lang ? ` lang="${q.lang}"` : ''}><b>${q.qh || esc(q.q)}</b>${q.opts.map((o, j) => `<button type="button" data-o="${j}">${q.oh ? q.oh[j] : esc(o)}</button>`).join('')}<div data-tr lang="${uiEn() ? 'en' : 'zh'}"></div><div data-nx></div></div>`;
     box.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => {
       const right = +b.dataset.o === q.a; if (right) ok++;
       if (typeof buzz === 'function') buzz(right ? 12 : [30, 50, 30]);
       box.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (+x.dataset.o === q.a) x.classList.add('right'); });
       if (!right) b.classList.add('wrong');
+      if (q.tr) box.querySelector('[data-tr]').innerHTML = q.tr;
       const last = i === qs.length - 1, nx = box.querySelector('[data-nx]');
       if (last) { nx.innerHTML = `<p class="small"><b>${tje(`答对 ${ok} / ${qs.length}`, `正解 ${ok} / ${qs.length}`, `${ok} / ${qs.length} correct`)}</b></p>`; if (done) done(ok); return; }
       const n = h(`<button type="button" class="btn pri">${tje('下一题', '次の問題', 'Next')}</button>`); nx.append(n); n.onclick = () => { i++; show(); };

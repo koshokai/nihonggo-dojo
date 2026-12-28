@@ -226,7 +226,7 @@ function enCards(items, title) {
     if (!queue.length) {
       stage.innerHTML = `<div class="card" style="cursor:default"><div class="word">${'All done!'}</div><p class="meaning">${`${done} word${done === 1 ? '' : 's'} in this set. We\'ll remind you when they\'re due for review.`}</p>
         <div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" type="button" data-back>${'Back'}</button></div></div>`;
-      stage.querySelector('[data-back]').onclick = finish;
+      stage.querySelector('[data-back]').onclick = finish; nudgeEnd(stage);
       return;
     }
     const x = queue[0], c = S.srs[x.id];

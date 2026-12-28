@@ -94,7 +94,7 @@ async function shareCardCanvas(qr) {
     y += 110;
   } else y += 20;
   // 最近 4 周（像日历一样 7 列 × 4 行）和印章（最近得到的 6 枚，画成朱印）：有印章时左右并排，没有时打卡格居中
-  const got = typeof BADGES !== 'undefined' ? BADGES.filter(b => S.badges && S.badges[b.id]).slice(-6) : [];
+  const got = typeof BADGES !== 'undefined' ? bgGot().slice(0, 6) : [];
   const cell = 46, gap = 10, gridW = 7 * cell + 6 * gap, gridH = 4 * cell + 3 * gap;
   const gx = got.length ? bx + 70 : W / 2 - gridW / 2, gy = y + 26;
   x.textAlign = 'center'; x.fillStyle = '#7A6E80'; x.font = F(500, 30); x.fillText(T('最近 4 周', '直近 4 週間'), gx + gridW / 2, y);

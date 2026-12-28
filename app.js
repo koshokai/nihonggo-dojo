@@ -249,7 +249,7 @@ function cleanState(o) {
     else o[k] = v && typeof v === 'object' && !Array.isArray(v) ? v : d;
   }
   for (const k of ['days', 'goalDays', 'newLog']) { const x = {}; for (const [dk, dv] of Object.entries(o[k])) if (/^\d{4}-\d{2}-\d{2}$/.test(dk) && Number.isFinite(+dv)) x[dk] = +dv; o[k] = x; }
-  for (const k of ['track', 'zhLevel', 'enLevel', 'enNative', 'native', 'accent', 'syncUser', 'memberUser']) if (o[k] != null && !(typeof o[k] === 'string' && /^[\w.|:-]{0,64}$/.test(o[k]))) delete o[k];
+  for (const k of ['track', 'zhLevel', 'enLevel', 'enNative', 'native', 'accent', 'syncUser', 'memberUser', 'beat']) if (o[k] != null && !(typeof o[k] === 'string' && /^[\w.|:-]{0,64}$/.test(o[k]))) delete o[k];
   for (const k of ['appRemind', 'syncedAt', 'modAt']) if (o[k] != null && !Number.isFinite(+o[k])) delete o[k];
   if (o.goal <= 0) o.goal = b.goal;
   return o;
@@ -316,6 +316,7 @@ function addXP(n) {
     if (typeof fxCheck === 'function') fxCheck(S.xp - n, S.xp, n, goalHit, r1 > r0 ? [r1, RANKS[r1][1], uiEn() ? RANKS[r1][3] : uiJa() ? '' : RANKS[r1][2]] : null);
     else if (goalHit || r1 > r0) celebrate();
   }
+  nudgeCheck(n);   // 超越昨天的自己（nudge.js）
   if (typeof habitLog === 'function') habitLog();   // 智能提醒：记下平时几点学习（conv.js）
   checkBadges(); save(); updateTop();
 }
@@ -331,31 +332,7 @@ const wordsMastered = () => allVocab().filter(mastered).length + l2Srs(c => c.i 
 const readsDone = () => Object.keys(S.read || {}).length + Object.keys(S.zhRead || {}).length + Object.keys(S.enRead || {}).length;
 // 模拟考：日语 S.exams（L），中文、英语 S.exam2[语言]（lv）
 const allExams = () => [...(S.exams || []).map(e => ({ L: e.L, score: e.score, total: e.total })), ...Object.values(S.exam2 || {}).flat().map(e => ({ L: e.lv, score: e.score, total: e.total }))];
-const BADGES = [
-  { id: 'first', ch: '始', name: '第一步', desc: '获得第一份经验', ja: ['はじめの一歩', '初めて経験値を獲得'], test: () => S.xp > 0 },
-  { id: 's3', ch: '三', name: '三日连续', desc: '连续学习 3 天', ja: ['三日連続', '3 日連続で学習'], test: () => S.best >= 3 },
-  { id: 's7', ch: '七', name: '一周不断', desc: '连续学习 7 天', ja: ['一週間皆勤', '7 日連続で学習'], test: () => S.best >= 7 },
-  { id: 's30', ch: '卅', name: '月之坚持', desc: '连续学习 30 天', ja: ['ひと月の継続', '30 日連続で学習'], test: () => S.best >= 30 },
-  { id: 'goal7', ch: '勤', name: '勤勉', desc: '累计 7 天达成每日目标', ja: ['勤勉', '1日の目標を通算 7 日達成'], test: () => Object.keys(S.goalDays).length >= 7 },
-  { id: 'kana', ch: '仮', name: '假名达人', desc: '假名测验累计答对 100 次', ja: ['かなの達人', 'かなクイズで通算 100 問正解'], test: () => S.kanaRight >= 100 },
-  { id: 'w50', ch: '語', name: '五十词', desc: '学过 50 个单词', ja: ['五十語', '50 語を学習'], test: () => wordsLearned() >= 50 },
-  { id: 'w200', ch: '辞', name: '二百词', desc: '学过 200 个单词', ja: ['二百語', '200 語を学習'], test: () => wordsLearned() >= 200 },
-  { id: 'm50', ch: '極', name: '牢记于心', desc: '掌握 50 个单词（复习间隔 ≥ 21 天）', ja: ['しっかり定着', '50 語をマスター（復習間隔 21 日以上）'], test: () => wordsMastered() >= 50 },
-  { id: 'fix', ch: '改', name: '知错能改', desc: '订正 20 道错题', ja: ['過ちを改む', '間違えた問題を 20 問克服'], test: () => S.fixed >= 20 },
-  { id: 'stage', ch: '段', name: '稳扎稳打', desc: '通过 5 次阶段测试', ja: ['一歩ずつ', 'ステージテストに 5 回合格'], test: () => typeof ptPassN === 'function' && ptPassN() >= 5 },
-  { id: 'grad', ch: '業', name: '顺利毕业', desc: '通过一个级别的毕业测试', ja: ['卒業', 'レベルの卒業テストに合格'], test: () => typeof ptPassN === 'function' && ptPassN('grad') >= 1 },
-  { id: 'pass', ch: '合', name: '合格', desc: '任意级别模拟考合格（≥ 60%）', ja: ['合格', 'いずれかの級の模擬試験に合格（60% 以上）'], test: () => allExams().some(e => e.total && e.score / e.total >= .6) },
-  { id: 'full', ch: '満', name: '满分', desc: '模拟考拿到满分', ja: ['満点', '模擬試験で満点'], test: () => allExams().some(e => e.total && e.score === e.total) },
-  { id: 'r5', ch: '読', name: '小书虫', desc: '读完 5 篇阅读', ja: ['本の虫', '読み物を 5 本読了'], test: () => readsDone() >= 5 },
-  { id: 'r30', ch: '書', name: '博览群书', desc: '读完 30 篇阅读', ja: ['博覧強記', '読み物を 30 本読了'], test: () => readsDone() >= 30 },
-  { id: 'biz5', ch: '商', name: '职场新人', desc: '完成 5 个商务场景', ja: ['新社会人', 'ビジネス場面を 5 つ完了'], test: () => Object.keys((S.biz || {}).s || {}).length >= 5 },
-  { id: 'n1', ch: '頂', name: '登顶', desc: '最高级别模拟考合格（N1 / HSK6 / C1）', ja: ['頂点へ', '最上級の模擬試験に合格（N1・HSK6・C1）'], test: () => allExams().some(e => ['N1', 'HSK6', 'C1'].includes(e.L) && e.total && e.score / e.total >= .6) }
-];
-function checkBadges() {
-  for (const b of BADGES) {
-    if (!S.badges[b.id] && b.test()) { S.badges[b.id] = dkey(); toast(tje(`获得印章「${b.ch}・${b.name}」`, `スタンプ獲得「${b.ch}・${b.ja[0]}」`, `New stamp: ${b.ch} · ${uiJa() ? b.ja[0] : b.name}`)); celebrate(); }
-  }
-}
+// 印章的清单、检查和显示在 badges.js
 
 /* ---------- 发音 ---------- */
 // 浏览器自带语音质量参差不齐：优先选「Natural / Online / Google」这类较自然的日语语音，
@@ -802,7 +779,7 @@ function startCards(host, ids, title, onExit) {
     const put = (o, k, v) => { if (v === undefined) delete o[k]; else o[k] = v; };
     put(S.newLog, L.k, L.newLog); put(S.days, L.k, L.day); put(S.goalDays, L.k, L.goal);
     if (S.revLog) put(S.revLog, L.k, L.rev);
-    S.xp = L.xp; queue = L.queue; done = L.done;
+    S.xp = L.xp; queue = L.queue; done = L.done; nudgeUndo();
     save(); updateTop(); show();
   }
   undoBtn.onclick = undo;
@@ -816,7 +793,7 @@ function startCards(host, ids, title, onExit) {
     if (!queue.length) {
       stage.innerHTML = `<div class="card" style="cursor:default"><div class="word" lang="ja">お疲れ様！</div><p class="meaning">${tj(`这一组完成了，共 ${done} 张。`, `このセットは完了です（${done} 枚）。`)}</p><p class="hint">${tj('明天记得回来复习，间隔重复会安排好时间。', '明日も復習しに来てください。復習のタイミングは間隔反復で自動的に調整されます。')}</p></div>
         <div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" type="button" data-back>${tj('返回', '戻る')}</button></div>`;
-      stage.querySelector('[data-back]').onclick = finish;
+      stage.querySelector('[data-back]').onclick = finish; nudgeEnd(stage);
       keyHandler = e => { if (e.key === 'Enter') finish(); };
       return;
     }
@@ -1055,7 +1032,7 @@ function runQuiz(host, qs, { title, exam = false, minutes = 0, fromWrong = false
     box.querySelector('[data-bar]').style.width = (i / qs.length * 100) + '%';
     if (!exam) extra.innerHTML = (combo >= 3 ? `<span class="combo">${tje(`${combo} 连对`, `${combo} 問連続正解`, `${combo} in a row`)}</span> ` : '') + heartsHTML();
     stage.innerHTML = `<div class="q-prompt pop">${q.prompt}</div>
-      <div class="opts">${q.options.map((o, j) => `<button class="opt" type="button" data-o="${j}"><span class="k">${j + 1}</span><span ${q.optLang ? `lang="${q.optLang}"` : ''}>${esc(o)}</span></button>`).join('')}</div>
+      <div class="opts">${q.options.map((o, j) => `<button class="opt" type="button" data-o="${j}"><span class="k">${j + 1}</span><span ${q.optLang ? `lang="${q.optLang}"` : ''}>${q.optHTML ? q.optHTML[j] : esc(o)}</span></button>`).join('')}</div>
       <div data-fb role="status" aria-live="polite"></div>`;
     stage.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => pick(+b.dataset.o); });
     if (q.autoSay) (q.autoLang ? speakLang(q.autoSay, q.autoLang) : speak(q.autoSay));
@@ -1602,15 +1579,6 @@ function homeRecords(lvRows, title = '单词进度') {
     <section class="panel"><h2>${esc(title)}</h2><div class="lv-list">${lvRows}</div></section>
   </div>`);
 }
-function homeStamps() {
-  // 印章：只显示已获得的和接下来 3 个，其余收起
-  const ja = uiJa(), stamp = b => `<div class="stamp ${S.badges[b.id] ? 'got' : ''}" title="${esc(ja ? b.ja[1] : b.desc)}"><div class="stamp-in" lang="ja">${b.ch}</div><b>${esc(ja ? b.ja[0] : b.name)}</b><span>${esc(ja ? b.ja[1] : b.desc)}</span></div>`;
-  const got = BADGES.filter(b => S.badges[b.id]), next = BADGES.filter(b => !S.badges[b.id]);
-  return h(`<section class="panel"><div class="row between"><h2>${tje('成就印章', 'スタンプ', 'Stamps')}</h2></div>
-    <div class="stamps">${[...got, ...next.slice(0, 3)].map(stamp).join('')}</div>
-    ${next.length > 3 ? `<details class="more-stamps"><summary class="small">${tj('查看全部', 'すべて見る')}</summary><div class="stamps">${next.slice(3).map(stamp).join('')}</div></details>` : ''}</section>`);
-}
-
 function wrongReview() {
   const ids = Object.keys(S.wrong).filter(id => ITEMS[id]).sort((a, b) => S.wrong[b].n - S.wrong[a].n).slice(0, 12);
   if (!ids.length) { toast('错题本是空的'); return; }
@@ -2111,7 +2079,7 @@ function viewMe(sec) {
     { id: 'check', ic: tj('测', '測'), t: tje('水平测试', 'レベルチェック', 'Level check'), d: tje('20 题测测现在是几级、进步了多少', '20 問で今のレベルと伸びをチェック', '20 questions: your level now and your progress'), href: '#check' },
     { id: 'line', ic: 'L', t: 'LINEで毎日ひとこと', d: '中国語・英語のひとことを毎週お届け。「今日」と送ればいつでも', href: lineOa, show: () => !!lineOa && uiJa() },
     { id: 'share', ic: tj('图', '図'), t: tj('分享学习成果', '学習の成果をシェア'), d: tj('生成打卡图发朋友圈、小红书', '記録画像を作って SNS でシェア'), show: () => typeof sharePanel === 'function', build: () => [sharePanel()] },
-    { id: 'stamps', ic: '印', t: tje('成就印章', 'スタンプ', 'Stamps'), d: tje('已经拿到的和下一个目标', '集めたスタンプと次の目標', 'Stamps you have and what is next'), build: () => [homeStamps()] },
+    { id: 'stamps', ic: '印', t: tje('成就印章', 'スタンプ', 'Stamps'), d: tje('已经拿到的和下一个目标', '集めたスタンプと次の目標', 'Stamps you have and what is next'), build: () => [stampsPage()] },
     { id: 'settings', ic: tj('设', '設'), t: tj('学习设置', '学習設定'), d: tj('学习的语言、目标级别、每日目标、外观', '学ぶ言語・1日の目標・テーマ'), build: () => [p] },
     { id: 'voice', ic: '音', t: tj('发音', '発音'), d: tj('语速、自动朗读', '読み上げの速さ・自動読み上げ'), build: () => [voiceP] },
     { id: 'device', ic: tj('机', '機'), t: tj('设备与备份', '端末とバックアップ'), d: tj('装到手机桌面、备份和换设备', 'ホーム画面に追加・バックアップ・機種変更'), build: () => [installPanel(), bk] },
