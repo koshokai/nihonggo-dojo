@@ -126,7 +126,8 @@ await flow('主线课程：一屏一步走完一课', async () => {
 await flow('情景课程：换分类、分步、外来语原词', async () => {
   await page.goto(BASE + '#course'); await page.selectOption('[data-ccat]', '3', { timeout: 8000 });
   await page.click('.co-cc', { timeout: 5000 }); await page.click('.co-le', { timeout: 8000 });
-  await page.click('.course-lesson .co-foot [data-nx]', { timeout: 8000 }); await page.waitForSelector('.cl-line', { timeout: 5000 });
+  await page.click('.course-lesson .co-foot [data-nx]', { timeout: 8000 }); await page.waitForSelector('.cl-lines .les-line', { timeout: 5000 });
+  if (await page.evaluate(() => [...document.querySelectorAll('.cl-lines .les-line')].some(x => !x.offsetHeight))) throw new Error('对话没有全部放在一页里');
   await page.goto(BASE + 'blank'); await page.goto(BASE + '#dict'); await page.fill('#dict-q', 'テレビ', { timeout: 8000 }); await page.press('#dict-q', 'Enter');
   await page.waitForFunction(() => /television/.test((document.querySelector('.dict-card .loan') || {}).innerText || ''), null, { timeout: 8000 });
 });

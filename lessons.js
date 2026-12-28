@@ -181,7 +181,7 @@ function lesStep(d, l, k) {
   return p;
 }
 // 点一句看翻译（按钮、会话气泡里的除外）
-const lesTap = box => box.addEventListener('click', e => { const s = e.target.closest('[data-tap]'); if (s && !e.target.closest('button,a')) s.classList.toggle('show'); });
+const lesTap = box => box.addEventListener('click', e => { const s = e.target.closest('[data-tap]'); if (s && !e.target.closest('button,a,details,.wd')) s.classList.toggle('show'); });
 const lesSent = ([ja, kana, furi, zh, en], v) => `<div class="co-e" data-tap ${v ? `data-v="v${v}:${esc(kana)}"` : ''}><div><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`;
 const lesQs = qs => (qs || []).map(q => ({ q: lesL(q.q.zh, q.q.en), opts: q.opts.map(o => lesL(o.zh, o.en)), a: q.a }));
 const lesTrBtn = () => `<button class="co-link" type="button" data-tr>${tje('全部翻译', '全訳', 'Translate all')}</button>`;
@@ -257,26 +257,24 @@ const LES_BODY = {
     use(lesPages(body, lesChunk(l.k, 9).map(x => h(`<div class="co-kj">${x.map(c => `<button type="button" data-kj="${esc(c)}" lang="ja">${esc(c)}</button>`).join('')}</div>`))));
     body.addEventListener('click', e => { const b = e.target.closest('[data-kj]'); if (b) { b.classList.add('seen'); kanjiSheet(b.dataset.kj); } });
   },
-  d({ l, p, body, side, use }) {
+  d({ l, p, body, side }) {
     const vs = l.dialog.voices || {}, who = [...new Set(l.dialog.lines.map(x => x[0]))], ph = coLesPh(l.id)[1];
     const rows = l.dialog.lines.map(([sp, ja, kana, furi, zh, en]) => h(`<div class="les-line ${who.indexOf(sp) % 2 ? 'r' : ''}" data-v="v${vs[sp] || 8}:${esc(kana)}"><span class="les-sp" lang="ja">${esc(sp)}</span><div class="les-bubble" data-tap><div class="jp furi" lang="ja">${lesJp([ja, kana, furi])}</div><div class="small muted les-tr">${esc(uiEn() ? en : zh)}</div></div>${speakBtn(kana)}</div>`));
-    const half = Math.ceil(rows.length / 2), pages = [rows.slice(0, half), rows.slice(half)].map(x => { const b = h('<div class="les-dialog"></div>'); b.append(...x); return b; });
-    if (l.text) pages.push(h(`<div class="co-card"><div class="co-gt"><b class="s" lang="ja">${esc(l.text.title.ja)}</b><span class="small muted">${esc(lesL(l.text.title.zh, l.text.title.en))} · ${tje('点一句看翻译', '文をタップすると訳', 'Tap a sentence to translate')}</span></div>${l.text.p.map(x => lesSent(x)).join('')}</div>`));
-    const qs = lesQs(l.qa); if (qs.length) { const q = h(`<div><p class="co-lead"><b>${tje('听懂了吗？', 'わかりましたか', 'Did you follow?')}</b></p><div class="co-card"></div></div>`); coQa(q.querySelector('.co-card'), qs); pages.push(q); }
+    // 会话、短文、理解题放在同一个长页里，一直往下看（不翻页）
+    const talk = h('<div class="les-dialog"></div>'), parts = [talk]; talk.append(...rows);
+    if (l.text) parts.push(h(`<div class="co-card"><div class="co-gt"><b class="s" lang="ja">${esc(l.text.title.ja)}</b><span class="small muted">${esc(lesL(l.text.title.zh, l.text.title.en))} · ${tje('点一句看翻译', '文をタップすると訳', 'Tap a sentence to translate')}</span></div>${l.text.p.map(x => lesSent(x)).join('')}</div>`));
+    const qs = lesQs(l.qa); if (qs.length) { const q = h(`<div><p class="co-lead"><b>${tje('听懂了吗？', 'わかりましたか', 'Did you follow?')}</b></p><div class="co-card"></div></div>`); coQa(q.querySelector('.co-card'), qs); parts.push(q); }
     side.innerHTML = coSel(tje('练习方式', '練習モード', 'Practice mode'), [['', tje('看对话', '会話を見る', 'Read along')], ...who.map(w => [`role:${w}`, tje(`我来演 ${w}`, `${w}の役`, `Play ${w}`)]), ['shadow', tje('跟读', 'シャドーイング', 'Shadowing')], ['dict', tje('听写关键词', '聞き取り', 'Catch the word')]], '');
-    const top = h(`<div>${ph || l.dialog.scene_zh ? `<div class="co-sc">${coImg(ph)}<span class="small muted">${esc(lesL(l.dialog.scene_zh, l.dialog.scene_en))}</span></div>` : ''}${lesPlayHTML(lesTrBtn())}</div>`), out = h('<div class="co-out" data-prac-out hidden></div>'), wrap = h('<div></div>');
-    body.append(top, out, wrap); lesTap(wrap); lesTrBind(top.querySelector('[data-tr]'), wrap);
-    const names = pages.map((_, i) => i === pages.length - 1 && qs.length ? tje('回答问题', '問題に答える', 'Answer questions') : i === 2 ? tje('读短文', '短文を読む', 'Read the text') : '');
-    const c = lesPages(wrap, pages, { names, onGo: i => { top.hidden = i > 1; } });
-    const show = r => { c.reveal(r); r.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    const top = h(`<div class="co-ltop">${ph || l.dialog.scene_zh ? `<div class="co-sc">${coImg(ph)}<span class="small muted">${esc(lesL(l.dialog.scene_zh, l.dialog.scene_en))}</span></div>` : ''}${lesPlayHTML(lesTrBtn())}</div>`), out = h('<div class="co-out" data-prac-out hidden></div>'), wrap = h('<div class="co-long"></div>');
+    wrap.append(...parts); top.querySelector('.co-play').style.setProperty('--ct', coTopH() + 'px'); body.append(top, out, wrap); lesTap(wrap); lesTrBind(top.querySelector('[data-tr]'), wrap);
+    const show = r => r.scrollIntoView({ block: 'center', behavior: 'smooth' });
     const stop = lesPlayer(p, top, rows, show), prac = lesPractice(p, l, rows, out, show);
     side.querySelector('select').onchange = e => {
       const v = e.target.value; stop(); prac.stop(); stopAllSound(); out.hidden = !v; out.innerHTML = '';
-      top.querySelector('.co-play').hidden = !!v; wrap.hidden = v === 'dict'; c.go(0);
+      top.querySelector('.co-play').hidden = !!v; wrap.hidden = v === 'dict';
       if (v.startsWith('role:')) prac.role(v.slice(5)); else if (v === 'shadow') prac.shadow(); else if (v === 'dict') prac.dict();
       scrollTo(0, 0);
     };
-    use(c);
   },
   x({ l, p, body, use }) {
     const pages = [], tabs = [], names = []; const ph = coLesPh(l.id)[1], stops = [];

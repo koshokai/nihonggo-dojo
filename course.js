@@ -140,6 +140,7 @@ function courseLesson(t, l) {
     for (const x of l.lines) { const f = COURSE_AUD[x.id]; if (f) { AUDIO_IDX[x.jp] = AUDIO_IDX[x.jp] || f; if (x.kana) AUDIO_IDX[x.kana] = AUDIO_IDX[x.kana] || f; } }
     for (const pt of l.patterns) for (const [jp, kana, , , id] of pt.eg) { const f = COURSE_AUD[id]; if (f) { AUDIO_IDX[jp] = AUDIO_IDX[jp] || f; AUDIO_IDX[kana] = AUDIO_IDX[kana] || f; } }
   }
+  const side = [...new Set(l.lines.map(x => x.k))];   // 按出场顺序一左一右，和主线课程的会话一样
   const p = h(`<article class="co-page course-lesson">
     <section data-cs="${tz('场景', 'Scene')}">
     ${courseCover(t, `${esc(t.title)} · ${lesNo(idx + 1)}`, l.title, `${esc(l.lv)} · ${esc(l.type)}`, `#course/${t.id}`, t.title).replace(/<a class="co-back".*?<\/a>/, '')}
@@ -147,25 +148,17 @@ function courseLesson(t, l) {
       <div class="cl-who">${l.who.map(w => `<div class="cl-person"><span class="cl-av v-${esc(w.v)}">${esc(w.k)}</span><div><b lang="ja">${esc(w.name)}</b><div class="small muted">${esc(w.role)}</div></div></div>`).join('')}</div>
       <p class="small cl-rel"><b>${tz('人物关系：', 'Relationship: ')}</b>${jrNote(l.relation)}</p></section></section>
 
-    <section data-cs="${tz('对话', 'Dialogue')}"><h2>对话</h2>
-    <div class="cl-ctrl">
-      <button class="btn pri" type="button" data-all>${SPEAK_SVG}<span>连续播放</span></button>
-      <label class="small"><input type="checkbox" data-kana checked> 假名</label>
-      <label class="small"><input type="checkbox" data-zh checked> ${tz('中文', 'English')}</label>
-      <button class="btn ghost small" type="button" data-copyall>复制全文</button>
-    </div>
-    <p class="small muted" data-tip="course">点日语原文或 🔊 听这一句，点有下划线的词看释义和词典；「为什么这样说」里有讲解。</p>
-    <div class="cl-lines">${l.lines.map((x, i) => {
+    <section data-cs="${tz('对话', 'Dialogue')}"><div class="co-top"><h2>对话</h2><span class="cl-side"><label class="small"><input type="checkbox" data-kana checked> 假名</label><button class="co-link" type="button" data-copyall>复制全文</button></span></div>
+    <div class="co-ltop"><div class="co-sc">${coImg((CO_PH && CO_PH.t[t.id]) || '')}<span class="small muted">${jrNote(l.scene)}</span></div>${lesPlayHTML(lesTrBtn())}</div>
+    <p class="small muted" data-tip="course">${tje('点气泡看中文，还能跟读、复制；点有下划线的词看释义和词典。', '吹き出しをタップすると訳・発音チェック・コピー。下線の言葉をタップすると意味と辞書。', 'Tap a bubble for the translation, shadowing and copy. Tap an underlined word for its meaning.')}</p>
+    <div class="cl-lines les-dialog">${l.lines.map((x, i) => {
       const w = who[x.k] || {};
-      return `<div class="cl-line" data-i="${i}">
-        <span class="cl-av v-${esc(w.v || 'F')}" title="${esc(w.name || '')}" lang="ja">${esc(x.k)}</span>
-        <div class="cl-b">
-          <div class="cl-name small muted" lang="ja">${esc(w.name || x.k)}</div>
-          <div class="cl-jp furi" lang="ja">${courseJP(x)}</div>
-          <div class="cl-zh small">${esc(x.zh)}</div>
-          ${x.note ? `<details class="cl-note"><summary class="small">为什么这样说</summary><p class="small">${jrNote(x.note)}</p></details>` : ''}
-          <div class="cl-acts"><button class="speak" type="button" data-cl-say="${i}" aria-label="播放这一句">${SPEAK_SVG}</button>${shadowBtn(x.jp, x.kana || '', x.zh)}<button class="speak" type="button" data-copy="${i}" aria-label="复制这一句" title="复制">⧉</button>${typeof reportBtn === 'function' ? reportBtn(x.jp, x.zh) : ''}</div>
-        </div></div>`;
+      return `<div class="les-line ${side.indexOf(x.k) % 2 ? 'r' : ''}" data-i="${i}"><span class="les-sp" lang="ja">${esc(w.name || x.k)}</span>
+        <div class="les-bubble" data-tap><div class="jp furi" lang="ja">${courseJP(x)}</div>
+          <div class="small muted les-tr">${esc(x.zh)}</div>
+          <div class="cl-acts">${shadowBtn(x.jp, x.kana || '', x.zh)}<button class="speak" type="button" data-copy="${i}" aria-label="复制这一句" title="复制">⧉</button>${typeof reportBtn === 'function' ? reportBtn(x.jp, x.zh) : ''}</div>
+          ${x.note ? `<details class="cl-note"><summary class="small">为什么这样说</summary><p class="small">${jrNote(x.note)}</p></details>` : ''}</div>
+        <button class="speak" type="button" data-cl-say="${i}" aria-label="播放这一句">${SPEAK_SVG}</button></div>`;
     }).join('')}</div></section>
 
     <section data-cs="${tz('生词', 'Words')}"><h2>生词</h2>
@@ -197,31 +190,28 @@ function courseLesson(t, l) {
     <div class="cl-quiz co-card co-pad"></div>
     <div class="row cl-next">${next ? `<a class="btn pri" href="#course/${esc(t.id)}/${esc(next.id)}">${tz("下一课：", "Next: ")}${esc(next.title)} →</a>` : `<a class="btn pri" href="#course">${tz("这个主题学完了，看看其他主题", "Theme finished: see the others")} →</a>`}</div>${coCred([(CO_PH && CO_PH.t[t.id]) || ''])}</section>
   </article>`);
-  // 一屏一步：对话每页最多 5 句、生词每页 4 个、句型一页一个
-  const half = [...p.querySelectorAll('.cl-line')], pagesOf = (box, items, per, opt) => { const pgs = lesChunk(items, per).map(x => { const d = h('<div class="cl-pg"></div>'); d.append(...x); return d; }); return lesPages(box, pgs, opt); };
-  const linePg = pagesOf(p.querySelector('.cl-lines'), half, Math.ceil(half.length / Math.ceil(half.length / 5)));
+  // 一步一屏：对话全部放在一个长页里；生词每页 4 个、句型一页一个
+  const pagesOf = (box, items, per, opt) => { const pgs = lesChunk(items, per).map(x => { const d = h('<div class="cl-pg"></div>'); d.append(...x); return d; }); return lesPages(box, pgs, opt); };
   const wordPg = pagesOf(p.querySelector('.cl-words'), [...p.querySelectorAll('.cl-word')], 4);
   const patPg = pagesOf(p.querySelector('.cl-pats'), [...p.querySelectorAll('.cl-pat')], 1, { tabs: l.patterns.map(x => `<span lang="ja">${esc(x.p)}</span>`) });
-  for (const [sel, c] of [['.cl-lines', linePg], ['.cl-words', wordPg], ['.cl-pats', patPg]]) p.querySelector(sel).closest('[data-cs]').coPg = c;
+  for (const [sel, c] of [['.cl-words', wordPg], ['.cl-pats', patPg]]) p.querySelector(sel).closest('[data-cs]').coPg = c;
   coSteps(p, { back: `#course/${t.id}`, name: t.title });
   p.addEventListener('co-step', () => { ++courseSeq; courseStop(); allOff(); });
 
   // 对话：播放、连续播放、复制、显示开关
-  const lineEl = i => p.querySelector(`.cl-line[data-i="${i}"]`);
-  const mark = i => { p.querySelectorAll('.cl-line.on').forEach(x => x.classList.remove('on')); const el = lineEl(i); if (el) { el.classList.add('on'); linePg.reveal(el); } };
+  const lineEl = i => p.querySelector(`.cl-lines .les-line[data-i="${i}"]`);
+  const mark = i => { p.querySelectorAll('.les-line.on').forEach(x => x.classList.remove('on')); const el = lineEl(i); if (el) { el.classList.add('on'); } };
   const playOne = i => { const seq = ++courseSeq; mark(i); coursePlay(l.lines[i], () => { if (seq === courseSeq) mark(-1); }); };
   p.querySelectorAll('[data-cl-say]').forEach(b => { b.onclick = e => { e.stopPropagation(); playOne(+b.dataset.clSay); }; });
-  // 只有点日语原文（没有下划线的部分）才播放这一句；点空白处、中文、按钮都不播
-  p.querySelectorAll('.cl-line .cl-jp').forEach(el => {
-    el.onclick = e => { if (e.target.closest('.wd')) return; playOne(+el.closest('.cl-line').dataset.i); };
-  });
-  const allBtn = p.querySelector('[data-all]');
-  const allOff = () => { mark(-1); allBtn.classList.remove('on'); allBtn.querySelector('span').textContent = '连续播放'; };
-  const follow = i => { const el = lineEl(i); if (el) el.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' }); };
+  const lines = p.querySelector('.cl-lines'), play = p.querySelector('.co-play'), allBtn = play.querySelector('[data-pb]'), bar = play.querySelector('.trk i');
+  lesTap(lines); lesTrBind(play.querySelector('[data-tr]'), lines); play.style.setProperty('--ct', coTopH() + 'px');
+  const allSet = on => { allBtn.classList.toggle('on', on); allBtn.setAttribute('aria-label', on ? tje('停止', '停止', 'Stop') : tje('播放全部', 'すべて再生', 'Play all')); };
+  const allOff = () => { mark(-1); allSet(false); bar.style.width = 0; };
+  const follow = i => { const el = lineEl(i); if (el) el.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); bar.style.width = `${i / l.lines.length * 100}%`; };
   allBtn.onclick = () => {
     if (allBtn.classList.contains('on')) { ++courseSeq; courseStop(); allOff(); return; }
     const seq = ++courseSeq;
-    allBtn.classList.add('on'); allBtn.querySelector('span').textContent = '停止';
+    allSet(true);
     const whole = S.voiceSrc !== 'tts' && COURSE_ALL[l.id];
     if (whole) {
       // 整段对话一个文件，一口气播完；按每句的开始时间高亮当前这一句
@@ -255,7 +245,6 @@ function courseLesson(t, l) {
   p.querySelectorAll('[data-copytext]').forEach(b => { b.onclick = () => copyText(b.dataset.copytext); });
   p.querySelector('[data-copyall]').onclick = () => copyText(`${l.title}\n\n` + l.lines.map(x => `${(who[x.k] || {}).name || x.k}：${x.jp}\n（${x.zh}）`).join('\n'), '已复制整段对话');
   p.querySelector('[data-kana]').onchange = e => p.classList.toggle('hide-kana', !e.target.checked);
-  p.querySelector('[data-zh]').onchange = e => p.classList.toggle('hide-zh', !e.target.checked);
   p.querySelectorAll('[data-egsay]').forEach(b => { b.onclick = () => coursePlay({ id: b.dataset.egsay, jp: b.dataset.jp, kana: b.dataset.kana }); });
 
   // 点词查词典（和阅读文章同一个释义面板，「查看详情」进内置词典）

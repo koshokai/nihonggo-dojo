@@ -23,6 +23,7 @@ const coSel = (label, opts, cur, attr = '') => `<label class="co-sel"><select ar
 const coSegs = (n, cur, done) => `<span class="co-segs" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i === cur ? 'n' : done(i) ? 'd' : ''}"></i>`).join('')}</span>`;
 const coBar = (back, n, cur, done) => `<div class="co-bar">${back}${coSegs(n, cur, done)}<span class="small muted">${cur + 1}/${n}</span></div>`;
 const coBack = (href, t) => `<a class="co-back" href="${esc(href)}" aria-label="${esc(t)}"></a>`;
+const coTopH = () => { const t = document.querySelector('.top'); return (t ? t.offsetHeight : 0) + 6; };   // 顶栏高度：长页里的播放条停在它下面
 const coFoot = inner => `<div class="co-foot"><div>${inner}</div></div>`;
 
 // 把一页很长的课拆成一步一步：p 里每个 [data-cs="标题"] 是一步，一次只显示一步。
