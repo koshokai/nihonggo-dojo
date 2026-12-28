@@ -257,8 +257,9 @@ function runListen(qs, L, { exam = false, title, again }) {
       <div class="rank"><div class="eyebrow">${esc(title)}</div><div class="rank-name">${score} / ${total}</div>
       <p class="muted">${pct >= 60 ? 'いいね！耳朵越来越灵了。' : '听力靠多听：点开下面的原文，跟着音频再听几遍。'}</p></div></div>
       <div class="breakdown">${Object.entries(by).map(([t, [a, n]]) => `<div class="bd-row"><span>${ltype(t, res[0].x.lang)[0]}</span><div class="bar"><i style="width:${a / n * 100}%"></i></div><span class="small">${a}/${n}</span></div>`).join('')}</div>
-      <h3>逐题回顾</h3>
-      ${res.map((r, k) => `<details class="ls-details"><summary>${r.ok ? '<span class="tag done">对</span>' : '<span class="tag">错</span>'} ${k + 1}. <span>${ltype(r.x.t, r.x.lang)[0]}</span>　<span lang="${r.x.lang || 'ja'}">${esc(r.x.c[r.x.a])}</span></summary>
+      <div class="xr-n"><div class="ok"><b>${score}</b><span>${tz('答对', 'Correct')}</span></div><div class="no"><b>${total - score}</b><span>${tz('答错', 'Wrong')}</span></div><div><b>${pct}%</b><span>${tz('正确率', 'Accuracy')}</span></div></div>
+      <div class="row between"><h3>${tz('逐题解析', 'Question review')}</h3>${score && score < total ? coSel(tz('显示哪些题', 'Show'), [['bad', tz(`只看错题（${total - score}）`, `Mistakes (${total - score})`)], ['all', tz(`全部题目（${total}）`, `All (${total})`)]], 'bad', 'data-lsf') : ''}</div>
+      ${res.map((r, k) => `<details class="ls-details" ${r.ok ? 'data-ok' : ''} ${r.ok && score < total ? 'hidden' : ''}><summary>${r.ok ? '<span class="tag done">对</span>' : '<span class="tag">错</span>'} ${k + 1}. <span>${ltype(r.x.t, r.x.lang)[0]}</span>　<span lang="${r.x.lang || 'ja'}">${esc(r.x.c[r.x.a])}</span></summary>
         <div class="row"><button class="btn" type="button" data-replay="${k}">▶ 再听一次</button></div>
         <p class="small">正确答案：<b lang="${r.x.lang || 'ja'}">${r.x.a + 1}. ${esc(r.x.c[r.x.a])}</b>（${esc(r.x.cz[r.x.a])}）${r.ok ? '' : `　你的答案：<span lang="${r.x.lang || 'ja'}">${r.pick < 0 ? '未作答' : `${r.pick + 1}. ${esc(r.x.c[r.pick])}`}</span>`}</p>
         <ol class="small">${r.x.c.map((c, j) => `<li lang="${r.x.lang || 'ja'}">${esc(c)} <span class="muted">${esc(r.x.cz[j])}</span></li>`).join('')}</ol>
@@ -266,6 +267,7 @@ function runListen(qs, L, { exam = false, title, again }) {
       <div class="row"><button class="btn pri" type="button" data-again>再来一组</button><a class="btn" href="#${qs[0].lang ? qs[0].lang + '/listen' : 'listen'}">返回听力</a></div>
     </section>`);
     main.append(p);
+    { const f = p.querySelector('[data-lsf]'); if (f) f.onchange = () => p.querySelectorAll('[data-ok]').forEach(d => { d.hidden = f.value === 'bad'; }); }
     p.querySelectorAll('[data-replay]').forEach(b => { b.onclick = () => lsPlay(res[+b.dataset.replay].x, L); });
     p.querySelector('[data-again]').onclick = again;
   }

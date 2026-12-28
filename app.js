@@ -841,7 +841,7 @@ function startCards(host, ids, title, onExit) {
         <span class="corner tag ${c ? 'learn' : ''}">${c ? tj('复习', '復習') : tj('新词', '新規')} · ${v.L}</span>
         <span class="corner-r">${speakBtn(v.r, tj('朗读单词', '単語を読み上げ'))}</span>
         <div class="word" lang="ja">${esc(v.w)}</div>
-        <div data-ans hidden><div class="reading" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}${romaHTML(v.r)}</div><div class="meaning">${esc(v.m)}</div>${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r), 1)}</div>
+        <div data-ans hidden><div class="reading" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}${romaHTML(v.r)}</div><div class="meaning">${esc(v.m)}</div>${loanHTML(v.w, v.r)}${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r), 1)}</div>
         <div class="hint" data-hint>${tj('先想一想读音和意思，再点卡片看答案（空格键）', '読み方と意味を思い浮かべてから、カードをタップして答えを確認（スペースキー）')}</div>
       </div>
       <div class="ex-box" data-exbox hidden>${exList(v.w, v.L).length ? `<div class="eyebrow">${tj('例句', '例文')}</div>${exHTML(v.w, 5, v.L)}` : ''}${exLockHTML(v)}</div>
@@ -922,13 +922,13 @@ function qVocab(v, kind) {
     if (typeof hardMode === 'function' && hardMode(v.L)) { const cf = confuseReadings(v.r, 3); if (cf.length >= 2) opts = [...new Set([...cf.slice(0, S.demon ? 3 : 2), ...opts])].filter(r => r !== v.r).slice(0, 3); }
     return makeQ(v, 'reading', opts, v.r, {
       prompt: `<div class="eyebrow">选择正确的读音</div><div class="q-big" lang="ja">${esc(v.w)}</div>`, optLang: 'ja', say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w, v.L)}${exLockHTML(v)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${loanHTML(v.w, v.r)}${exTip(v.w, v.L)}${exLockHTML(v)}`
     });
   }
   if (kind === 'listen') {
     return makeQ(v, 'listen', distract(v.w, same.filter(x => x.r !== v.r).map(x => x.w)), v.w, {
       prompt: `<div class="eyebrow">听发音，选出对应的单词</div><button class="listen" type="button" data-say="${esc(v.r)}" aria-label="再听一次">${SPEAK_SVG}<span>再听一次</span></button>`, optLang: 'ja', autoSay: v.r, say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w, v.L)}${exLockHTML(v)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${loanHTML(v.w, v.r)}${exTip(v.w, v.L)}${exLockHTML(v)}`
     });
   }
   if (kind === 'word') {
@@ -937,13 +937,13 @@ function qVocab(v, kind) {
     const wopts = hard.length >= 2 ? [...hard, ...distract(v.w, same.map(x => x.w))].filter((x, i, a) => x !== v.w && a.indexOf(x) === i).slice(0, 3) : nearPick(v, same, (a, y) => hanSim(v.w, v.m)(y, y.w, y.m), y => y.w, nearN(v.L)).map(y => y.w);
     return makeQ(v, 'word', wopts, v.w, {
       prompt: `<div class="eyebrow">哪个日语单词是这个意思？</div><div class="q-big" style="font-family:var(--f-ui);font-size:1.8rem">${esc(v.m)}</div>`, optLang: 'ja', say: v.r,
-      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w, v.L)}${exLockHTML(v)}`
+      explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${loanHTML(v.w, v.r)}${exTip(v.w, v.L)}${exLockHTML(v)}`
     });
   }
   const sim = hanSim(v.w, v.m);
   return makeQ(v, 'meaning', nearPick(v, same, (a, y) => sim(y, y.w, y.m), y => y.m, nearN(v.L)).map(y => y.m), v.m, {
     prompt: `<div class="eyebrow">这个单词是什么意思？</div><div class="q-big" lang="ja">${esc(v.w)}</div>`, say: v.r,
-    explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${exTip(v.w, v.L)}${exLockHTML(v)}`
+    explain: `<span lang="ja">${esc(v.w)}（${esc(v.r)}）</span>：${esc(v.m)}${loanHTML(v.w, v.r)}${exTip(v.w, v.L)}${exLockHTML(v)}`
   });
 }
 function exTip(w, L) {
@@ -1110,7 +1110,7 @@ function runQuiz(host, qs, { title, exam = false, minutes = 0, fromWrong = false
   show();
 }
 
-function quizSummary(host, r, { title, again, extraHTML = '' }) {
+function quizSummary(host, r, { title, again, extraHTML = '', noWrong = false }) {   // noWrong：下面另有逐题解析（examrev.js），不列错题表
   const pct = Math.round(r.score / r.total * 100);
   const wrong = r.res.filter(x => !x.ok);
   host.innerHTML = '';
@@ -1127,7 +1127,7 @@ function quizSummary(host, r, { title, again, extraHTML = '' }) {
     <div class="result"><div class="seal pop ${pct >= 60 ? '' : 'fail'}">${S.track === 'en' ? (pct >= 90 ? 'A' : pct >= 60 ? 'B' : 'C') : pct >= 90 ? '優' : pct >= 60 ? '良' : '可'}</div>
     <div class="rank"><div class="eyebrow">${esc(title)}</div><div class="rank-name">${r.score} / ${r.total}</div><p class="muted">${pct >= 90 ? tje('すごい！几乎全对。', 'すごい！ ほぼ全問正解です。', 'Amazing! Almost all correct.') : pct >= 60 ? tje('いいね！继续保持。', 'いいね！ この調子で続けましょう。', 'Nice! Keep it up.') : tje('多练几次就会了，错题已经帮你记下来。', '何度か練習すれば大丈夫。間違えた問題は記録してあります。', 'A little more practice and you\'ll have it. Your mistakes are saved for review.')}</p></div></div>
     ${extraHTML}
-    ${wrong.length ? `<h3>${tje('错题回顾', '間違えた問題', 'Review your mistakes')}</h3><div class="list-wrap"><table class="list"><thead><tr><th>${tje('题目', '問題', 'Question')}</th><th>${tje('你的答案', 'あなたの答え', 'Your answer')}</th><th>${tje('正确答案', '正解', 'Answer')}</th></tr></thead><tbody>
+    ${wrong.length && !noWrong ? `<h3>${tje('错题回顾', '間違えた問題', 'Review your mistakes')}</h3><div class="list-wrap"><table class="list"><thead><tr><th>${tje('题目', '問題', 'Question')}</th><th>${tje('你的答案', 'あなたの答え', 'Your answer')}</th><th>${tje('正确答案', '正解', 'Answer')}</th></tr></thead><tbody>
       ${wrong.map(x => `<tr><td>${x.q.explain ? x.q.explain.split('<br>')[0] : ''}</td><td class="muted" ${x.q.optLang ? `lang="${x.q.optLang}"` : ''}>${x.pick < 0 ? tje('未作答', '未回答', 'No answer') : esc(x.q.options[x.pick])}</td><td ${x.q.optLang ? `lang="${x.q.optLang}"` : ''}><b>${esc(x.q.options[x.q.answer])}</b></td></tr>`).join('')}
     </tbody></table></div>` : ''}
     <div class="row"><button class="btn pri" type="button" data-again>${tje('再来一组', 'もう一度', 'Another set')}</button><a class="btn" href="#${homeView()}">${tje('回到今天', '今日に戻る', 'Back to Today')}</a></div>
@@ -1734,7 +1734,7 @@ function viewVocab() {
     tbl.querySelector('[data-more]').hidden = all.length <= shown;
     tbl.querySelector('tbody').innerHTML = rows.map(v => {
       const st = mastered(v) ? '<span class="tag done">已掌握</span>' : learned(v) ? '<span class="tag learn">学习中</span>' : '<span class="tag">新</span>';
-      return `<tr class="vrow" data-id="${esc(v.id)}" tabindex="0" aria-expanded="false"><td class="w furi" lang="ja">${jrWord(v.w, v.r)}</td><td class="r col-r" lang="ja">${esc(v.r)}${romaHTML(v.r)}</td><td class="m">${esc(v.m)}</td><td class="col-st">${st}</td><td>${speakBtn(v.r)}</td></tr>`;
+      return `<tr class="vrow" data-id="${esc(v.id)}" tabindex="0" aria-expanded="false"><td class="w furi" lang="ja">${jrWord(v.w, v.r)}</td><td class="r col-r" lang="ja">${esc(v.r)}${romaHTML(v.r)}</td><td class="m">${esc(v.m)}${loanHTML(v.w, v.r)}</td><td class="col-st">${st}</td><td>${speakBtn(v.r)}</td></tr>`;
     }).join('') || '<tr><td colspan="5" class="muted">没有符合条件的单词</td></tr>';
   };
   const toggle = tr => {
@@ -1865,7 +1865,8 @@ function qJlpt(L, [t, q, opts, note]) {
   else stem = `<div class="q-sent" lang="ja">${jlptStem(t, q)}</div>`;
   return makeQ(null, 'j' + t, shuffle(opts.slice(1)).slice(0, 3), opts[0], {
     prompt: `<div class="eyebrow">${name}　<span lang="ja" class="jl-inst">${inst}</span></div>${stem}`,
-    optLang: 'ja', explain: `<b lang="ja">${esc(opts[0])}</b>　${esc(note)}`
+    optLang: 'ja', explain: `<b lang="ja">${esc(opts[0])}</b>　${esc(note)}`,
+    xr: { k: L + q, t, o: opts, w: t === '用法' ? q.trim() : (m => !m ? opts[0] : t === '言換' ? `${m[1]} ≒ ${opts[0]}` : t === '表記' ? `${opts[0]}（${m[1]}）` : opts[0])(q.match(/【(.+?)】/)) }   // 考后解析用（examrev.js）
   });
 }
 // 模拟考按 JLPT 试卷的顺序出题：文字・语汇 → 语法 → 读解；题库里没有的题型用自动生成的题补上
@@ -1940,31 +1941,34 @@ function viewExam() {
     <p class="small">听力部分单独练：<a href="#listen">听力 →</a></p>
     <div class="row"><button class="btn pri" type="button" data-start>开始考试</button></div>
     ${(typeof JLPT !== 'undefined' && JLPT[L] && JLPT[L].length) ? `<h3>题型专项练习</h3><div class="pick-row">${pickSelect('题型', 'data-drill-t', Object.keys(JTYPE).filter(t => JLPT[L].some(x => x[0] === t)).map(t => [t, JTYPE[t][0]]), '')}<button class="btn" type="button" data-drill>开始练习</button></div>` : ''}
-    ${hist.length ? `<h3>最近成绩</h3><div class="list-wrap"><table class="list"><thead><tr><th>日期</th><th>级别</th><th>得分</th><th>结果</th></tr></thead><tbody>${hist.map(e => `<tr><td>${e.date}</td><td>${e.L}</td><td>${e.score}/${e.total}</td><td>${e.score / e.total >= .6 ? '<span class="tag done">合格</span>' : '<span class="tag">未合格</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${hist.length ? `<h3>最近成绩</h3><div class="list-wrap"><table class="list"><thead><tr><th>日期</th><th>级别</th><th>得分</th><th>结果</th><th></th></tr></thead><tbody>${hist.map((e, i) => `<tr><td>${e.date}</td><td>${e.L}</td><td>${e.score}/${e.total}</td><td>${e.score / e.total >= .6 ? '<span class="tag done">合格</span>' : '<span class="tag">未合格</span>'}</td><td>${xrHistBtn(e, i, 'ja')}</td></tr>`).join('')}</tbody></table></div>` : ''}
   </section>`);
   bindLevel(p);
   const start = () => {
-    const qs = buildExam(L);
+    const qs = buildExam(L), t0 = Date.now();
     main.innerHTML = ''; const host = h('<div></div>'); main.append(host);
     runQuiz(host, qs, {
       title: `${L} 模拟考`, exam: true, minutes: EXAM_MIN[L], onDone: r => {
         if (!r) return render();
-        S.exams.push({ L, score: r.score, total: r.total, date: dkey() });
+        const sec = Math.round((Date.now() - t0) / 1000);
+        S.exams.push({ L, score: r.score, total: r.total, date: dkey(), s: sec, a: xrPack(r) });
         const pass = r.score / r.total >= .6;
         addXP(r.score * 10 + (pass ? 50 : 0));
         checkBadges(); save();
-        const by = {};
-        r.res.forEach(x => { const k = x.q.kind; by[k] = by[k] || [0, 0]; by[k][1]++; if (x.ok) by[k][0]++; });
-        const bd = `<div class="breakdown">${Object.entries(by).map(([k, [a, t]]) => `<div class="bd-row"><span>${KIND_NAMES[k]}</span><div class="bar"><i style="width:${a / t * 100}%"></i></div><span class="small">${a}/${t}</span></div>`).join('')}</div>
-          <p class="small muted">获得 ${r.score * 10 + (pass ? 50 : 0)} 经验${pass ? '（含合格奖励 50）' : ''}。</p>`;
-        quizSummary(host, r, { title: `${L} 模拟考`, again: start, extraHTML: bd });
-        const seal = host.querySelector('.seal');
-        seal.textContent = pass ? '合格' : '再挑戦'; seal.style.fontSize = pass ? '2.2rem' : '1.4rem';
+        const show = () => {
+          main.innerHTML = ''; const host = h('<div></div>'); main.append(host); scrollTo(0, 0);
+          quizSummary(host, r, { title: `${L} 模拟考`, again: start, noWrong: true, extraHTML: `<p class="small muted">${tj(`获得 ${r.score * 10 + (pass ? 50 : 0)} 经验${pass ? '（含合格奖励 50）' : ''}。下面是这次的统计和逐题解析，以后也能在「最近成绩」里再打开。`, '', `You earned ${r.score * 10 + (pass ? 50 : 0)} XP${pass ? ' (including 50 for passing)' : ''}. Your statistics and question-by-question review are below. You can open them again later from Recent scores.`)}</p>` });
+          const seal = host.querySelector('.seal');
+          seal.textContent = pass ? '合格' : '再挑戦'; seal.style.fontSize = pass ? '2.2rem' : '1.4rem';
+          if (r.res.every(x => x.q.xr)) xrAttach('ja', host, r, sec, `${L} 模拟考`, show);
+        };
+        show();
         if (pass) celebrate();
       }
     });
   };
   p.querySelector("[data-start]").onclick = start;
+  p.querySelectorAll('[data-xr]').forEach(b => { b.onclick = () => { const e = hist[+b.dataset.xr]; xrOpen('ja', e, e.L, () => (JLPT[e.L] && JLPT[e.L].length ? Promise.resolve() : jlptMember()).then(() => (JLPT[e.L] || []).map(x => ({ k: e.L + x[1], make: () => qJlpt(e.L, x) })))); }; });
   const dr = p.querySelector('[data-drill]'); if (dr) dr.onclick = () => jlptDrill(L, p.querySelector('[data-drill-t]').value);
   main.append(p);
 }

@@ -229,7 +229,7 @@ function vocabCard(v) {
   const c = h(`<section class="panel dict-card">
     <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(v.w, v.r)}</span><span class="dict-r" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(v.w, v.r) : esc(v.r)}${romaHTML(v.r)}</span>${speakBtn(v.r)}</div><span class="tag learn">${v.L}</span></div>
     ${wordInfoHTML(v.w, v.r, verbCode(v.w, v.r))}
-    <div class="dict-m">${esc(EN && v.en ? v.en : v.m)}</div>
+    <div class="dict-m">${esc(EN && v.en ? v.en : v.m)}</div>${loanHTML(v.w, v.r)}
     ${v.en && !EN ? `<div class="small muted">英文：${esc(v.en)}</div>` : ''}
     ${v.alt.length ? `<div class="small muted">其他写法：<span lang="ja">${esc(v.alt.join('、'))}</span></div>` : ''}
     ${sents.length ? `<div class="ex-box">${sents.slice(0, 5).map(x => sentenceHTML(x, markStem(v.w))).join('')}</div>` : ''}${exLockHTML(v)}
@@ -252,7 +252,7 @@ function jmCard(e) {
     <div class="row between"><div class="row"><span class="dict-w furi" lang="ja">${jrWord(w, e.r[0])}</span><span class="dict-r" lang="ja">${typeof pitchHTML === 'function' ? pitchHTML(w, e.r[0]) : esc(e.r[0])}${e.r.length > 1 ? esc('・' + e.r.slice(1).join('・')) : ''}${romaHTML(e.r[0])}</span>${!e.more || jmHasAudio(w, e.r[0]) ? speakBtn(`${w}|${e.r[0]}`) : jmLockedAudio(w, e.r[0]) ? `<button class="speak speak-lock" type="button" data-wi-vip="audio" aria-label="${tj('会员可以听录音', 'メンバーは音声を聞けます', 'Audio for members')}">${typeof SPEAK_SVG !== 'undefined' ? SPEAK_SVG : '🔊'}<i aria-hidden="true">🔒</i></button>` : ''}</div>${jmPos(e.p) ? `<span class="tag">${esc(jmPos(e.p))}</span>` : ''}</div>
     ${wordInfoHTML(w, e.r[0], jmCode(e.p))}
     ${e.zh ? `<div class="dict-zh"><b>${esc(e.zh)}</b></div>` : ''}
-    <ol class="dict-senses ${e.zh ? 'small muted' : ''}" lang="en">${e.s.map(g => `<li>${esc(g.join('; '))}</li>`).join('')}</ol>
+    <ol class="dict-senses ${e.zh ? 'small muted' : ''}" lang="en">${e.s.map(g => `<li>${esc(g.join('; '))}</li>`).join('')}</ol>${loanHTML(w, e.r[0])}
     ${e.k.length > 1 ? `<div class="small muted">其他写法：<span lang="ja">${esc(e.k.slice(1).join('、'))}</span></div>` : ''}
     ${sents.length ? `<div class="ex-box">${sents.map(x => sentenceHTML(x, w)).join('')}</div>` : ''}
     <div class="row between small"><span class="muted">${e.zh ? (e.mt ? '中文释义为机器翻译（仅供参考），英文释义来自 JMdict' : '中文释义为本站编写，英文释义来自 JMdict') : '英文释义来自 JMdict'}${e.zh && e.mt && typeof cloudOn === 'function' && cloudOn() ? ` · <button class="link-btn" type="button" data-report-kind="word" data-report="${esc(`${w}（${e.r[0]}）`)}" data-report-zh="${esc(e.zh)}">${tj('释义有误？', '意味が違う？')}</button>` : ''}</span><a href="https://translate.google.com/?sl=ja&tl=${typeof uiEn === 'function' && uiEn() ? 'en' : 'zh-CN'}&text=${encodeURIComponent(w)}&op=translate" target="_blank" rel="noopener">看中文翻译 ↗</a></div>

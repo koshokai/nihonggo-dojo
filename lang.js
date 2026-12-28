@@ -689,22 +689,25 @@ function topicLv(t) {
   const lv = [...new Set((t.lessons || []).map(l => l.lv).filter(x => TOPIC_LV.includes(x)))].sort((a, b) => TOPIC_LV.indexOf(a) - TOPIC_LV.indexOf(b));
   return !lv.length ? '' : lv.length === 1 ? lv[0] + '+' : `${lv[0]}–${lv[lv.length - 1]}`;
 }
-// 分组输出：tr 决定标题用哪种语言；card(t) 返回一个主题的 HTML；wrap 是每组外面的容器 class
-function topicGroups(list, tr, card, wrap = 'course-grid') {
+const topicCatOf = (t, tr) => tr === 'zh' && t.id === 'home' ? 2 : TOPIC_CAT[t.id] ?? 0;   // 中文的 home 是「中国の家庭」
+// 按分类分好：[{ i, name, ts }]，每类里从容易到难；tr 决定分类名用哪种语言
+function topicSplit(list, tr) {
   const lab = c => tr === 'en' ? c[2] : tr === 'zh' ? (uiEn() ? c[2] : c[1]) : tje(c[0], c[1], c[2]);
-  const catOf = t => tr === 'zh' && t.id === 'home' ? 2 : TOPIC_CAT[t.id] ?? 0;   // 中文的 home 是「中国の家庭」
   const first = t => { const l = (t.lessons || []).map(x => TOPIC_LV.indexOf(x.lv)).filter(i => i >= 0); return l.length ? Math.min(...l) : 99; };
-  const gs = TOPIC_CATS.map((c, i) => [c, i, list.filter(t => catOf(t) === i).sort((a, b) => first(a) - first(b))]).filter(g => g[2].length);
-  const all = tr === 'en' ? 'All' : tr === 'zh' ? (uiEn() ? 'All' : 'すべて') : tje('全部', 'すべて', 'All');
-  return `<div class="topic-chips" role="group">${[[all, -1], ...gs.map(([c, i]) => [lab(c), i])].map(([t, i]) => `<button type="button" class="pl-chip ${i < 0 ? 'on' : ''}" data-tcat="${i}" aria-pressed="${i < 0}">${esc(t)}</button>`).join('')}</div>`
-    + gs.map(([c, i, ts]) => `<div class="topic-g" data-tg="${i}"><h3 class="topic-cat">${esc(lab(c))} <span class="small muted">${ts.length}</span></h3><div class="${wrap}">${ts.map(card).join('')}</div></div>`).join('');
+  return TOPIC_CATS.map((c, i) => ({ i, name: lab(c), ts: list.filter(t => topicCatOf(t, tr) === i).sort((a, b) => first(a) - first(b)) })).filter(g => g.ts.length);
 }
-// 点分类：只显示这一类
-document.addEventListener('click', e => {
+// 下拉菜单选分类，一次只显示一类；card(t) 返回一个主题的 HTML；wrap 是每组外面的容器 class
+const topicNow = {};   // 每种语言现在看的分类
+function topicGroups(list, tr, card, wrap = 'course-grid') {
+  const gs = topicSplit(list, tr); if (!gs.length) return '';
+  const now = gs.some(g => g.i === topicNow[tr]) ? topicNow[tr] : gs[0].i;
+  return `<div class="topic-sel">${coSel(tr === 'en' || uiEn() ? 'Category' : tr === 'zh' ? '分類' : tje('分类', '分類', 'Category'), gs.map(g => [g.i, `${g.name} · ${g.ts.length}`]), now, `data-tcat="${tr}"`)}</div>`
+    + gs.map(g => `<div class="topic-g" data-tg="${g.i}"${g.i === now ? '' : ' hidden'}><div class="${wrap}">${g.ts.map(card).join('')}</div></div>`).join('');
+}
+document.addEventListener('change', e => {
   const b = e.target.closest && e.target.closest('[data-tcat]'); if (!b) return;
-  const box = b.closest('.panel') || document, k = b.dataset.tcat;
-  box.querySelectorAll('[data-tcat]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-  box.querySelectorAll('[data-tg]').forEach(g => { g.hidden = k !== '-1' && g.dataset.tg !== k; });
+  topicNow[b.dataset.tcat] = +b.value;
+  (b.closest('.panel') || document).querySelectorAll('[data-tg]').forEach(g => { g.hidden = g.dataset.tg !== b.value; });
 });
 const topicLvTag = t => { const v = topicLv(t); return v ? `<span class="tag lv topic-lv">${esc(v)}</span>` : ''; };
 // 查词框在韩语、英语模式下搜这门语言的单词和句子

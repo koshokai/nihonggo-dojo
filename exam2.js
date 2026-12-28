@@ -14,6 +14,17 @@ const exam2Load = (tr, lv) => EXAM2_DATA[tr + lv] || (EXAM2_DATA[tr + lv] = (typ
 const e2t = (tr, zh, ja, en) => tr === 'zh' ? ja : en || (typeof enNat === 'function' ? enNat(zh, ja) : zh);
 const E2_TYPE = { vocab: ['词汇', '語彙', 'Vocabulary'], grammar: ['语法', '文法', 'Grammar'], reading: ['阅读', '読解', 'Reading'] };
 
+// 题库的一题 → 测验用的题
+function exam2Q(tr, lv, x) {
+  const X = EXAM2[tr], T = (zh, ja, en) => e2t(tr, zh, ja, en), ex = tr === 'zh' ? x.e : T(x.zh, x.ja);
+  return makeQ(null, 'e2' + x.t, x.o.slice(1), x.o[0], {
+    optLang: tr === 'zh' ? 'zh-CN' : 'en',
+    prompt: `<div class="eyebrow">${T(...E2_TYPE[x.t])}</div>${x.p ? `<div class="e2-p" lang="${X.lang}">${esc(x.p)}</div>` : ''}<div class="q-sent" lang="${/[a-zA-Z]/.test(x.q) || tr === 'zh' ? X.lang : 'ja'}">${esc(x.q)}</div>${x.py ? `<div class="small muted zh-py">${esc(x.py)}</div>` : ''}`,
+    explain: `<b lang="${X.lang}">${esc(x.o[0])}</b><br>${esc(ex || '')}`,
+    xr: { k: lv + x.q + (x.t === 'reading' ? x.p || '' : ''), t: x.t, o: x.o, w: x.o[0] }   // 考后解析用（examrev.js）
+  });
+}
+
 function exam2Page(tr, lvArg) {
   const X = EXAM2[tr], lv = X.lvs.includes(lvArg) ? lvArg : X.lvs.includes(tr === 'zh' ? zhLevel() : enLevel()) ? (tr === 'zh' ? zhLevel() : enLevel()) : X.lvs[0];   // 默认打开自己的级别
   const member = typeof isMember === 'function' && isMember(tr), locked = !X.free.includes(lv) && !member;
@@ -28,10 +39,13 @@ function exam2Page(tr, lvArg) {
       <div class="row"><a class="btn pri" href="#vip">${T('了解会员', 'メンバーについて', 'About membership')}</a><a class="btn" href="#${tr}/exam/${X.free[X.free.length - 1]}">${T(`去练 ${X.free[X.free.length - 1]}`, `${X.free[X.free.length - 1]} を解く`)}</a></div>`
       : `<div class="row"><button class="btn pri" type="button" data-start>${T('开始考试', '試験を始める', 'Start the test')}</button></div>
       <div class="pick-row">${pickSelect(T('题型', '問題形式', 'Type'), 'data-drill-t', Object.entries(E2_TYPE).map(([k, v]) => [k, T(...v)]), '')}<button class="btn" type="button" data-drill>${T('题型练习', '形式別練習', 'Practice by type')}</button></div>`}
-    ${hist.length ? `<h3>${T('最近成绩', '最近の成績', 'Recent scores')}</h3><div class="list-wrap"><table class="list"><tbody>${hist.map(e => `<tr><td>${e.date}</td><td>${e.lv}</td><td>${e.score}/${e.total}</td><td>${e.score / e.total >= .6 ? `<span class="tag done">${T('合格', '合格', 'Pass')}</span>` : `<span class="tag">${T('未合格', '不合格', 'Not yet')}</span>`}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${hist.length ? `<h3>${T('最近成绩', '最近の成績', 'Recent scores')}</h3><div class="list-wrap"><table class="list"><tbody>${hist.map((e, i) => `<tr><td>${e.date}</td><td>${e.lv}</td><td>${e.score}/${e.total}</td><td>${e.score / e.total >= .6 ? `<span class="tag done">${T('合格', '合格', 'Pass')}</span>` : `<span class="tag">${T('未合格', '不合格', 'Not yet')}</span>`}</td><td>${xrHistBtn(e, i, tr)}</td></tr>`).join('')}</tbody></table></div>` : ''}
   </section>`);
   if (typeof lcCard === 'function') main.append(lcCard());
   main.append(p);
+  p.querySelectorAll('[data-xr]').forEach(b => { b.onclick = () => { const e = hist[+b.dataset.xr];
+    if (!X.free.includes(e.lv) && !member) return go('vip');
+    xrOpen(tr, e, e.lv, () => exam2Load(tr, e.lv).then(all => all.map(x => ({ k: e.lv + x.q + (x.t === 'reading' ? x.p || '' : ''), make: () => exam2Q(tr, e.lv, x) })))); }; });
   if (locked) return;
   const go2 = (drill) => exam2Load(tr, lv).then(all => {
     if (!all || !all.length) return toast(T('题目暂时读不到，请检查网络后再试', '問題を読み込めませんでした。通信状況を確認してください'));
@@ -39,29 +53,25 @@ function exam2Page(tr, lvArg) {
     const pickN = drill ? by(drill).slice(0, 10) : ['vocab', 'grammar', 'reading'].flatMap(t => by(t).slice(0, 10));
     // 阅读题：同一篇短文的题放在一起
     if (!drill) { const rd = pickN.filter(x => x.t === 'reading').sort((a, b) => (a.p || '').localeCompare(b.p || '')); pickN.splice(pickN.length - rd.length, rd.length, ...rd); }
-    const qs = pickN.map(x => {
-      const ex = tr === 'zh' ? x.e : T(x.zh, x.ja);
-      return makeQ(null, 'e2' + x.t, x.o.slice(1), x.o[0], {
-        optLang: tr === 'zh' ? 'zh-CN' : 'en',
-        prompt: `<div class="eyebrow">${T(...E2_TYPE[x.t])}</div>${x.p ? `<div class="e2-p" lang="${X.lang}">${esc(x.p)}</div>` : ''}<div class="q-sent" lang="${/[a-zA-Z]/.test(x.q) || tr === 'zh' ? X.lang : 'ja'}">${esc(x.q)}</div>${x.py ? `<div class="small muted zh-py">${esc(x.py)}</div>` : ''}`,
-        explain: `<b lang="${X.lang}">${esc(x.o[0])}</b><br>${esc(ex || '')}`
-      });
-    });
+    const qs = pickN.map(x => exam2Q(tr, lv, x)), t0 = Date.now();
     main.innerHTML = ''; const host = h('<div></div>'); main.append(host);
     const title = drill ? `${lv} ${T(...E2_TYPE[drill])}` : `${lv} ${T('模拟考', '模擬試験', 'Practice test')}`;
     runQuiz(host, qs, drill ? { title, noRecord: true, xpEach: 8, onDone: r => { if (!r) return render(); quizSummary(host, r, { title, again: () => go2(drill) }); } }
       : { title, exam: true, minutes: X.min[lv], noRecord: true, onDone: r => {
         if (!r) return render();
         const rec = ((S.exam2 = S.exam2 || {})[tr] = S.exam2[tr] || []);
-        rec.push({ lv, score: r.score, total: r.total, date: dkey() });
+        const sec = Math.round((Date.now() - t0) / 1000);
+        rec.push({ lv, score: r.score, total: r.total, date: dkey(), s: sec, a: xrPack(r) });
         const pass = r.score / r.total >= .6;
         addXP(r.score * 10 + (pass ? 50 : 0)); save();
-        const by2 = {};
-        r.res.forEach(x => { const k = x.q.kind.slice(2); by2[k] = by2[k] || [0, 0]; by2[k][1]++; if (x.ok) by2[k][0]++; });
-        const bd = `<div class="breakdown">${Object.entries(by2).map(([k, [a, t]]) => `<div class="bd-row"><span>${T(...E2_TYPE[k])}</span><div class="bar"><i style="width:${a / t * 100}%"></i></div><span class="small">${a}/${t}</span></div>`).join('')}</div>`;
-        quizSummary(host, r, { title, again: () => go2(), extraHTML: bd });
-        const seal = host.querySelector('.seal');
-        if (seal) { seal.textContent = pass ? '合格' : T('再挑战', '再挑戦'); seal.style.fontSize = pass ? '2.2rem' : '1.4rem'; }
+        const show = () => {
+          main.innerHTML = ''; const host = h('<div></div>'); main.append(host); scrollTo(0, 0);
+          quizSummary(host, r, { title, again: () => go2(), noWrong: true });
+          const seal = host.querySelector('.seal');
+          if (seal) { seal.textContent = pass ? '合格' : T('再挑战', '再挑戦'); seal.style.fontSize = pass ? '2.2rem' : '1.4rem'; }
+          xrAttach(tr, host, r, sec, title, show);
+        };
+        show();
         if (pass && typeof celebrate === 'function') celebrate();
       } });
   }).catch(() => toast(T('题目暂时读不到，请检查网络后再试', '問題を読み込めませんでした。通信状況を確認してください')));

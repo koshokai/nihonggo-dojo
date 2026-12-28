@@ -232,7 +232,8 @@ function ptResult(host, tr, lv, x, r, title) {
     ${pass && x.grad && nextLv ? `<p class="small">${T(`建议升到 ${nextLv}，继续往上走。`, `${nextLv} に進みましょう。`)}</p>` : ''}
     <div class="row">${pass && x.grad && nextLv ? `<button class="btn pri" type="button" data-ptup>${T(`升到 ${nextLv}`, `${nextLv} へ進む`)}</button>` : ''}<a class="btn ${pass && !(x.grad && nextLv) ? 'pri' : ''}" href="#path/${lv}">${pass && !x.grad ? T('继续下一步', '次のステップへ') : T('回到路线', 'ロードマップへ')}</a>${!pass && typeof weakHref === 'function' ? `<a class="btn" href="${weakHref()}">${T('专练弱项', '弱点を練習')}</a>` : ''}</div>
   </div>`;
-  quizSummary(host, r, { title, again: () => ptStart(tr, lv, x, true), extraHTML: extra });
+  quizSummary(host, r, { title, again: () => ptStart(tr, lv, x, true), extraHTML: extra, noWrong: true });
+  host.firstElementChild.after(xrList(tr, r, { name: y => `<span class="xr-c">${esc(nm(y.q.sk || 'v'))}</span>` }));   // 逐题解析（examrev.js）
   const up = host.querySelector('[data-ptup]'); if (up) up.onclick = () => { ptSetLv(tr, nextLv); go(`path/${nextLv}`); };
   const cb = host.querySelector('[data-cert]'); if (cb) cb.onclick = () => ptShareCert(tr, lv, host.querySelector('[data-certout]'));
 }

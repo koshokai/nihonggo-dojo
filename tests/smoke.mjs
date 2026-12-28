@@ -19,7 +19,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 const MOCK = await readFile(join(ROOT, 'tests/mock-supabase.js'), 'utf8');
 
 const PAGES = ['week', 'en', 'en/words/A1', 'en/words/C1', 'en/ri', 'en/grammar/A2', 'en/read/B1', 'en/read/r-B1-03', 'en/listen/A1', 'en/exam', 'en/exam/B2', 'zh/exam', 'zh/exam/HSK4', 'en/path/A1', 'en/course', 'en/course/food/food-01', 'en/biz', 'en/forms', 'en/nm', 'en/nm/s/kitchen', 'en/nm/manaita', 'en/nm/q', 'en/nm/s/pc', 'en/nm/s/yasai', 'en/fix', 'en/fix/s/article', 'en/fix/q', 'zh/fix', 'zh/fix/s/le', 'zh/fix/d', 'en/wb', 'en/wb/un', 'en/wb/dis', 'en/wb/q', 'en/bz', 'en/bz/dagongren', 'en/bz/q', 'en/biz/vocab', 'en/placement', 'en/abc', 'en/dict', 'en/dictation', 'en/trans', 'zh/dictation', 'zh/trans', 'zh/week', 'en/week', 'me/features', 'calendar', 'commute', 'fav', 'offline', 'me/exam', 'me/weak', 'path', 'path/N4', 'zh', 'zh/grammar', 'zh/grammar/zg-041', 'zh/placement', 'zh/path', 'zh/ri', 'zh/listen', 'zh/pinyin', 'zh/words', 'zh/words/HSK4', 'zh/read', 'zh/read/zh-r01', 'zh/course', 'zh/biz', 'zh/biz/vocab', 'zh/dict', 'zh/study', 'home', 'duel', 'buddy', 'me/settings', 'me/inbox', 'me/device', 'me/account', 'conj', 'course', 'course/campus', 'course/campus/campus-01', 'course/biz', 'course/biz/biz-09', 'biz/s/s-b3', 'read/tp-c06', 'study', 'ri', 'game', 'kana', 'vocab', 'kanji', 'grammar', 'read', 'listen', 'exam', 'biz', 'anime', 'trans', 'conj', 'dictation', 'dict', 'me', 'plan', 'about',
-  'les', 'les/N5-01', 'les/N5-12', 'les/N4-01', 'les/N4-09', 'les/N3-01', 'les/N2-01', 'les/N1-01', 'les/N1-05', 'les/N3', 'les/N5-R1', 'les/N5-R1/quiz', 'les/N4-R2', 'zh/course/hsk1/hsk1-01', 'zh/course/sumai/sumai-01', 'en/course/a1/a1-01', 'en/course/housing/housing-01', 'bz', 'bz/neijuan', 'bz/pua', 'bz/q', 'nm', 'nm/s/street', 'nm/s/zoo', 'nm/zokirin', 'nm/takoyaki', 'nm/tsukiyama', 'nm/q', 'nm/q/shrine', 'nm/s/sights', 'nm/shika', 'nm/s/konbini', 'nm/kaisatsu', 'nm/q/eki', 'fix', 'fix/s/waga', 'fix/s/chuu', 'fix/s/n3', 'fix/s/jita', 'fix/s/n1b', 'fix/s/biz', 'fix/q', 'fix/d', 'fix/w', 'pr', 'pr/t/tel', 'pr/t/kanji', 'pr/q/tel', 'hg', 'hg/osaka', 'hg/kyoto', 'hg/okinawa', 'hg/ura', 'hg/q', 'hg/q/kyoto', 'news', 'news/q', 'news/2026-12-01', 'news/c/all', 'news/c/econ', 'news/c/sports/10', 'wb', 'wb/s/cv', 'wb/s/col', 'wb/kiru', 'ko', 'conj/group', 'conj/jita', 'conj/pitch'];   // 韩语板块已删除：旧链接回首页
+  'les', 'les/N5-01', 'les/N5-12', 'les/N4-01', 'les/N4-09', 'les/N3-01', 'les/N2-01', 'les/N1-01', 'les/N1-05', 'les/N3', 'les/N5-01/w', 'les/N5-01/g', 'les/N5-01/k', 'les/N5-01/d', 'les/N5-01/x', 'les/N3-01/d', 'les/N1-01/x', 'les/N5-R1/g', 'les/N5-R1', 'les/N5-R1/quiz', 'les/N4-R2', 'zh/course/hsk1/hsk1-01', 'zh/course/sumai/sumai-01', 'en/course/a1/a1-01', 'en/course/housing/housing-01', 'bz', 'bz/neijuan', 'bz/pua', 'bz/q', 'nm', 'nm/s/street', 'nm/s/zoo', 'nm/zokirin', 'nm/takoyaki', 'nm/tsukiyama', 'nm/q', 'nm/q/shrine', 'nm/s/sights', 'nm/shika', 'nm/s/konbini', 'nm/kaisatsu', 'nm/q/eki', 'fix', 'fix/s/waga', 'fix/s/chuu', 'fix/s/n3', 'fix/s/jita', 'fix/s/n1b', 'fix/s/biz', 'fix/q', 'fix/d', 'fix/w', 'pr', 'pr/t/tel', 'pr/t/kanji', 'pr/q/tel', 'hg', 'hg/osaka', 'hg/kyoto', 'hg/okinawa', 'hg/ura', 'hg/q', 'hg/q/kyoto', 'news', 'news/q', 'news/2026-12-01', 'news/c/all', 'news/c/econ', 'news/c/sports/10', 'wb', 'wb/s/cv', 'wb/s/col', 'wb/kiru', 'ko', 'conj/group', 'conj/jita', 'conj/pitch'];   // 韩语板块已删除：旧链接回首页
 
 const NEWS_SAMPLE = await readFile(new URL('./news-sample.json', import.meta.url), 'utf8');
 const fails = [];
@@ -116,6 +116,29 @@ await flow('中文首页声调练习 → ホームへ', async () => {
   await page.click('main a.btn[href="#zh"]', { timeout: 5000 });
   await page.waitForSelector('.home-head', { timeout: 5000 });
   await page.evaluate(() => { S.track = 'ja'; save(); });
+});
+await flow('主线课程：一屏一步走完一课', async () => {
+  await page.goto(BASE + '#les/N5-01'); await page.click('.co-go', { timeout: 8000 });
+  for (let i = 0; i < 40 && !/\/quiz$/.test(page.url()); i++) { await page.click('.co-foot [data-nx]', { timeout: 5000 }); await page.waitForTimeout(80); }
+  await page.waitForSelector('.opt', { timeout: 8000 });
+  if (await page.evaluate(() => Object.keys(S.les['N5-01'].st).sort().join('')) !== 'dgkwx') throw new Error('五步没有都记下完成');
+});
+await flow('情景课程：换分类、分步、外来语原词', async () => {
+  await page.goto(BASE + '#course'); await page.selectOption('[data-ccat]', '3', { timeout: 8000 });
+  await page.click('.co-cc', { timeout: 5000 }); await page.click('.co-le', { timeout: 8000 });
+  await page.click('.course-lesson .co-foot [data-nx]', { timeout: 8000 }); await page.waitForSelector('.cl-line', { timeout: 5000 });
+  await page.goto(BASE + 'blank'); await page.goto(BASE + '#dict'); await page.fill('#dict-q', 'テレビ', { timeout: 8000 }); await page.press('#dict-q', 'Enter');
+  await page.waitForFunction(() => /television/.test((document.querySelector('.dict-card .loan') || {}).innerText || ''), null, { timeout: 8000 });
+});
+await flow('模拟考：考后解析、从最近成绩再打开', async () => {
+  await page.goto(BASE + '#exam'); await page.click('[data-start]', { timeout: 8000 });
+  for (let i = 0; i < 40 && await page.$('.opt'); i++) await page.evaluate(() => document.querySelector('.opt').click());
+  const n = await page.waitForSelector('.xr-tabs', { timeout: 8000 }).then(() => page.evaluate(() => document.querySelectorAll('.xr-k [data-j]').length));
+  if (n < 20) throw new Error(`知识点只有 ${n} 个`);
+  await page.evaluate(() => document.querySelector('.xr-k [data-j]').click());
+  await page.waitForFunction(() => (document.querySelector('.xr-e') || {}).offsetHeight > 0, null, { timeout: 5000 });
+  await page.goto(BASE + 'blank'); await page.goto(BASE + '#exam'); await page.waitForSelector('[data-xr]', { timeout: 8000 });
+  await page.evaluate(() => document.querySelector('[data-xr]').click()); await page.waitForSelector('.xr-top', { timeout: 8000 }); await page.waitForSelector('.xr-tabs', { timeout: 8000 });
 });
 await flow('自他动词练习', async () => {
   await page.goto(BASE + '#home'); await page.goto(BASE + '#conj/jita');
