@@ -271,7 +271,7 @@ const EN_UI = {
   '立即同步': 'Sync now', '退出登录': 'Sign out', '删除账号': 'Delete account',
 
   // ── 阅读 ──
-  '「日本生活」每天上新一篇：便利店、地方美食、各行各业的一天、节日季节……配真实照片。会员还有原创小故事「日常小事」和「见闻」。点开卡片就能读。每句都能点读、看中文；读完做个小测验拿经验。': 'A new “Life in Japan” article every day — convenience stores, local food, a day in different jobs, festivals and seasons — with real photos. Members also get our original short stories, “Everyday moments” and “Seen on the road”. Tap a card to read. Tap any sentence to hear it and see the English, then take a short quiz for XP.',
+  '「日本生活」每天上新一篇，配真实照片。每句都能点读、看中文，读完做个小测验。': 'A new “Life in Japan” article every day, with real photos. Tap any sentence to hear it and see the English, then take a short quiz.',
   '题材': 'Topics', '🏪 日本生活': '🏪 Life in Japan', '🎆 节日季节': '🎆 Festivals & seasons', '🍢 地方美食': '🍢 Local food', '💡 常识': '💡 General knowledge', '⚽ 运动': '⚽ Sports',
   '😂 笑话': '😂 Jokes', '⛩️ 传统文化': '⛩️ Traditional culture', '人文情感': 'Human stories', '💗 人文情感': '💗 Human stories', '🌸 感人故事': '🌸 Heartwarming stories',
   '🍜 美食': '🍜 Food', '🧳 旅行': '🧳 Travel', '常识': 'General knowledge', '🎌 动漫': '🎌 Anime', '日本生活': 'Life in Japan', '节日季节': 'Festivals & seasons', '地方美食': 'Local food', '运动': 'Sports', '笑话': 'Jokes', '感人故事': 'Heartwarming stories', '旅行': 'Travel', '动漫': 'Anime',
@@ -594,7 +594,7 @@ const EN_UI = {
   '这一课正在准备中，即将开放，敬请期待。先学学每个主题的第 1 课样课吧。': 'This lesson is coming soon. In the meantime, try the free first lesson of each topic.',
   'この課は準備中です。まずは各テーマの第 1 課を試してみてください。': 'This lesson is coming soon. In the meantime, try the free first lesson of each topic.', '生活、职场、校园、旅行……真实场景的会话': 'Real conversations from daily life, work, school, travel and more',
   '返回阅读': 'Back to reading', 'N2、N1 的文章和一部分 N3 文章是会员内容：更深入的话题、更长的文章，每句都能点读，读完有小测验。': 'N2 and N1 articles and some N3 articles are for members: deeper topics and longer texts. Every sentence can be played, with a short quiz at the end.',
-  '职业日常': 'Jobs & daily work', '日常小事': 'Everyday moments', '见闻': 'Seen on the road',
+  '职业日常': 'Jobs & daily work', '日常小事': 'Everyday moments', '见闻': 'Seen on the road', '日本的酒': 'Japanese drinks',
 };
 
 const EN_UI_PAT = [
