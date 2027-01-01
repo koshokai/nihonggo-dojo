@@ -1,6 +1,6 @@
 // 阅读：按级别和题材排成图片卡片，点进去读全文（逐句朗读、假名、中文、生词、小测验）。
 // 数据在 reading.js（tools/build_reading.py 生成），插图在 scenes.js。
-const READ_CATS = { 日本生活: '🏪', 地方美食: '🍢', 职业日常: '👷', 节日季节: '🎆', 常识: '💡', 运动: '⚽', 笑话: '😂', 传统文化: '⛩️', 人文情感: '💗', 感人故事: '🌸', 美食: '🍜', 旅行: '🧳', 动漫: '🎌', 日剧: '📺', 科技: '💻' };
+const READ_CATS = { 日本生活: '🏪', 日常小事: '🏠', 见闻: '🧭', 地方美食: '🍢', 职业日常: '👷', 节日季节: '🎆', 常识: '💡', 运动: '⚽', 笑话: '😂', 传统文化: '⛩️', 人文情感: '💗', 感人故事: '🌸', 美食: '🍜', 旅行: '🧳', 动漫: '🎌', 日剧: '📺', 科技: '💻' };
 // 带日期的「日本生活」文章每天上新一篇：日期没到的先不显示
 const readList = () => (typeof READING === 'undefined' ? [] : READING).filter(a => (!a.date || a.date <= dkey()) && (!a.wk || wkVisible(a.wk))).sort((x, y) => (y.date || y.wk || '').localeCompare(x.date || x.wk || ''));   // 每周精选的文章只在最近 4 期里显示
 const todayArticle = () => readList().find(a => a.date === dkey());
@@ -175,7 +175,7 @@ function viewRead(id) {
   const p = h(`<section class="panel">
     <h2>阅读</h2>
     ${today ? `<a class="today-art" href="#read/${today.id}"><div class="ta-img">${artImg(today)}</div><div><span class="tag done">今日上新</span> <span class="tag lv">${today.L}</span><div class="rc-title furi" lang="ja">${jr(today.title)}</div><div class="small muted">${esc(today.zh)} · ${READ_CATS[today.cat] || ''} ${esc(catName(today.cat))}</div></div></a>` : ''}
-    <p class="small muted">「日本生活」每天上新一篇：便利店、地方美食、各行各业的一天、节日季节……配真实照片。点开卡片就能读。每句都能点读、看中文；读完做个小测验拿经验。</p>
+    <p class="small muted">「日本生活」每天上新一篇：便利店、地方美食、各行各业的一天、节日季节……配真实照片。会员还有原创小故事「日常小事」和「见闻」。点开卡片就能读。每句都能点读、看中文；读完做个小测验拿经验。</p>
     <div class="seg read-lv" role="group" aria-label="级别">
       ${LEVELS.map(L => `<button type="button" data-lv="${L}" class="${readFilter.L === L ? 'on' : ''}">${L}</button>`).join('')}
       <button type="button" data-lv="all" class="${readFilter.L === 'all' ? 'on' : ''}">全部</button>
